@@ -1,25 +1,21 @@
 import { useState } from 'react'
 import { Wallet } from 'lucide-react'
 import { absoluteDay, holdingsValue, unrealizedGain } from '../../domain'
+import type { FinanceLedgerEntry } from '../../domain'
 import { formatDayLabel, formatMoney, formatMoneyShort } from '../../lib'
 import { useGameStore } from '../../store'
 import { Card, EmptyState, SectionTitle } from '../components/Card'
 import { PageHeader } from '../components/PageHeader'
+import { LEDGER_TYPE_LABEL } from '../labels'
 import { FinanceOverview } from './finance/FinanceOverview'
 import { HoldingsList } from './finance/HoldingsList'
 import { InvestSheet } from './finance/InvestSheet'
 
 const LEDGER_KEEP = 12
 
-interface LedgerEntry {
-  season: number
-  week: number
-  type: string
-  amount: number
-  label: string
-}
+type LedgerTypeFilter = 'all' | FinanceLedgerEntry['type']
 
-function ledgerRow(entry: LedgerEntry, index: number) {
+function ledgerRow(entry: FinanceLedgerEntry, index: number) {
   return (
     <li key={`${entry.season}:${entry.week}:${index}`} className="flex items-center justify-between gap-3 py-1.5">
       <span className="min-w-0 truncate text-[12px] text-muted">第 {entry.week} 周 · {entry.label}</span>
@@ -27,6 +23,47 @@ function ledgerRow(entry: LedgerEntry, index: number) {
         {formatMoney(entry.amount)}
       </span>
     </li>
+  )
+}
+
+/** 账本区：先按流水类型筛选，再截断到最近 LEDGER_KEEP 条；档位只列存档里真实出现过的类型。 */
+function LedgerPanel({ ledger }: { ledger: FinanceLedgerEntry[] }) {
+  const [ledgerType, setLedgerType] = useState<LedgerTypeFilter>('all')
+
+  const presentTypes: FinanceLedgerEntry['type'][] = []
+  for (const entry of ledger) {
+    if (!presentTypes.includes(entry.type)) presentTypes.push(entry.type)
+  }
+  const visible = ledgerType === 'all' ? ledger : ledger.filter((entry) => entry.type === ledgerType)
+
+  return (
+    <>
+      {ledger.length > 0 && (
+        <div role="group" aria-label="流水类型筛选" className="mb-2 flex flex-wrap gap-1.5">
+          {(['all', ...presentTypes] as LedgerTypeFilter[]).map((option) => {
+            const active = ledgerType === option
+            return (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setLedgerType(option)}
+                className={`chip min-h-11 ${active ? 'btn-primary' : ''}`}
+              >
+                {option === 'all' ? '全部' : LEDGER_TYPE_LABEL[option]}
+              </button>
+            )
+          })}
+        </div>
+      )}
+      <Card>
+        {visible.length === 0 ? (
+          <p className="text-[12px] text-muted">这个存档还没有账目。</p>
+        ) : (
+          <ul className="divide-y divide-line">{visible.slice(0, LEDGER_KEEP).map(ledgerRow)}</ul>
+        )}
+      </Card>
+    </>
   )
 }
 
@@ -78,13 +115,7 @@ export function FinanceScreen() {
 
       <section aria-label="最近账目" className="mb-3 min-w-0">
         <SectionTitle right={<span className="chip">总资产 {formatMoneyShort(finance.balance + total)}</span>}>账本</SectionTitle>
-        <Card>
-          {finance.ledger.length === 0 ? (
-            <p className="text-[12px] text-muted">这个存档还没有账目。</p>
-          ) : (
-            <ul className="divide-y divide-line">{finance.ledger.slice(0, LEDGER_KEEP).map(ledgerRow)}</ul>
-          )}
-        </Card>
+        <LedgerPanel ledger={finance.ledger} />
       </section>
 
       <InvestSheet open={sheetOpen} world={world} onClose={() => setSheetOpen(false)} />
