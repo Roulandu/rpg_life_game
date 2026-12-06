@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { WorldState } from '../../src/domain'
+import { maxInvestable } from '../../src/domain/growth'
 import { ProfileGrowth } from '../../src/ui/screens/profile/ProfileGrowth'
 import { useGameStore } from '../../src/store/gameStore'
 import { freshWorld, tune, userOf } from '../fixtures/growth'
@@ -21,6 +22,12 @@ function rowButton(label: string): HTMLButtonElement {
   const button = screen.getByText(label).closest('li')?.querySelector('button')
   if (!button) throw new Error(`找不到 ${label} 的投资按钮`)
   return button as HTMLButtonElement
+}
+
+function rowLine(label: string): string {
+  const li = screen.getByText(label).closest('li')
+  if (!li) throw new Error(`找不到 ${label} 的属性行`)
+  return li.textContent ?? ''
 }
 
 function storedUser(): ReturnType<typeof userOf> {
@@ -121,5 +128,46 @@ describe('成长投资的两条上限提示', () => {
 
     expect(rowButton('传球').disabled).toBe(true)
     expect(rowButton('传球').textContent).toContain('已到属性天花板 96')
+  })
+})
+
+describe('成长投资的剩余可投次数读数', () => {
+  it('各闸门未触顶时，行内直接显示还能投几次（与 maxInvestable 同源）', () => {
+    const world = freshWorld()
+    const user = tune(world, { exp: 20 })
+    renderGrowth(world)
+
+    const remaining = maxInvestable(user, 'passing')
+    expect(remaining).toBeGreaterThan(0)
+    expect(rowLine('传球')).toContain(`还能投 ${remaining} 点`)
+  })
+
+  it('受经验支配时，剩余次数只数当前买得起的点数', () => {
+    const world = freshWorld()
+    tune(world, { exp: 20 })
+    renderGrowth(world)
+
+    // 第 1 点 6、第 2 点 8（累计 14 ≤ 20），第 3 点 10（累计 24 > 20）→ 只投得动 2 点
+    expect(rowLine('传球')).toContain('还能投 2 点')
+    expect(rowLine('传球')).not.toContain('还能投 3 点')
+  })
+
+  it('一点都投不动时不再虚报次数，只保留原因', () => {
+    const world = freshWorld()
+    tune(world, { exp: 3 })
+    renderGrowth(world)
+
+    expect(rowLine('传球')).not.toContain('还能投')
+    expect(rowButton('传球').textContent).toContain('要 6 经验')
+  })
+
+  it('投满点数档位时不显示「还能投 0 点」这种误导读数', () => {
+    const world = freshWorld()
+    const user = tune(world, { exp: 900, lifetimeExp: 0 })
+    user.attrInvestment.passing = 40
+    renderGrowth(world)
+
+    expect(rowLine('传球')).not.toContain('还能投 0')
+    expect(rowButton('传球').textContent).toContain('已练满 40 点')
   })
 })
