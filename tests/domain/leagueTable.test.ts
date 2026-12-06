@@ -118,7 +118,8 @@ describe('积分榜并列名次', () => {
   })
 
   it('并列名次不改变排序序号与升降级取行', () => {
-    const [c0, c2] = league.clubIds
+    const c0 = league.clubIds[0]!
+    const c2 = league.clubIds[2]!
     const played = withOnlyLeagueResults(world, league.id, tiedResults(league))
     const table = computeLeagueTable(played, league.id)
     expect(table.slice(0, 2).map((row) => row.clubId)).toEqual([c0, c2])
