@@ -145,6 +145,8 @@ export interface LeagueTableRow {
   goalsAgainst: number
   points: number
   form: ('W' | 'D' | 'L')[]
+  /** 并列名次（1 起始，同组共用、后续跳号）；一场未打为 0。派生显示值，不入存档。 */
+  rank: number
 }
 
 export type RelationshipRole =

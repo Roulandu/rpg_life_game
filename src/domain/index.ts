@@ -137,7 +137,7 @@ export {
   nextMoveLevel,
   resolveMoveTerms,
 } from './moveQueries'
-export { computeLeagueTable, goalDifference, leaguePosition } from './leagueTable'
+export { computeLeagueTable, goalDifference, leaguePosition, tiedLeagueRanks } from './leagueTable'
 export { onPitchAt, userEntryMinuteOf } from './matchMinutes'
 export { buildMatchLineups, selectLineup } from './lineup'
 export type { LineupOptions } from './lineup'

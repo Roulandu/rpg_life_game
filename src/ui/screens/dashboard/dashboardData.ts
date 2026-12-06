@@ -9,6 +9,7 @@ export interface DashboardData {
   league: League
   table: LeagueTableRow[]
   position: number
+  rank: number
   next: Fixture | undefined
   opponent: Club | null
   isHome: boolean
@@ -28,6 +29,7 @@ export function buildDashboardData(world: WorldState): DashboardData {
   const league = world.leagues[club.leagueId]
   const table = computeLeagueTable(world, league.id)
   const position = table.findIndex((item) => item.clubId === club.id) + 1
+  const rank = table[position - 1]?.rank ?? 0
   const next = nextFixtureOf(world, club.id)
   const opponent = next ? opponentOfClub(world, next, club.id) : null
   const isHome = next?.homeId === club.id
@@ -48,6 +50,7 @@ export function buildDashboardData(world: WorldState): DashboardData {
     league,
     table,
     position,
+    rank,
     next,
     opponent,
     isHome,
