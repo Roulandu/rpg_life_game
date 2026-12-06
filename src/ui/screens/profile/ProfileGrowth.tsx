@@ -48,6 +48,7 @@ export function ProfileGrowth({ world, user }: { world: WorldState; user: Player
         <ul className="mt-3 space-y-1.5">
           {keys.map((key) => {
             const state = hintOf(user, key)
+            const remaining = maxInvestable(user, key)
             return (
               <li
                 key={key}
@@ -59,6 +60,7 @@ export function ProfileGrowth({ world, user }: { world: WorldState; user: Player
                     {user.attributes[key].toFixed(1)}
                     <span className="ml-1">
                       已投 {user.attrInvestment[key] ?? 0}/{attributeCap(user)} 点
+                      {remaining > 0 ? ` · 还能投 ${remaining} 点` : ''}
                     </span>
                   </span>
                 </span>
