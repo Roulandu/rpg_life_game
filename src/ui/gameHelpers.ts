@@ -53,6 +53,12 @@ export function leaguePositionFor(world: WorldState, leagueId: Id, clubId: Id): 
   return computeLeagueTable(world, leagueId).findIndex((row) => row.clubId === clubId) + 1
 }
 
+/** 名次文案：0 表示还没打出不分高下的比赛，并列加 `=` 前缀，与 domain 的 rank 口径一致。 */
+export function rankLabel(rank: number, tied = false): string {
+  if (rank <= 0) return '—'
+  return tied ? `=${rank}` : String(rank)
+}
+
 export function opponentOfClub(world: WorldState, fixture: Fixture, clubId: Id) {
   return world.clubs[fixture.homeId === clubId ? fixture.awayId : fixture.homeId]
 }

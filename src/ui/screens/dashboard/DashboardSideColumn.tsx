@@ -8,7 +8,7 @@ export function DashboardSideColumn({ world, data }: { world: WorldState; data: 
   return (
     <div data-testid="dashboard-side" className="min-w-0">
       <PlayerFormCard user={data.user} />
-      <MiniLeagueTable world={world} table={data.table} clubId={data.club.id} position={data.position} />
+      <MiniLeagueTable world={world} table={data.table} clubId={data.club.id} position={data.position} rank={data.rank} />
       <NewsFeed news={data.news} />
     </div>
   )

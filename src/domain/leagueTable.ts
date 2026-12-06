@@ -11,6 +11,7 @@ function emptyRow(clubId: Id): LeagueTableRow {
     goalsAgainst: 0,
     points: 0,
     form: [],
+    rank: 0,
   }
 }
 
@@ -66,6 +67,34 @@ function byRanking(a: LeagueTableRow, b: LeagueTableRow): number {
   return a.clubId < b.clubId ? -1 : a.clubId > b.clubId ? 1 : 0
 }
 
+/** clubId 只是打散用的确定性尾巴，不是排名判据，所以三项判据全同即视为并列。 */
+function tieKey(row: LeagueTableRow): string {
+  return `${row.points}:${row.goalsFor - row.goalsAgainst}:${row.goalsFor}`
+}
+
+/**
+ * 标准赛制名次：同组共用名次、后续跳号（1、2、2、4）。
+ * 一场未打的球队排在表里只因排序需要，不占名次，所以只在已开赛的行里编号。
+ */
+function assignRanks(rows: LeagueTableRow[]): void {
+  let ranked = 0
+  let rank = 0
+  let previousKey: string | null = null
+  for (const row of rows) {
+    if (row.played === 0) {
+      row.rank = 0
+      continue
+    }
+    ranked += 1
+    const key = tieKey(row)
+    if (key !== previousKey) {
+      rank = ranked
+      previousKey = key
+    }
+    row.rank = rank
+  }
+}
+
 export function computeLeagueTable(
   world: WorldState,
   leagueId: Id,
@@ -86,7 +115,17 @@ export function computeLeagueTable(
   const result = [...rows.values()]
   for (const row of result) row.form = row.form.slice(-5)
   result.sort(byRanking)
+  assignRanks(result)
   return result
+}
+
+/** 被两支及以上球队共用的名次，UI 据此标出并列。 */
+export function tiedLeagueRanks(rows: LeagueTableRow[]): Set<number> {
+  const counts = new Map<number, number>()
+  for (const row of rows) {
+    if (row.rank > 0) counts.set(row.rank, (counts.get(row.rank) ?? 0) + 1)
+  }
+  return new Set([...counts].filter(([, count]) => count > 1).map(([rank]) => rank))
 }
 
 export function leaguePosition(world: WorldState, clubId: Id, season = world.season): number {

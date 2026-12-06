@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { Settings } from 'lucide-react'
 import { POSITION_LABELS, displayName, overall } from '../../../domain'
+import { rankLabel } from '../../gameHelpers'
 import type { Club, League, Player, WorldState } from '../../../domain'
 import { formatMoneyShort, formatSeasonLabel } from '../../../lib'
 import { ThemeToggle } from '../../components/ThemeToggle'
@@ -10,13 +11,13 @@ export function DashboardHeader({
   user,
   club,
   league,
-  position,
+  rank,
 }: {
   world: WorldState
   user: Player
   club: Club
   league: League
-  position: number
+  rank: number
 }) {
   const navigate = useNavigate()
 
@@ -41,7 +42,7 @@ export function DashboardHeader({
             </p>
             <h1 className="truncate text-xl font-semibold leading-tight text-text">{club.nameZh}</h1>
             <p className="mt-0.5 text-[11px] text-muted">
-              {league.nameZh} · 第 {position || '—'} 名
+              {league.nameZh} · <span data-testid="dashboard-rank">第 {rankLabel(rank)} 名</span>
             </p>
           </div>
         </div>

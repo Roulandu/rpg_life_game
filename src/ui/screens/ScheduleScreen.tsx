@@ -20,7 +20,6 @@ export function ScheduleScreen() {
   const league = world.leagues[club.leagueId]
   const fixtures = selectClubFixtures(world)
   const table = computeLeagueTable(world, league.id)
-  const userPosition = table.findIndex((row) => row.clubId === club.id) + 1
 
   return (
     <div className="page-pad pb-6 sm:mx-auto sm:max-w-[960px] lg:max-w-none">
@@ -66,13 +65,7 @@ export function ScheduleScreen() {
           <FixtureListCard world={world} club={club} fixtures={fixtures} />
         </div>
         <div data-testid="schedule-table" className={clsx(tab === 'table' ? '' : 'hidden', 'lg:block')}>
-          <LeagueTableCard
-            world={world}
-            league={league}
-            table={table}
-            clubId={club.id}
-            userPosition={userPosition}
-          />
+          <LeagueTableCard world={world} league={league} table={table} clubId={club.id} />
         </div>
       </div>
     </div>

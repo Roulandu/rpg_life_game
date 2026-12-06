@@ -25,7 +25,7 @@ export function DashboardScreen() {
 
   return (
     <div className="page-pad pb-6 sm:mx-auto sm:max-w-[720px] lg:max-w-none">
-      <DashboardHeader world={world} user={data.user} club={data.club} league={data.league} position={data.position} />
+      <DashboardHeader world={world} user={data.user} club={data.club} league={data.league} rank={data.rank} />
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-6">
         <DashboardMainColumn

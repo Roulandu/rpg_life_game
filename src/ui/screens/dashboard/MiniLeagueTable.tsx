@@ -1,7 +1,8 @@
 import { useNavigate } from 'react-router-dom'
 import type { LeagueTableRow, WorldState } from '../../../domain'
+import { tiedLeagueRanks } from '../../../domain'
 import { Card, SectionTitle } from '../../components/Card'
-import { formClass, formLabel } from '../../gameHelpers'
+import { formClass, formLabel, rankLabel } from '../../gameHelpers'
 import clsx from 'clsx'
 
 export function MiniLeagueTable({
@@ -9,13 +10,16 @@ export function MiniLeagueTable({
   table,
   clubId,
   position,
+  rank,
 }: {
   world: WorldState
   table: LeagueTableRow[]
   clubId: string
   position: number
+  rank: number
 }) {
   const navigate = useNavigate()
+  const tied = tiedLeagueRanks(table)
   const miniTable = table.slice(0, 5)
   if (position > 5) {
     const userRow = table[position - 1]
@@ -39,13 +43,13 @@ export function MiniLeagueTable({
         联赛排名
       </SectionTitle>
       <Card className="p-3">
-        <LeagueSummary row={row} position={position} />
+        <LeagueSummary row={row} rank={rankLabel(rank)} />
         <div className="space-y-0.5">
           {miniTable.map((tableRow) => (
             <LeagueTableLine
               key={tableRow.clubId}
               tableRow={tableRow}
-              index={table.findIndex((item) => item.clubId === tableRow.clubId) + 1}
+              rank={rankLabel(tableRow.rank, tied.has(tableRow.rank))}
               name={world.clubs[tableRow.clubId]?.nameZh ?? tableRow.clubId}
               isUserClub={tableRow.clubId === clubId}
             />
@@ -56,13 +60,13 @@ export function MiniLeagueTable({
   )
 }
 
-function LeagueSummary({ row, position }: { row: LeagueTableRow | undefined; position: number }) {
+function LeagueSummary({ row, rank }: { row: LeagueTableRow | undefined; rank: string }) {
   return (
     <div className="mb-3 flex items-end justify-between">
       <div className="flex items-end gap-3">
         <div>
           <p className="text-[10px] text-dim">当前排名</p>
-          <p className="font-mono text-3xl font-semibold leading-none text-text">{position || '—'}</p>
+          <p data-testid="mini-league-summary-rank" className="font-mono text-3xl font-semibold leading-none text-text">{rank}</p>
         </div>
         <div className="pb-0.5">
           <p className="text-[10px] text-dim">积分</p>
@@ -93,12 +97,12 @@ function LeagueSummary({ row, position }: { row: LeagueTableRow | undefined; pos
 
 function LeagueTableLine({
   tableRow,
-  index,
+  rank,
   name,
   isUserClub,
 }: {
   tableRow: LeagueTableRow
-  index: number
+  rank: string
   name: string
   isUserClub: boolean
 }) {
@@ -110,7 +114,7 @@ function LeagueTableLine({
         isUserClub ? 'bg-accent/10 text-accent' : 'text-muted',
       )}
     >
-      <span className="w-4 text-right font-mono text-dim">{index}</span>
+      <span data-testid={`mini-league-rank-${tableRow.clubId}`} className="w-5 text-right font-mono text-dim">{rank}</span>
       <span className="flex-1 truncate">{name}</span>
       <span className="w-6 text-right font-mono text-dim">{tableRow.played}</span>
       <span className="w-7 text-right font-mono text-dim">
