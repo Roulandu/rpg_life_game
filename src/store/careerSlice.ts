@@ -7,11 +7,14 @@ import {
   listSaves,
   loadWorld,
   saveWorld,
+  replaceWithBackup,
+  summarizeWorld,
 } from '../db'
 import { displayName } from '../domain'
 import type { CareerCreateOptions, WorldState } from '../domain'
 import { loadApiKey } from '../platform'
 import { generateWorld } from '../world'
+import { invalidateAi } from './aiActions'
 import { downloadWorld } from './exportSave'
 import { messageOf, persist } from './helpers'
 import { IDLE_PLAYBACK } from './livePlayback'
@@ -27,6 +30,7 @@ type CareerSlice = Pick<
   | 'removeSave'
   | 'updateSettings'
   | 'importFromText'
+  | 'previewImport'
   | 'exportCurrent'
   | 'world'
   | 'saveId'
@@ -73,6 +77,7 @@ async function createCareer(
   get: StoreGet,
   options: CareerCreateOptions,
 ): Promise<void> {
+  invalidateAi(set)
   set({ busy: true, error: null, notice: null })
   try {
     const now = new Date().toISOString()
@@ -97,6 +102,7 @@ async function createCareer(
 }
 
 async function loadGame(set: StoreSet, get: StoreGet, id: string): Promise<boolean> {
+  invalidateAi(set)
   set({ busy: true, error: null, notice: null })
   try {
     const world = await loadWorld(id)
@@ -124,6 +130,7 @@ async function saveNow(set: StoreSet, get: StoreGet): Promise<boolean> {
   if (!world) return false
   const updated = { ...world, updatedAt: new Date().toISOString() }
   const result = await persist(updated, get().saveId)
+  if (get().world !== world) return result.ok
   if (!result.ok) {
     set({ error: `保存失败：${result.error}` })
     return false
@@ -135,6 +142,7 @@ async function saveNow(set: StoreSet, get: StoreGet): Promise<boolean> {
 
 async function removeSave(set: StoreSet, get: StoreGet, id: string): Promise<boolean> {
   try {
+    if (get().saveId === id) invalidateAi(set)
     await deleteSave(id)
     if (get().saveId === id) {
       set({
@@ -169,14 +177,24 @@ function updateSettings(
   })
 }
 
-async function importFromText(set: StoreSet, get: StoreGet, text: string): Promise<boolean> {
+async function previewImport(text: string) {
+  const { world, saveId } = importSave(text)
+  if (!saveId) return null
+  const local = await loadWorld(saveId, { readOnly: true })
+  return local ? { local: summarizeWorld(local, saveId), incoming: summarizeWorld(world, saveId) } : null
+}
+
+async function importFromText(set: StoreSet, get: StoreGet, text: string, mode?: 'copy' | 'replace'): Promise<boolean> {
+  invalidateAi(set)
   set({ busy: true, error: null, notice: null })
   try {
     const { world, saveId: sourceId } = importSave(text)
     world.updatedAt = new Date().toISOString()
     // 只有文件自己写明来源 id、而且本机确实有这一条，才原位覆盖；否则新建，绝不抹掉别人的生涯。
-    const saveId = sourceId && (await hasSave(sourceId)) ? sourceId : createSaveId(world)
-    await saveWorld(world, saveId)
+    const reuse = mode !== 'copy' && sourceId && (await hasSave(sourceId))
+    const saveId = reuse && sourceId ? sourceId : createSaveId(world)
+    if (mode === 'replace' && sourceId) await replaceWithBackup(world, sourceId)
+    else await saveWorld(world, saveId)
     set({
       world,
       saveId,
@@ -227,6 +245,7 @@ export const createCareerSlice: StoreSlice<CareerSlice> = (set, get) => ({
   saveNow: () => saveNow(set, get),
   removeSave: (id) => removeSave(set, get, id),
   updateSettings: (patch) => updateSettings(set, get, patch),
-  importFromText: (text) => importFromText(set, get, text),
+  previewImport,
+  importFromText: (text, mode) => importFromText(set, get, text, mode),
   exportCurrent: () => exportCurrent(set, get),
 })

@@ -1,11 +1,12 @@
 import type { MatchLineupPlayer, MatchReport } from './matchTypes'
 
-type EntrySource = Pick<MatchReport, 'userPlayed' | 'userStarted' | 'userMinutes'>
+type EntrySource = Pick<MatchReport, 'userPlayed' | 'userStarted' | 'userMinutes'> & Partial<Pick<MatchReport, 'events'>>
 
-/** 登场分钟由已有三字段派生，不是第二份存档事实：首发 0，替补 90 减出场分钟，未出场整场不在场上。 */
+/** 伤退后按已有登场事件还原起始分钟，旧档缺少事件时按预计出场时间反推。 */
 export function userEntryMinuteOf(report: EntrySource): number {
   if (!report.userPlayed) return 90
-  return report.userStarted ? 0 : 90 - report.userMinutes
+  if (report.userStarted) return 0
+  return report.events?.find(e => e.type === 'sub' && e.isUser)?.minute ?? 90 - report.userMinutes
 }
 
 /** 分钟闸门：非主角恒在场上，主角只在登场分钟之后才算在场上。 */

@@ -1,4 +1,4 @@
-import { CURRENT_SAVE_VERSION, DEFAULT_WEEK_PLAN, computeClubStrength, generateFixtures } from '../domain'
+import { newOffice, CURRENT_SAVE_VERSION, DEFAULT_WEEK_PLAN, computeClubStrength, generateFixtures } from '../domain'
 import type { CareerCreateOptions, Club, Id, League, Player, WorldState } from '../domain'
 import { ENGLAND_CLUBS, ENGLAND_LEAGUES } from './data/england'
 import { ENGINE_VERSION, START_SEASON, TOTAL_CLUBS_PER_LEAGUE, TOTAL_WEEKS } from './constants'
@@ -65,6 +65,8 @@ export function generateWorld(options: CareerCreateOptions, now: string): WorldS
     createdAt: now,
     updatedAt: now,
     playerId: user.id,
+    retiredPlayers: {},
+    office: newOffice(),
     clubId: chosenClub.id,
     players,
     clubs,
@@ -81,6 +83,7 @@ export function generateWorld(options: CareerCreateOptions, now: string): WorldS
     week: 1,
     day: 1,
     totalWeeks: TOTAL_WEEKS,
+    cupStartSeason: START_SEASON,
     lastMatch: null,
     weekPlan: DEFAULT_WEEK_PLAN,
     pendingDayPlan: null,

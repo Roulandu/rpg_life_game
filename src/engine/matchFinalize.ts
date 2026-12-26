@@ -1,4 +1,4 @@
-import { displayName } from '../domain'
+import { displayName, userEntryMinuteOf } from '../domain'
 import type { Fixture, MatchReport, Player, WorldState } from '../domain'
 import type { Rng } from '../lib'
 import { createRng } from '../lib'
@@ -75,6 +75,18 @@ function recordUserMinutes(user: Player, report: MatchReport): void {
   user.seasonStats.minutes += report.userMinutes
 }
 
+/** 伤病在终场抽取，不能抹掉直播中已经发生的动作或在离场后记进球。 */
+function settleInjury(report: MatchReport): void {
+  const injury = report.events.find(e => e.isUser && e.type === 'injury')
+  if (!injury) return
+  const from = userEntryMinuteOf(report)
+  const last = report.events.reduce((t, e) => e.isUser ? Math.max(t, e.minute) : t, from + 1)
+  const decision = report.keyMoments?.reduce((t, m) => Math.max(t, m.minute), last) ?? last
+  injury.minute = Math.min(90, decision)
+  report.userMinutes = injury.minute - from
+  report.events.sort((a, b) => a.minute - b.minute)
+}
+
 function settleUser(ctx: FinalizeContext): boolean {
   const { world, report, user, rng } = ctx
   const goalsFor = report.homeId === world.clubId ? report.homeGoals : report.awayGoals
@@ -94,6 +106,8 @@ function settleUser(ctx: FinalizeContext): boolean {
     ? rollUserMatchEvents(world, user, report, rng)
     : { events: [], injured: false }
 
+  for (const event of extras.events) appendEvent(report, event)
+  if (extras.injured) settleInjury(report)
   report.userRating = rating
   report.userPosition = user.position
   const motm = pickManOfTheMatch(report, user, rating, rng)
@@ -115,8 +129,17 @@ function settleUser(ctx: FinalizeContext): boolean {
   recordUserMinutes(user, report)
   tallyGoalStats(world, report)
   creditMatchStarters(world, report)
-  for (const event of extras.events) appendEvent(report, event)
   return extras.injured
+}
+
+/** 杯赛表现保存在独立战报，联赛奖项只读联赛统计。 */
+function settleCupUser(ctx: FinalizeContext): boolean {
+  const { world, fixture } = ctx
+  const ids = [...world.clubs[fixture.homeId].squadIds, ...world.clubs[fixture.awayId].squadIds]
+  const stats = ids.map(id => ({ ...world.players[id].seasonStats }))
+  const injured = settleUser(ctx)
+  ids.forEach((id, index) => { world.players[id].seasonStats = stats[index] })
+  return injured
 }
 
 function closeReport(ctx: FinalizeContext, injured: boolean): void {
@@ -156,7 +179,7 @@ export function finalizeLiveMatch(world: WorldState): MatchReport | null {
     fixture,
     rng: createRng(world.seed, 'finalize', report.fixtureId),
   }
-  const injured = settleUser(ctx)
+  const injured = fixture.competitionId === 'cup:ENG' ? settleCupUser(ctx) : settleUser(ctx)
   closeReport(ctx, injured)
   return report
 }

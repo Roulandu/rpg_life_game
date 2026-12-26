@@ -1,15 +1,11 @@
-import { useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { Upload } from 'lucide-react'
-import { useGameStore } from '../../store'
+import { useSavePicker } from '../components/ImportDecision'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { TitleAside } from './title/TitleAside'
 import { TitleHero } from './title/TitleHero'
 
 export function TitleScreen() {
-  const navigate = useNavigate()
-  const importFromText = useGameStore((state) => state.importFromText)
-  const fileRef = useRef<HTMLInputElement>(null)
+  const { chooseFile, picker } = useSavePicker()
 
   return (
     <div className="app-shell px-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))] sm:max-w-[var(--focus-max)] lg:max-w-[960px]">
@@ -29,7 +25,7 @@ export function TitleScreen() {
             type="button"
             className="btn-ghost px-3 text-[11px]"
             aria-label="导入存档"
-            onClick={() => fileRef.current?.click()}
+            onClick={chooseFile}
           >
             <Upload size={16} /> 导入
           </button>
@@ -42,7 +38,7 @@ export function TitleScreen() {
       >
         <TitleHero />
         <div data-testid="title-aside">
-          <TitleAside onImport={() => fileRef.current?.click()} />
+          <TitleAside onImport={chooseFile} />
         </div>
       </div>
 
@@ -51,20 +47,7 @@ export function TitleScreen() {
         <p className="mt-1">v0.1 · 确定性引擎 + 模板事件</p>
       </footer>
 
-      <input
-        ref={fileRef}
-        type="file"
-        accept=".json,application/json"
-        className="hidden"
-        onChange={async (event) => {
-          const file = event.target.files?.[0]
-          if (!file) return
-          const text = await file.text()
-          const ok = await importFromText(text)
-          event.target.value = ''
-          if (ok) navigate('/game')
-        }}
-      />
+      {picker}
     </div>
   )
 }

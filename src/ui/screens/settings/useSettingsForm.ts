@@ -1,3 +1,4 @@
+import { useImportDecision } from '../../components/ImportDecision'
 import { useRef, useState } from 'react'
 import { useGameStore } from '../../../store'
 import { selectProviderDefaults } from '../../../store'
@@ -9,7 +10,7 @@ export function useSettingsForm(settings: GameSettings | undefined) {
   const setApiKey = useGameStore((state) => state.setApiKey)
   const clearApiKey = useGameStore((state) => state.clearApiKey)
   const testAi = useGameStore((state) => state.testAi)
-  const importFromText = useGameStore((state) => state.importFromText)
+  const decision = useImportDecision()
   const fileRef = useRef<HTMLInputElement>(null)
   const [keyInput, setKeyInput] = useState('')
   const [showKey, setShowKey] = useState(false)
@@ -43,7 +44,7 @@ export function useSettingsForm(settings: GameSettings | undefined) {
   }
 
   async function importFile(file: File) {
-    const ok = await importFromText(await file.text())
+    const ok = await decision.importFile(file)
     if (fileRef.current) fileRef.current.value = ''
     return ok
   }
@@ -63,5 +64,6 @@ export function useSettingsForm(settings: GameSettings | undefined) {
     saveKey,
     clearKey,
     importFile,
+    dialog: decision.dialog,
   }
 }

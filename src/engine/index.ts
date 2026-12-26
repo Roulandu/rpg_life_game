@@ -1,4 +1,7 @@
 export { applyChatActionProposal } from './chatAction'
+export { careerAction, sponsorOffer } from './office'
+export { careerOffers } from './transfers'
+export { selectionAdvice } from './matchUser'
 export { applyEffects } from './effects'
 export { TRAINING_EXP, grantExp, investAttribute, investMove, ratingToExp } from './growth'
 export type {

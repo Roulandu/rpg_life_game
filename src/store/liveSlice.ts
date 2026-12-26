@@ -12,7 +12,7 @@ import {
   type LivePlayback,
   type LiveSpeed,
 } from './livePlayback'
-import { persist } from './helpers'
+import { persistCurrent } from './helpers'
 import type { GameStore, StoreGet, StoreSet, StoreSlice } from './types'
 
 type LiveSlice = Pick<
@@ -56,9 +56,7 @@ function startLivePlayback(set: StoreSet, get: StoreGet): void {
 
 /** 播放中的落盘不改动世界内容，只把最新分钟写下去；这里不能碰 updatedAt，否则重放哈希会漂。 */
 async function persistTick(set: StoreSet, get: StoreGet, world: WorldState): Promise<void> {
-  const saved = await persist(world, get().saveId)
-  if (saved.ok) set({ saveId: saved.summary.id })
-  else set({ error: `保存失败：${saved.error}` })
+  await persistCurrent(set, get, world)
 }
 
 async function tickLiveMatch(set: StoreSet, get: StoreGet): Promise<void> {

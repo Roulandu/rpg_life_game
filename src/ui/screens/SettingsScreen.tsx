@@ -69,6 +69,7 @@ export function SettingsScreen() {
 
       {usage && usage.calls > 0 ? <UsageSection usage={usage} /> : null}
       <PrivacySection native={form.native} />
+      {form.dialog}
       <LocalDataSection
         season={world.season}
         week={world.week}

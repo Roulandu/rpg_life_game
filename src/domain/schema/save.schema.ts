@@ -1,3 +1,4 @@
+import { officeSchema } from '../office'
 import { z } from 'zod'
 import type { WorldState } from '../types'
 import { CURRENT_SAVE_VERSION } from '../version'
@@ -86,6 +87,11 @@ const fixtureSchema = z
   .object({
     id: z.string().min(1),
     competitionId: z.string(),
+    decider: z.object({
+      winnerId: z.string(),
+      extra: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]).optional(),
+      penalties: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]).optional(),
+    }).optional(),
     season: z.number().int(),
     week: z.number().int(),
     day: z.number().int().min(1).max(7).optional(),
@@ -104,6 +110,10 @@ export const worldSchema = z
     updatedAt: z.string(),
     playerId: z.string().min(1),
     clubId: z.string().min(1),
+    retiredPlayers: z.record(z.string(), z.object({
+      name: z.string(), clubId: z.string(), season: z.number().int(),
+      history: z.array(z.unknown()), finalGoals: z.number().int().nonnegative(),
+    })).optional(),
     players: z.record(z.string(), playerSchema),
     clubs: z.record(z.string(), clubSchema),
     leagues: z.record(z.string(), leagueSchema),
@@ -117,6 +127,7 @@ export const worldSchema = z
     finance: z
       .object({
         balance: z.number(),
+        debt: z.number().nonnegative().optional(),
         weeklyWage: z.number(),
         weeklyExpenses: z.number(),
         // v10 之前没有日粒度累计与投资账本：旧档缺字段时放行，由迁移补成零待入账与空账本。
@@ -137,6 +148,8 @@ export const worldSchema = z
     week: z.number().int().positive(),
     // v5 之前没有日时钟：校验要放行旧结构，缺失字段由迁移补齐，不能在这里卡住导入。
     day: z.number().int().min(1).max(7).optional(),
+    office: officeSchema.optional(),
+    cupStartSeason: z.number().int().positive().optional(),
     totalWeeks: z.number().int().positive(),
     weekPlan: z
       .object({ training: z.string().min(1), extra: z.string().min(1) })
@@ -166,6 +179,15 @@ export const worldSchema = z
       .passthrough(),
   })
   .passthrough()
+  .refine(w => w.version < 14 || w.retiredPlayers !== undefined, { message: '存档缺少退役名册' })
+  .refine(w => w.version < 15 || (w.finance.balance >= 0 && w.finance.debt !== undefined), {
+    message: '现金或欠款无效',
+  })
+  .refine(w => w.version < 16 || w.cupStartSeason !== undefined, { message: '存档缺少杯赛开赛年份' })
+  .refine(w => w.version < 17 || w.office !== undefined, { message: '存档缺少职业记录' })
+  .refine(w => !w.office?.loan || (w.office.loan.parent !== w.clubId && Object.hasOwn(w.clubs, w.office.loan.parent)), {
+    message: '租借母队无效',
+  })
   .refine((world) => Boolean(world.players[world.playerId]), {
     message: '存档缺少玩家数据',
   })

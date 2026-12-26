@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { determineUserSelection, selectionScore } from '../../src/engine/matchUser'
 import { dailyGrowth } from '../../src/engine/training'
-import { STYLE_LABELS, overall, styleFit } from '../../src/domain'
+import { STYLE_LABELS } from '../../src/domain'
 import type { Club, WorldState } from '../../src/domain/types'
 import { createRng } from '../../src/lib'
 import { generateWorld } from '../../src/world/generator'
@@ -56,16 +56,10 @@ describe('教练风格进入选型与训练', () => {
     const trust = 55
 
     const score = selectionScore(club, user, squadWithoutUser, trust)
-    const fit = styleFit(user, club.style)
-
-    expect(score).toBeCloseTo(
-      (overall(user) - squadWithoutUser) * 2.2 +
-        (trust - 50) * 0.22 +
-        (user.fitness - 70) * 0.2 +
-        (user.form - 50) * 0.12 +
-        (user.sharpness - 50) * 0.08 +
-        (fit - 0.5) * 4,
-    )
+    const scores = Object.keys(STYLE_LABELS).map(style =>
+      selectionScore({ ...club, style: style as Club['style'] }, user, squadWithoutUser, trust))
+    expect(new Set(scores).size).toBe(4)
+    expect(Math.max(...scores) - Math.min(...scores)).toBeGreaterThan(1)
     expect(selectionScore({ ...club, style: 'direct' }, user, squadWithoutUser, trust)).toBeLessThan(score)
     expect(STYLE_LABELS[club.style]).toBeTruthy()
   })

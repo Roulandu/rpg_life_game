@@ -1,6 +1,7 @@
 import type { Club, Fixture, WorldState } from '../../../domain'
 import { fixtureDayOf } from '../../../domain'
 import { WEEKDAY_LABELS, formatDateShort } from '../../../lib'
+import { CupResult } from '../../components/CupResult'
 import { Card } from '../../components/Card'
 import { fixtureResultForClub, formClass, formLabel } from '../../gameHelpers'
 import clsx from 'clsx'
@@ -48,7 +49,7 @@ function FixtureRow({ world, club, fixture }: { world: WorldState; club: Club; f
       <span className={clsx('w-8 shrink-0 text-[10px]', isHome ? 'text-teal' : 'text-dim')}>
         {isHome ? '主' : '客'}
       </span>
-      <span className="flex-1 truncate text-text">{opponent?.nameZh ?? '未知球队'}</span>
+      <span className="min-w-0 flex-1 text-text">{opponent?.nameZh ?? '未知球队'}<CupResult world={world} fixture={fixture} /></span>
       <FixtureOutcome fixture={fixture} isHome={isHome} current={current} />
       {result ? (
         <span className={clsx('grid size-5 shrink-0 place-items-center rounded border text-[9px] font-bold', formClass(result))}>

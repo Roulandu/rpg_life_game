@@ -28,11 +28,12 @@ function addCoachRelationship(context: RelationshipContext): void {
 }
 
 function addTeammateRelationships(context: RelationshipContext): void {
-  const { club, players, rng, relationships } = context
+  const { user, club, players, rng, relationships } = context
   const teammates = club.squadIds
     .map((id) => players[id])
     .filter((player): player is Player => Boolean(player) && !player.isUser)
-    .sort((a, b) => overall(b) - overall(a) || a.id.localeCompare(b.id))
+    .sort((a, b) => Number(b.position === user.position) - Number(a.position === user.position)
+      || overall(b) - overall(a) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
     .slice(0, 3)
   teammates.forEach((mate, index) => {
     relationships[`rel:teammate:${mate.id}`] = {
@@ -43,8 +44,8 @@ function addTeammateRelationships(context: RelationshipContext): void {
       trust: 50 + rng.int(-4, 10) - (index === 0 ? 4 : 0),
       tension: index === 0 ? 12 : 3,
       summary:
-        index === 0
-          ? `球队核心，和你竞争同一个位置。${mate.nameZh} 会密切关注你的表现。`
+        index === 0 && mate.position === user.position
+          ? `和你竞争同一个位置。${mate.nameZh} 会密切关注你的表现。`
           : `更衣室里的${index === 1 ? '老将' : '同龄人'}，关系从日常相处开始。`,
       lastInteractionWeek: 0,
     }
@@ -123,6 +124,7 @@ export function createFinance(user: Player): Finance {
   const weeklyExpenses = Math.round(weeklyWage * 0.18) + 15000
   const signingBonus = user.contract.signingBonus ?? weeklyWage * 4
   return {
+    debt: 0,
     balance: weeklyWage * 10 + signingBonus + 300000,
     weeklyWage,
     weeklyExpenses,

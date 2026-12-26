@@ -200,6 +200,7 @@ export interface WorldState {
   playerId: Id
   clubId: Id
   players: Record<Id, Player>
+  retiredPlayers?: Record<Id, { name: string; clubId: Id; season: number; history: CareerEntry[]; finalGoals: number }>
   clubs: Record<Id, Club>
   leagues: Record<Id, League>
   fixtures: Record<Id, Fixture>
@@ -217,6 +218,8 @@ export interface WorldState {
   week: number
   day: number
   totalWeeks: number
+  cupStartSeason?: number
+  office?: import('./office').CareerOffice
   lastMatch: MatchReport | null
   weekPlan: WeeklyPlan
   pendingDayPlan?: PendingDayPlan | null

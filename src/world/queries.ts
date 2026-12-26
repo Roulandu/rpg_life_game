@@ -1,4 +1,4 @@
-import { POSITION_GROUPS } from '../domain'
+import { byFixtureDate, POSITION_GROUPS } from '../domain'
 import type { Club, Fixture, Id, League, Player, Position, WorldState } from '../domain'
 
 export function getPlayerWorldClub(world: WorldState): Club {
@@ -21,7 +21,7 @@ export function getClubFixtures(world: WorldState, clubId: Id, season = world.se
       (fixture) =>
         fixture.season === season && (fixture.homeId === clubId || fixture.awayId === clubId),
     )
-    .sort((a, b) => a.week - b.week || a.id.localeCompare(b.id))
+    .sort(byFixtureDate)
 }
 
 export function getWeekFixtures(
@@ -32,7 +32,7 @@ export function getWeekFixtures(
   return Object.values(world.fixtures)
     .filter((fixture) => fixture.season === season && fixture.week === week)
     .sort(
-      (a, b) => a.competitionId.localeCompare(b.competitionId) || a.id.localeCompare(b.id),
+      byFixtureDate,
     )
 }
 

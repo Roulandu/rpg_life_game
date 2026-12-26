@@ -1,0 +1,161 @@
+import { useNavigate } from 'react-router-dom'
+import { ArrowLeft, BriefcaseBusiness, Camera, CarFront, Users } from 'lucide-react'
+import { CAR_COST, CAR_UPKEEP, STYLE_LABELS, STYLE_TRAINING_BONUS, TRAINING_LABELS, windowEnd } from '../../domain'
+import type { WorldState } from '../../domain'
+import { formatDayLabel, formatMoney } from '../../lib'
+import { careerOffers, selectionAdvice, sponsorOffer, useGameStore } from '../../store'
+import { Card, SectionTitle } from '../components/Card'
+import { PageHeader } from '../components/PageHeader'
+
+type Props = { world: WorldState }
+const actionClass = 'btn-secondary min-h-11 px-3 text-xs'
+
+export function CompetitionCard({ world }: Props) {
+  const info = selectionAdvice(world)
+  const user = world.players[world.playerId]
+  const club = world.clubs[world.clubId]
+  const rival = world.players[info.rivalId ?? '']
+  const focus = TRAINING_LABELS[STYLE_TRAINING_BONUS[club.style]]
+  return (
+    <Card className="mb-3">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold">教练评估</h2>
+        <span className="chip text-accent">{info.role}</span>
+      </div>
+      <p className="mt-2 text-xs text-muted">
+        {STYLE_LABELS[club.style]} · 信任 {Math.round(info.trust)} · 状态 {Math.round(user.form)} · 体能 {Math.round(user.fitness)}
+      </p>
+      <p className="mt-2 text-xs leading-relaxed">
+        {rival && '同位置竞争者为' + rival.nameZh + '。'}
+        {user.injury ? '先完成康复，再恢复训练。' : user.fitness < 45 ? '体能不足，建议安排恢复训练。' :
+          '训练建议优先选择「' + focus + '」，提升战术适配度。'}
+      </p>
+    </Card>
+  )
+}
+
+function Offers({ world }: Props) {
+  const act = useGameStore(s => s.actOnCareer)
+  const player = world.players[world.playerId]
+  const deal = player.contract
+  const end = windowEnd(world.week)
+  const offers = careerOffers(world)
+  const loan = world.office?.loan
+  return (
+    <section>
+      <SectionTitle>转会与合同</SectionTitle>
+      <Card className="mb-3">
+        <h2 className="flex items-center gap-2 text-sm font-semibold">
+          <BriefcaseBusiness size={16} />{world.clubs[world.clubId].nameZh}
+        </h2>
+        <p className="mt-2 text-xs text-muted">周薪 {formatMoney(deal.wageWeekly)} · 合同至 {deal.endSeason} 赛季</p>
+        {world.office?.promise && <p className="mt-1 text-xs">球队定位 · {world.office.promise}</p>}
+        {loan && <p className="mt-2 text-xs">租借至季末 · 母队 {world.clubs[loan.parent].nameZh}</p>}
+        <p className="mt-3 text-sm text-accent">
+          {end ? (end === 4 ? '夏季转会窗' : '冬季转会窗') + ' · 距关闭 ' + ((end - world.week) * 7 + 7 - world.day) + ' 天'
+            : '窗口已关闭 · 第 1–4 周、19–22 周开放'}
+        </p>
+        {loan && end > 0 && <button className={actionClass} onClick={() => void act({ type: 'recall' })}>提前回归</button>}
+        {!loan && deal.endSeason <= world.season && (
+          <button className={actionClass} onClick={() => void act({ type: 'renew' })}>续约两年 · 加薪 12%</button>
+        )}
+      </Card>
+      {offers.map(offer => (
+        <Card key={offer.id} className="mb-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">{world.clubs[offer.clubId].nameZh}</h3>
+            <span className="chip">{offer.loan ? '租借至季末' : '正式转会'}</span>
+          </div>
+          <p className="my-2 text-xs leading-relaxed text-muted">
+            {offer.promise} · 周薪 {formatMoney(offer.wage)}
+            {!offer.loan && <><br />转会费 {formatMoney(offer.fee)} · 签字费 {formatMoney(offer.bonus)}（佣金 5%）</>}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn-primary min-h-11 px-3 text-xs" onClick={() => void act({ type: 'accept', id: offer.id })}>接受报价</button>
+            {!offer.loan && offer.rounds < 2 && (
+              <button className={actionClass} onClick={() => void act({ type: 'negotiate', id: offer.id })}>
+                {offer.rounds ? '再谈 · 可能撤回' : '协商周薪'}
+              </button>
+            )}
+            <button className={actionClass} onClick={() => void act({ type: 'decline', id: offer.id })}>拒绝</button>
+          </div>
+        </Card>
+      ))}
+    </section>
+  )
+}
+
+function Commercial({ world }: Props) {
+  const act = useGameStore(s => s.actOnCareer)
+  const active = world.office?.sponsor
+  const deal = active ?? sponsorOffer(world)
+  const car = world.office?.carValue ?? 0
+  return (
+    <section>
+      <SectionTitle>商业与生活</SectionTitle>
+      <Card className="mb-3 space-y-2 text-xs">
+        <h3 className="flex items-center gap-2 text-sm font-semibold"><Camera size={16} />{deal.name}</h3>
+        <p>每周 {formatMoney(deal.weekly)} · 合约至季末</p>
+        <p className="leading-relaxed text-muted">每四周拍摄一次，消耗 8 点体能。缺席扣一周代言费，累计两次解约。</p>
+        {active && <p>第 {active.due} 周日截止 · 已违约 {active.misses} 次</p>}
+        <button className={actionClass} disabled={active?.fulfilled} onClick={() => void act({ type: active ? 'shoot' : 'sponsor' })}>
+          {active ? active.fulfilled ? '本期已履约' : '参加拍摄' : '签署代言'}
+        </button>
+      </Card>
+      <Card className="mb-3 space-y-2 text-xs">
+        <h3 className="flex items-center gap-2 text-sm font-semibold"><CarFront size={16} />代步车</h3>
+        <p className="text-muted">每周养护 {formatMoney(CAR_UPKEEP)}，折旧 0.6%。</p>
+        <button className={actionClass} disabled={!car && world.finance.balance < CAR_COST}
+          onClick={() => void act({ type: car ? 'sellCar' : 'buyCar' })}>
+          {car ? '出售 · ' + formatMoney(car) : '购入 · ' + formatMoney(CAR_COST)}
+        </button>
+      </Card>
+    </section>
+  )
+}
+
+function People({ world }: Props) {
+  const act = useGameStore(s => s.actOnCareer)
+  const used = world.office?.socialWeek === world.season + ':' + world.week
+  return (
+    <section>
+      <SectionTitle>人际关系与采访</SectionTitle>
+      <Card className="space-y-3 text-xs">
+        <p className="flex items-center gap-2 text-muted"><Users size={16} />每周一项 · 消耗 3 点体能{used && ' · 本周已用'}</p>
+        <div className="flex flex-wrap gap-2">
+          <button className={actionClass} disabled={used} onClick={() => void act({ type: 'interview', id: 'humble' })}>感谢队友 · 增进信任</button>
+          <button className={actionClass} disabled={used} onClick={() => void act({ type: 'interview', id: 'bold' })}>争取主力 · 引发争议</button>
+        </div>
+        {Object.values(world.relationships).filter(r => !['media', 'fan'].includes(r.role)).map(r => (
+          <div key={r.id} className="flex items-center justify-between gap-2 border-t border-line-soft pt-2">
+            <div><p>{r.nameZh}</p><p className="mt-1 text-muted">信任 {r.trust} · 紧张 {r.tension}</p></div>
+            <button className={actionClass} aria-label={'联系' + r.nameZh} disabled={used}
+              onClick={() => void act({ type: 'visit', id: r.id })}>谈心</button>
+          </div>
+        ))}
+        {world.office?.memories.slice(0, 5).map(m => (
+          <p className="text-muted" key={m.season + ':' + m.week}>{m.season} · 第 {m.week} 周　{m.text}</p>
+        ))}
+      </Card>
+    </section>
+  )
+}
+
+export function OfficeScreen() {
+  const world = useGameStore(s => s.world)
+  const busy = useGameStore(s => s.busy)
+  const navigate = useNavigate()
+  if (!world) return null
+  const locked = Boolean(world.pendingDayPlan || world.lastMatch?.status === 'live' || world.retired)
+  return (
+    <div className="page-pad mx-auto max-w-[960px] pb-6">
+      <button className="btn-ghost mb-2 min-h-11" onClick={() => navigate('/more')}><ArrowLeft size={16} /> 更多</button>
+      <PageHeader title="职业中心" eyebrow={formatDayLabel(world.season, world.week, world.day)} />
+      {locked && <p className="mb-3 text-sm text-warn">{world.retired ? '已退役' : '比赛结束后可以处理场外事务。'}</p>}
+      <fieldset disabled={locked || busy} className="grid min-w-0 gap-3 lg:grid-cols-2">
+        <div className="min-w-0"><CompetitionCard world={world} /><Offers world={world} /></div>
+        <div className="min-w-0"><Commercial world={world} /><People world={world} /></div>
+      </fieldset>
+    </div>
+  )
+}

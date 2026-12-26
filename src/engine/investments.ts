@@ -1,3 +1,4 @@
+import { settleCash } from './cash'
 import { INVESTMENT_KINDS, absoluteDay, exitFeeOf, termDaysOf } from '../domain'
 import type { Investment, InvestmentKind, WorldState } from '../domain'
 import { createRng, formatMoney } from '../lib'
@@ -48,7 +49,7 @@ export function openInvestment(world: WorldState, kind: InvestmentKind, principa
   if (spec.weeklyVol > 0) investment.value = amount
 
   world.finance.investments.unshift(investment)
-  world.finance.balance -= amount
+  settleCash(world.finance, -amount)
   pushFinanceLedger(world, 'investment', -amount, `开仓 ${spec.label}`)
   return { ok: true, reason: null, investment, proceeds: 0 }
 }
@@ -81,7 +82,7 @@ export function closeInvestment(world: WorldState, investmentId: string): Invest
   const proceeds = gross - fee
 
   world.finance.investments.splice(index, 1)
-  world.finance.balance += proceeds
+  settleCash(world.finance, proceeds)
   pushFinanceLedger(
     world,
     'investment',
@@ -96,7 +97,7 @@ function payInterest(world: WorldState, investment: Investment): void {
   const base = investment.value ?? investment.principal
   const interest = Math.round((base * investment.rateBps) / 10000 / 52)
   if (interest <= 0) return
-  world.finance.balance += interest
+  settleCash(world.finance, interest)
   pushFinanceLedger(world, 'investment', interest, `${investment.name} 利息`)
 }
 

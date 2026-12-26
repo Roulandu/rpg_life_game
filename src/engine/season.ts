@@ -1,8 +1,6 @@
 import { clamp, overall, round1 } from '../domain'
-import { generateFixtures } from '../domain'
-import { pruneFinishedSeason } from '../domain'
-import { computeLeagueTable } from '../domain'
-import { computeClubStrength } from '../domain'
+import { generateFixtures, pruneFinishedSeason, computeLeagueTable, computeClubStrength } from '../domain'
+import { officeSeasonEnd } from './office'
 import type {
   Club,
   Id,
@@ -14,6 +12,7 @@ import type {
 } from '../domain'
 import { createRng } from '../lib'
 import { paySeasonBonuses, reputationAfterSeason, updatePlayerValue } from './finance'
+import { replenishSquads } from './academy'
 import { retirementReason } from './retirement'
 import { buildSeasonSummary, collectAwards, publishSeasonNews, recordSeasonHistory } from './seasonAwards'
 
@@ -241,6 +240,7 @@ export function applySeasonTransition(
 ): SeasonRetirement {
   applyPromotionRelegation(world, evaluation.endedSeason)
   agePlayers(world)
+  replenishSquads(world)
 
   const retirement = handleRetirement(world, evaluation.summary)
   recordSeasonHistory({
@@ -252,6 +252,7 @@ export function applySeasonTransition(
     note: evaluation.summary.note,
   })
 
+  officeSeasonEnd(world)
   renewContracts(world, evaluation.endedSeason, evaluation.nextSeason)
   world.seasonSummaries.push(evaluation.summary)
   prepareNextSeason(world, evaluation.nextSeason)
@@ -273,7 +274,7 @@ export function applySeasonTransition(
   return retirement
 }
 
-/** 赛季终点：评估、转会/ aging、退役判定与新闻播报都发生在这里，日时钟只负责调用它。 */
+/** 赛季终点统一处理评估、人员更替、退役和新闻。 */
 export function endSeason(world: WorldState): SeasonTransition {
   const endedSeason = world.season
   const nextSeason = endedSeason + 1

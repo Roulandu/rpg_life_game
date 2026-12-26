@@ -38,6 +38,11 @@ interface ChatInput {
 
 let aiTaskSeq = 0
 
+export function invalidateAi(set: StoreSet): void {
+  aiTaskSeq++
+  set({ aiBusy: false, aiError: null })
+}
+
 function buildUserMessage(
   world: WorldState,
   text: string,
@@ -125,10 +130,11 @@ async function commitAiWorld(
   saveId: string,
 ): Promise<void> {
   world.updatedAt = new Date().toISOString()
-  if (aiTaskSeq === taskId) set({ world, aiBusy: false })
+  if (aiTaskSeq !== taskId || get().saveId !== saveId) return
+  set({ world, aiBusy: false })
   const result = await persist(world, saveId)
+  if (aiTaskSeq !== taskId || get().saveId !== saveId) return
   if (result.ok) {
-    set({ saveId: result.summary.id })
     await get().refreshSaves()
     return
   }
@@ -173,7 +179,7 @@ export async function narrateTurn(
 ): Promise<void> {
   const world = get().world
   const saveId = get().saveId
-  if (!world || !saveId) return
+  if (!world || !saveId || world !== result.world) return
   if (!shouldNarrate(world)) return
   const apiKey = getLoadedApiKey()
   if (!apiKey) {

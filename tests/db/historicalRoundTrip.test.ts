@@ -1,0 +1,46 @@
+import { expect, it } from 'vitest'
+import { buildEnvelope, exportWorld, importWorld } from '../../src/db'
+import { CURRENT_SAVE_VERSION, type WorldState } from '../../src/domain'
+import { legacyWorld } from '../fixtures/legacySave'
+import { liveV2World } from '../fixtures/saveV2'
+import { liveV3World } from '../fixtures/saveV3'
+import { v4World } from '../fixtures/saveV4'
+import { v5LiveWorld } from '../fixtures/saveV5'
+import { v6BusySundayWorld } from '../fixtures/saveV6'
+import { v7LiveWorld } from '../fixtures/saveV7'
+import { v8LiveWorld } from '../fixtures/saveV8'
+import { v9LiveWorld } from '../fixtures/saveV9'
+import { v10LiveWorld } from '../fixtures/saveV10'
+import { v11LiveWorld } from '../fixtures/saveV11'
+import { v12LiveWorld } from '../fixtures/saveV12'
+import { legacyCareer } from '../fixtures/saveV13'
+import { readyWorld } from '../fixtures/matchday'
+
+function prior(version: 15 | 16) {
+  const w = readyWorld()
+  w.version = version
+  delete w.office
+  if (version === 15) delete w.cupStartSeason
+  return w
+}
+
+const versions: (() => WorldState)[] = [
+  legacyWorld, () => liveV2World().world, liveV3World, v4World, v5LiveWorld,
+  v6BusySundayWorld, v7LiveWorld, v8LiveWorld, v9LiveWorld, v10LiveWorld, v11LiveWorld, v12LiveWorld,
+  () => legacyCareer(13), () => legacyCareer(14), () => prior(15), () => prior(16),
+]
+
+it.each(versions.map((make, i) => ({ version: i + 1, make })))('历史档 v$version 经文件迁移及再导出保持进度', ({ version, make }) => {
+  const source = make()
+  expect(source.version).toBe(version)
+  const envelope = { ...buildEnvelope(source), saveVersion: version }
+  const migrated = importWorld(JSON.stringify(envelope))
+  expect(migrated.version).toBe(CURRENT_SAVE_VERSION)
+  expect(migrated.season).toBe(source.season)
+  if (source.lastMatch?.status === 'live') {
+    const { currentMinute, homeGoals, awayGoals } = source.lastMatch
+    expect(migrated.lastMatch).toMatchObject({ currentMinute, homeGoals, awayGoals })
+    expect(migrated.lastMatch?.keyMoments?.map(m => m.outcome)).toEqual(source.lastMatch.keyMoments?.map(m => m.outcome))
+  }
+  expect(importWorld(exportWorld(migrated))).toEqual(migrated)
+})

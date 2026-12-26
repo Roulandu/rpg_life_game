@@ -1,7 +1,7 @@
 import { DAYS_PER_WEEK, TRAINING_LABELS, fixtureDayOf, weekDayRoles } from '../domain'
 import type { Fixture, WeeklyPlan, WorldState } from '../domain'
 import {
-  advanceUntilDecision,
+  playDay,
   getUserFixtureOnDay,
   hasPendingKeyMoments,
   opponentOf,
@@ -9,14 +9,28 @@ import {
 } from '../engine'
 import type { DayResult, FastForwardResult, TurnResult } from '../engine'
 import { WEEKDAY_LABELS, formatDateShort } from '../lib'
-import { messageOf, persist } from './helpers'
+import { messageOf, persistCurrent } from './helpers'
 import { IDLE_PLAYBACK, playbackFor } from './livePlayback'
 import type { GameStore, StoreGet, StoreSet, StoreSlice } from './types'
 
-type DaySlice = Pick<GameStore, 'advanceDay' | 'advanceToNextEvent' | 'setWeekPlan'>
+type DaySlice = Pick<GameStore, 'advanceDay' | 'advanceToNextEvent' | 'setWeekPlan' | 'cancelFastForward' | 'fastForwarding'>
 
-/** 快进最多跨一周再多给两天：超过这个上限说明引擎卡住了，宁可停下也不能空转。 */
-const MAX_FAST_FORWARD_DAYS = 9
+/** 每三天让出主线程。只提交最后一个停点，取消时丢弃临时世界。 */
+async function runForward(world: WorldState, get: StoreGet): Promise<FastForwardResult | null> {
+  const draft = structuredClone(world)
+  const days: DayResult[] = []
+  const limit = (world.totalWeeks - world.week + 1) * DAYS_PER_WEEK
+  while (days.length < limit) {
+    if (days.length % 3 === 0) await new Promise(resolve => setTimeout(resolve, 0))
+    if (!get().fastForwarding || get().world !== world) return null
+    const day = playDay(draft, { autoResolve: false })
+    days.push(day)
+    if (!day.quiet || day.seasonTransition || draft.retired) {
+      return { days, stopReason: day.stopReason, quietDays: days.length - Number(!day.quiet) }
+    }
+  }
+  throw new Error('赛历没有正常换季，已保留原进度。')
+}
 
 function hasUnfinishedMatch(world: WorldState): boolean {
   return hasPendingKeyMoments(world) || world.lastMatch?.status === 'live'
@@ -29,7 +43,7 @@ function toTurn(world: WorldState, weekPlayed: number, day: DayResult): TurnResu
     event: day.event,
     seasonTransition: day.seasonTransition,
     weekPlayed,
-    seasonPlayed: world.season,
+    seasonPlayed: day.seasonTransition?.season ?? world.season,
     live: day.live,
   }
 }
@@ -81,11 +95,9 @@ async function commitDay(
     notice,
     livePlayback: day.live ? playbackFor(world) : IDLE_PLAYBACK,
   })
-  const saved = await persist(world, get().saveId)
-  if (saved.ok) set({ saveId: saved.summary.id })
-  else set({ error: `保存失败：${saved.error}` })
+  await persistCurrent(set, get, world)
   await get().refreshSaves()
-  if (!day.live && world.week !== weekPlayed) void get().narrateTurn(result)
+  if (get().world === world && !day.live && world.week !== weekPlayed) void get().narrateTurn(result)
   return day
 }
 
@@ -117,15 +129,22 @@ async function advanceDay(set: StoreSet, get: StoreGet): Promise<DayResult | nul
 }
 
 async function advanceToNextEvent(set: StoreSet, get: StoreGet): Promise<FastForwardResult | null> {
-  return guardedRun(set, get, async (world, weekPlayed) => {
-    const fast = advanceUntilDecision(world, MAX_FAST_FORWARD_DAYS)
-    const last = fast.days.at(-1)
-    if (!last) {
-      set({ busy: false })
-      return null
+  return guardedRun(set, get, async (world) => {
+    set({ fastForwarding: true })
+    try {
+      const fast = await runForward(world, get)
+      const last = fast?.days.at(-1)
+      if (!fast || !last) {
+        set({ busy: false, notice: '快进已取消，进度未改变。' })
+        return null
+      }
+      set({ fastForwarding: false })
+      const played = last.seasonTransition ? world.totalWeeks : last.world.week - Number(last.dayPlayed === 7 && !last.live)
+      await commitDay(set, get, last, played, fastForwardNotice(last.world, fast))
+      return fast
+    } finally {
+      set({ fastForwarding: false })
     }
-    await commitDay(set, get, last, weekPlayed, fastForwardNotice(last.world, fast))
-    return fast
   })
 }
 
@@ -134,14 +153,14 @@ async function setWeekPlan(set: StoreSet, get: StoreGet, plan: WeeklyPlan): Prom
   if (!world || world.retired) return false
   const next = { ...world, weekPlan: plan, updatedAt: new Date().toISOString() }
   set({ world: next })
-  const saved = await persist(next, get().saveId)
-  if (saved.ok) set({ saveId: saved.summary.id })
-  else set({ error: `保存失败：${saved.error}` })
+  const saved = await persistCurrent(set, get, next)
   await get().refreshSaves()
   return saved.ok
 }
 
 export const createDaySlice: StoreSlice<DaySlice> = (set, get) => ({
+  fastForwarding: false,
+  cancelFastForward: () => set({ fastForwarding: false }),
   advanceDay: () => advanceDay(set, get),
   advanceToNextEvent: () => advanceToNextEvent(set, get),
   setWeekPlan: (plan) => setWeekPlan(set, get, plan),

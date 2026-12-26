@@ -5,6 +5,7 @@ export type FixtureStatus = 'scheduled' | 'live' | 'played'
 export interface Fixture {
   id: Id
   competitionId: Id
+  decider?: { winnerId: Id; extra?: [number, number]; penalties?: [number, number] }
   season: number
   week: number
   round: number

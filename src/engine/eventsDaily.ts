@@ -85,7 +85,7 @@ export function generateDailyEvents(
   match: MatchReport | null,
 ): GameEvent[] {
   const today = absoluteDay(world.week, world.day)
-  if (Object.values(world.events).some((event) => event.createdAtDay === today)) return []
+  if (Object.values(world.events).some((event) => event.season === world.season && event.createdAtDay === today)) return []
 
   const scope = buildEventScope(world, match)
   const ready = EVENT_TEMPLATES.filter(

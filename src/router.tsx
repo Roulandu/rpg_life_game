@@ -8,6 +8,7 @@ import { InboxScreen } from './ui'
 import { MatchdayScreen } from './ui'
 import { MoveDetailScreen } from './ui'
 import { MovesScreen } from './ui'
+import { OfficeScreen } from './ui'
 import { MoreScreen } from './ui'
 import { ProfileScreen } from './ui'
 import { ScheduleScreen } from './ui'
@@ -39,6 +40,7 @@ export const router = createHashRouter([
           { path: 'finance', element: <FinanceScreen /> },
           { path: 'staff', element: <StaffScreen /> },
           { path: 'profile', element: <ProfileScreen /> },
+          { path: 'office', element: <OfficeScreen /> },
           { path: 'more', element: <MoreScreen /> },
           { path: 'settings', element: <SettingsScreen /> },
           { path: 'timeline', element: <TimelineScreen /> },

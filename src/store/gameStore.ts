@@ -1,3 +1,5 @@
+import { careerAction } from '../engine'
+import { commitSettled } from './helpers'
 import { create } from 'zustand'
 import { createAiSlice } from './aiSlice'
 import { createCareerSlice } from './careerSlice'
@@ -13,6 +15,20 @@ import type { GameStore } from './types'
 
 export const useGameStore = create<GameStore>()((...args) => ({
   ...createCareerSlice(...args),
+  actOnCareer: async action => {
+    const [set, get] = args
+    const { world, busy } = get()
+    if (!world || busy) return false
+    const next = structuredClone(world)
+    const notice = careerAction(next, action)
+    if (!notice) {
+      set({ error: '当前无法执行这项操作，请检查比赛状态、期限和可用资金。' })
+      return false
+    }
+    await commitSettled(set, get, next, notice)
+    await get().refreshSaves()
+    return true
+  },
   ...createMatchSlice(...args),
   ...createDaySlice(...args),
   ...createGrowthSlice(...args),

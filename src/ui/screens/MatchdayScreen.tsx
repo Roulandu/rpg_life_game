@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import type { MatchReport, WorldState } from '../../domain'
 import { useGameStore } from '../../store'
 import type { LivePhase } from '../../store'
+import { CupResult } from '../components/CupResult'
 import { Card } from '../components/Card'
 import { nextFixtureOf, opponentOfClub } from '../gameHelpers'
 import { KeyMomentModal } from './matchday/KeyMomentModal'
@@ -66,6 +67,7 @@ export function MatchdayScreen() {
   return (
     <div className="page-pad pb-6 sm:mx-auto sm:max-w-[var(--focus-max)]">
       <MatchdayHeader title={titleFor(match, playback.phase)} match={match} />
+      {match && <CupResult world={world} fixture={world.fixtures[match.fixtureId]} />}
       {!match ? (
         <EmptyMatchday world={world} clubId={club.id} />
       ) : match.status === 'live' ? (

@@ -13,6 +13,7 @@ export {
   listSaves,
   loadWorld,
   saveWorld,
+  replaceWithBackup,
   setLastSaveId,
   summarizeWorld,
 } from './repository'

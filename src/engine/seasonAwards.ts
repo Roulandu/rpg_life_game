@@ -1,3 +1,4 @@
+import { cupWinner } from './domesticCup'
 import { displayName } from '../domain'
 import type { CareerEntry, Club, Id, League, Player, SeasonStat, SeasonSummary, WorldState } from '../domain'
 
@@ -13,7 +14,7 @@ export function leagueTopScorer(world: WorldState, leagueId: Id): Player | null 
     (a, b) =>
       b.seasonStats.goals - a.seasonStats.goals ||
       b.seasonStats.assists - a.seasonStats.assists ||
-      a.id.localeCompare(b.id),
+      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
   )
   return candidates[0]!
 }
@@ -30,7 +31,7 @@ export function bestUnder21(world: WorldState, leagueId: Id): Player | null {
     (a, b) =>
       b.seasonStats.goals + b.seasonStats.assists - (a.seasonStats.goals + a.seasonStats.assists) ||
       b.seasonStats.ratingSum - a.seasonStats.ratingSum ||
-      a.id.localeCompare(b.id),
+      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
   )
   return candidates[0]!
 }
@@ -56,6 +57,7 @@ export function collectAwards(
   averageRating: number,
 ): string[] {
   const awards: string[] = []
+  if (cupWinner(world) === world.clubId) awards.push('国内杯冠军')
   if (position === 1) awards.push(`${league?.nameZh ?? '联赛'}冠军`)
   if (league && leagueTopScorer(world, league.id)?.isUser) awards.push('联赛金靴')
   if (isBestYoungPlayer(world, league, user, averageRating)) awards.push('赛季最佳年轻球员')

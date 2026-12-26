@@ -1,3 +1,4 @@
+import { settleCash } from './cash'
 import { clamp } from '../domain'
 import type { Effect, Player, WorldState } from '../domain'
 import { grantExp } from './growth'
@@ -8,7 +9,7 @@ import { adjustRelationship, adjustRoleTrust, getRelationshipByRole } from './re
 function applyMoneyEffect(world: WorldState, effect: Effect, label: string): void {
   const cents = Math.round(effect.delta * 100)
   if (cents === 0) return
-  world.finance.balance += cents
+  settleCash(world.finance, cents)
   world.finance.ledger.unshift({
     week: world.week,
     season: world.season,

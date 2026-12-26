@@ -1,7 +1,7 @@
 import { clamp, displayName, overall, positionGroup, round1, styleFit, userEntryMinuteOf } from '../domain'
 import type { Club, MatchEventLine, MatchReport, Player, WorldState } from '../domain'
 import type { Rng } from '../lib'
-import { computeClubStrength } from '../domain'
+import { computeClubStrength, selectLineup } from '../domain'
 import { pickInjuryKind } from './matchGoals'
 import { grantExp, ratingToExp } from './growth'
 import { staffInjuryChance, staffInjuryDays } from './staff'
@@ -25,8 +25,35 @@ export function selectionScore(
     (user.fitness - 70) * 0.2 +
     (user.form - 50) * 0.12 +
     (user.sharpness - 50) * 0.08 +
-    (styleFit(user, club.style) - 0.5) * 4
+    (styleFit(user, club.style) - 0.5) * 12
   )
+}
+
+function selectionContext(world: WorldState, club: Club) {
+  const user = world.players[world.playerId]
+  const team = computeClubStrength(club, world.players, { excludePlayerId: user.id })
+  const eligible = selectLineup(club, world.players, { excludePlayerId: user.id })
+    .filter(p => !p.injury && p.position === user.position)
+    .sort((a, b) => overall(a) - overall(b))
+  const rival = eligible[0] ?? club.squadIds.map(id => world.players[id])
+    .filter(p => !p.isUser && !p.injury && p.position === user.position)
+    .sort((a, b) => overall(b) - overall(a))[0]
+  const target = team.overall * 0.8 + (rival ? overall(rival) : team.overall) * 0.2
+  const trust = coachTrust(world)
+  return { rivalId: rival?.id, trust, score: selectionScore(club, user, target, trust) }
+}
+
+export function selectionAdvice(world: WorldState) {
+  const user = world.players[world.playerId]
+  const context = selectionContext(world, world.clubs[world.clubId])
+  const score = context.score
+  let role = '暂未入选'
+  if (user.injury) role = '伤停'
+  else if (user.fitness < 38) role = '需要恢复'
+  else if (score >= -3.5) role = '首发热门'
+  else if (score >= -9) role = '竞争首发'
+  else if (score >= -18 && user.fitness >= 45) role = '替补竞争'
+  return { ...context, role }
 }
 
 export function determineUserSelection(
@@ -37,8 +64,7 @@ export function determineUserSelection(
   const user = world.players[world.playerId]
   if (!user || user.injury || user.fitness < 26) return { started: false, minutes: 0 }
 
-  const withoutUser = computeClubStrength(club, world.players, { excludePlayerId: user.id })
-  const score = selectionScore(club, user, withoutUser.overall, coachTrust(world))
+  const { score } = selectionContext(world, club)
 
   if (user.fitness >= 38 && (score >= -3.5 || (score >= -9 && rng.chance(0.55)))) {
     return { started: true, minutes: 90 }

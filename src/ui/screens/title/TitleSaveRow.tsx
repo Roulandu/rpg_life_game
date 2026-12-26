@@ -21,6 +21,7 @@ export function TitleSaveRow({ save, active, onLoad, onAskDelete }: TitleSaveRow
       >
         <div className="min-w-0">
           <p className="truncate text-sm font-medium text-text">
+            {save.id.startsWith('backup:') && <span className="mr-2 text-xs text-accent">备份</span>}
             {save.playerName}
             {active ? <span className="ml-2 text-[10px] text-accent">当前</span> : null}
           </p>

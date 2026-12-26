@@ -2,6 +2,7 @@ import type { StateCreator } from 'zustand'
 import type {
   AttrKey,
   CareerCreateOptions,
+  CareerAction,
   InvestmentKind,
   SaveSummary,
   WeeklyPlan,
@@ -28,6 +29,8 @@ export interface GameStore {
   lastTurn: TurnResult | null
   seasonTransition: SeasonTransition | null
   busy: boolean
+  fastForwarding: boolean
+  cancelFastForward: () => void
   hydrated: boolean
   notice: string | null
   error: string | null
@@ -46,6 +49,7 @@ export interface GameStore {
   refreshSaves: () => Promise<void>
   createCareer: (options: CareerCreateOptions) => Promise<void>
   loadGame: (id: string) => Promise<boolean>
+  actOnCareer: (action: CareerAction) => Promise<boolean>
   saveNow: () => Promise<boolean>
   removeSave: (id: string) => Promise<boolean>
   advance: (plan: WeeklyPlan) => Promise<TurnResult | null>
@@ -75,7 +79,8 @@ export interface GameStore {
   clearApiKey: () => Promise<void>
   testAi: () => Promise<ConnectionTestResult>
   sendChat: (message: string) => Promise<void>
-  importFromText: (text: string) => Promise<boolean>
+  previewImport: (text: string) => Promise<{ local: SaveSummary; incoming: SaveSummary } | null>
+  importFromText: (text: string, mode?: 'copy' | 'replace') => Promise<boolean>
   exportCurrent: () => Promise<void>
   dismissSeason: () => void
   clearLastTurn: () => void

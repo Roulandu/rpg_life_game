@@ -10,6 +10,7 @@ import {
   nameZhFor,
   pruneFinishedSeason,
 } from '../domain'
+import { newOffice } from '../domain'
 import type { GameEvent, KeyMoment, MatchReport, Player, Relationship, WorldState } from '../domain'
 
 /**
@@ -274,5 +275,13 @@ export const MIGRATION_STEPS: MigrationStep[] = [
   { from: 11, run: migrateFinance },
   { from: 12, run: migrateStaff },
   { from: 13, run: migrateCrossSeasonCleanup },
+  { from: 14, run: world => { world.retiredPlayers ??= {} } },
+  { from: 15, run: world => {
+    const net = world.finance.balance - (world.finance.debt ?? 0)
+    world.finance.balance = Math.max(0, net)
+    world.finance.debt = Math.max(0, -net)
+  } },
+  { from: 16, run: world => { world.cupStartSeason = world.season + 1 } },
+  { from: 17, run: world => { world.office ??= newOffice() } },
   { from: 2, run: clearPendingPlan },
 ]

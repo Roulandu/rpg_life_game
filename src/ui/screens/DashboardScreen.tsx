@@ -12,6 +12,7 @@ import { INBOX_CHAT_PATH } from './inbox/inboxTab'
 export function DashboardScreen() {
   const navigate = useNavigate()
   const world = useGameStore((state) => state.world)
+  const fastForwarding = useGameStore(state => state.fastForwarding)
   const busy = useGameStore((state) => state.busy)
   const advanceDay = useGameStore((state) => state.advanceDay)
   const advanceToNextEvent = useGameStore((state) => state.advanceToNextEvent)
@@ -25,6 +26,11 @@ export function DashboardScreen() {
 
   return (
     <div className="page-pad pb-6 sm:mx-auto sm:max-w-[720px] lg:max-w-none">
+      {fastForwarding && (
+        <button className="btn-ghost mb-3 min-h-11 w-full" onClick={() => useGameStore.getState().cancelFastForward()}>
+          正在快进 · 取消
+        </button>
+      )}
       <DashboardHeader world={world} user={data.user} club={data.club} league={data.league} position={data.position} />
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-6">

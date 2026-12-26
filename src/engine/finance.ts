@@ -1,3 +1,4 @@
+import { settleCash } from './cash'
 import { clamp, overall, round1 } from '../domain'
 import type { Player, WorldState } from '../domain'
 
@@ -52,7 +53,7 @@ export function paySeasonBonuses(world: WorldState, summary: {
       label: part.label,
     })
   }
-  world.finance.balance += total
+  settleCash(world.finance, total)
   world.finance.ledger = world.finance.ledger.slice(0, 120)
   return total
 }

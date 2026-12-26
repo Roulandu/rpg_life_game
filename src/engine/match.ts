@@ -26,7 +26,7 @@ export function simulateBackgroundFixture(world: WorldState, fixture: Fixture): 
   fixture.homeGoals = rng.poisson(homeXg)
   fixture.awayGoals = rng.poisson(awayXg)
   fixture.status = 'played'
-  applyBackgroundMatchStats(world, fixture, homeClub, awayClub)
+  if (fixture.competitionId !== 'cup:ENG') applyBackgroundMatchStats(world, fixture, homeClub, awayClub)
 }
 
 export function simulateDayFixtures(world: WorldState): MatchReport | null {
@@ -38,7 +38,7 @@ export function simulateDayFixtures(world: WorldState): MatchReport | null {
         fixtureDayOf(fixture) === world.day &&
         (fixture.status === 'scheduled' || fixture.status === 'live'),
     )
-    .sort((a, b) => a.competitionId.localeCompare(b.competitionId) || a.id.localeCompare(b.id))
+    .sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
 
   let userReport: MatchReport | null = null
   for (const fixture of fixtures) {

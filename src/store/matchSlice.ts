@@ -2,14 +2,14 @@ import type { WeeklyPlan, WorldState } from '../domain'
 import { resolveEvent } from '../engine'
 import {
   autoResolveKeyMoments,
-  completeWeek,
+  advanceDay,
   finalizeMatchday,
   hasPendingKeyMoments,
   resolveKeyMoment as applyKeyMomentChoice,
   startWeek,
 } from '../engine'
 import type { TurnResult } from '../engine'
-import { messageOf, persist } from './helpers'
+import { messageOf, persistCurrent } from './helpers'
 import { IDLE_PLAYBACK, playbackFor } from './livePlayback'
 import type { GameStore, StoreGet, StoreSet, StoreSlice } from './types'
 
@@ -29,14 +29,17 @@ function hasUnfinishedMatchday(world: WorldState): boolean {
 }
 
 function narrateCompletedMatch(get: StoreGet, result: TurnResult): void {
-  if (!result.match) return
+  if (!result.match || result.world.week === result.weekPlayed) return
   void get().narrateTurn(result)
 }
 
 function settleWorld(get: StoreGet, world: WorldState): TurnResult {
   const latest = get().lastTurn
+  if (world.pendingDayPlan) {
+    const day = advanceDay(world)
+    return { ...day, weekPlayed: world.week, seasonPlayed: world.season }
+  }
   finalizeMatchday(world)
-  if (world.pendingDayPlan) return completeWeek(world)
   return {
     world,
     match: world.lastMatch,
@@ -60,11 +63,9 @@ async function finishLiveMatchday(set: StoreSet, get: StoreGet, world: WorldStat
     busy: false,
     livePlayback: IDLE_PLAYBACK,
   })
-  const saved = await persist(result.world, saveId)
-  if (saved.ok) set({ saveId: saved.summary.id })
-  else set({ error: `保存失败：${saved.error}` })
+  await persistCurrent(set, get, result.world)
   await get().refreshSaves()
-  narrateCompletedMatch(get, result)
+  if (get().world === result.world) narrateCompletedMatch(get, result)
 }
 
 async function advance(
@@ -94,9 +95,7 @@ async function advance(
       busy: false,
       livePlayback: adapted.live ? playbackFor(updated) : IDLE_PLAYBACK,
     })
-    const saved = await persist(updated, get().saveId)
-    if (saved.ok) set({ saveId: saved.summary.id })
-    else set({ error: `保存失败：${saved.error}` })
+    await persistCurrent(set, get, updated)
     await get().refreshSaves()
     if (!adapted.live) narrateCompletedMatch(get, adapted)
     return adapted
@@ -133,18 +132,14 @@ async function resolveKeyMoment(
         revision: get().livePlayback.revision + 1,
       },
     })
-    const saved = await persist(next, saveId)
-    if (saved.ok) set({ saveId: saved.summary.id })
-    else set({ error: `保存失败：${saved.error}` })
+    await persistCurrent(set, get, next)
     await get().refreshSaves()
     return
   }
   if (hasPendingKeyMoments(next)) {
     next.updatedAt = new Date().toISOString()
     set({ world: next, busy: false })
-    const saved = await persist(next, saveId)
-    if (saved.ok) set({ saveId: saved.summary.id })
-    else set({ error: `保存失败：${saved.error}` })
+    await persistCurrent(set, get, next)
     await get().refreshSaves()
     return
   }
@@ -196,9 +191,7 @@ async function resolveChoice(
   }
   next.updatedAt = new Date().toISOString()
   set({ world: next, notice: `已处理：${event.title}` })
-  const result = await persist(next, get().saveId)
-  if (result.ok) set({ saveId: result.summary.id })
-  else set({ error: `保存失败：${result.error}` })
+  await persistCurrent(set, get, next)
   await get().refreshSaves()
 }
 

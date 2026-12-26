@@ -1,3 +1,4 @@
+import { settleCash } from './cash'
 import { DAYS_PER_WEEK, absoluteDay, clamp, round1, staffWeeklyTotal } from '../domain'
 import type { FinanceLedgerEntry, WorldState } from '../domain'
 
@@ -29,7 +30,7 @@ export function weeklySponsorshipIncome(world: WorldState): number {
 
 function applyDebtPenalty(world: WorldState): void {
   const user = world.players[world.playerId]
-  if (!user || world.finance.balance >= 0) return
+  if (!user || world.finance.balance >= (world.finance.debt ?? 0)) return
   user.morale = clamp(round1(user.morale - DEBT_MORALE_DROP_PER_DAY), 0, 100)
   if (absoluteDay(world.week, world.day) % DEBT_ALARM_EVERY_DAYS !== 0) return
   world.news.unshift({
@@ -82,7 +83,7 @@ export function postWeeklyLedger(world: WorldState): WeeklyFinanceResult {
   const expenses = Math.round(finance.pendingExpenses)
   const net = income - expenses
 
-  finance.balance += net
+  settleCash(finance, net)
   finance.pendingIncome = 0
   finance.pendingExpenses = 0
   pushFinanceLedger(world, 'wage', net, weeklyLedgerLabel(world))

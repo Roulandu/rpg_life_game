@@ -50,7 +50,9 @@ describe('save persistence', () => {
 
   it('rejects a corrupted checksum', () => {
     const text = exportWorld(generateWorld(testOptions(), TEST_NOW))
-    const corrupted = text.replace(/"checksum": "[0-9a-f]+"/, '"checksum": "00000000"')
+    const envelope = JSON.parse(text)
+    const corrupted = JSON.stringify({ ...envelope, checksum: '00000000' })
+    expect(corrupted).not.toBe(text)
     expect(() => importWorld(corrupted)).toThrow(/校验失败/)
   })
 

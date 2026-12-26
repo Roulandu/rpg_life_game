@@ -123,6 +123,7 @@ export function unrealizedGain(investments: Investment[]): number {
 
 export interface Finance {
   balance: number
+  debt?: number
   weeklyWage: number
   weeklyExpenses: number
   /** 本周已挣但尚未入账的钱，周日结算时清零。 */

@@ -1,5 +1,7 @@
 import { DAYS_PER_WEEK, absoluteDay, computeClubStrength, weekDayRoles } from '../domain'
 import type { Fixture, GameEvent, MatchReport, WeekDayRoles, WorldState } from '../domain'
+import { officeSunday, officeDeadline } from './office'
+import { settleCupDay } from './domesticCup'
 import { expireEvents, generateDailyEvents } from './eventsDaily'
 import { updatePlayerValue } from './finance'
 import { accrueDailyFinance, postWeeklyLedger } from './financeDaily'
@@ -93,7 +95,9 @@ function runMorning(world: WorldState, roles: WeekDayRoles): DayStopReason | nul
 
 function weekMatch(world: WorldState, match: MatchReport | null): MatchReport | null {
   if (match) return match
-  return world.lastMatch?.week === world.week && world.lastMatch.status === 'final' ? world.lastMatch : null
+  const previous = world.lastMatch
+  const current = previous?.season === world.season && previous.week === world.week
+  return current && previous.status === 'final' ? previous : null
 }
 
 function advanceClock(world: WorldState): SeasonTransition | null {
@@ -109,9 +113,11 @@ function advanceClock(world: WorldState): SeasonTransition | null {
 function closeDay(world: WorldState, match: MatchReport | null, stopReason: DayStopReason | null): DayResult {
   const dayPlayed = world.day
   const dayReport = simulateDayFixtures(world)
+  settleCupDay(world)
   const weeklyMatch = weekMatch(world, match)
   if (world.day === DAYS_PER_WEEK) {
     postWeeklyLedger(world)
+    officeSunday(world)
     settleInvestmentsWeekly(world)
   }
   // 每日事件看的是「今天这场」，不是本周任意一场：赛后事件必须落在赛后当天。
@@ -120,6 +126,7 @@ function closeDay(world: WorldState, match: MatchReport | null, stopReason: DayS
   if (!stopReason && created.some((item) => item.blocking)) stopReason = 'event'
   if (absoluteDay(world.week, world.day) % VALUE_REFRESH_DAYS === 0) updatePlayerValue(world)
   const seasonTransition = advanceClock(world)
+  if (!stopReason && officeDeadline(world)) stopReason = 'milestone'
   world.pendingDayPlan = null
   return dayResult(world, dayPlayed, outcome({ match: weeklyMatch, event, seasonTransition, stopReason }))
 }
@@ -148,7 +155,7 @@ export function playDay(world: WorldState, options: { autoResolve: boolean }): D
     autoResolveKeyMoments(world)
     return closeDay(world, finalizeMatchday(world), null)
   }
-  return closeDay(world, matchday.match, milestone)
+  return closeDay(world, matchday.match, fixture ? 'matchday' : milestone)
 }
 
 export function startDay(input: WorldState): DayResult {

@@ -48,17 +48,35 @@ export async function saveWorld(world: WorldState, id?: string): Promise<SaveSum
     summary: summarizeWorld(world, saveId),
     world,
   }
-  await db.saves.put(record)
-  await setLastSaveId(saveId)
+  await db.transaction('rw', db.saves, db.meta, async () => {
+    await db.saves.put(record)
+    await setLastSaveId(saveId)
+  })
   return record.summary
 }
 
-export async function loadWorld(id: string): Promise<WorldState | null> {
+/** 备份与替换同一事务，失败不留下重复存档，也不移动最近存档指针。 */
+export async function replaceWithBackup(world: WorldState, id: string): Promise<void> {
+  await db.transaction('rw', db.saves, db.meta, async () => {
+    const original = await db.saves.get(id)
+    if (!original) throw new Error('原存档已不存在，请重新选择文件。')
+    const backup = 'backup:' + createSaveId(original.world)
+    await db.saves.add({ ...original, id: backup, summary: summarizeWorld(original.world, backup) })
+    await saveWorld(world, id)
+  })
+}
+
+export function loadWorld(id: string, options?: { readOnly: boolean }): Promise<WorldState | null> {
+  const preview = options?.readOnly ?? false
+  return db.transaction(preview ? 'r' : 'rw', db.saves, () => readWorld(id, preview))
+}
+
+async function readWorld(id: string, preview: boolean): Promise<WorldState | null> {
   const record = await db.saves.get(id)
   if (!record) return null
   const parsed = assertWorld(record.world)
   const world = migrateWorld(parsed)
-  if (world !== parsed) {
+  if (!preview && world !== parsed) {
     await db.saves.put({
       id: record.id,
       summary: summarizeWorld(world, record.id),
@@ -82,9 +100,10 @@ export async function listSaves(): Promise<SaveSummary[]> {
 }
 
 export async function deleteSave(id: string): Promise<void> {
-  await db.saves.delete(id)
-  const last = await getLastSaveId()
-  if (last === id) await clearLastSaveId()
+  await db.transaction('rw', db.saves, db.meta, async () => {
+    await db.saves.delete(id)
+    if ((await getLastSaveId()) === id) await clearLastSaveId()
+  })
 }
 
 export async function getLastSaveId(): Promise<string | null> {
@@ -114,7 +133,7 @@ export function buildEnvelope(world: WorldState, saveId?: string): SaveEnvelope 
 }
 
 export function exportWorld(world: WorldState, saveId?: string): string {
-  return JSON.stringify(buildEnvelope(world, saveId), null, 2)
+  return JSON.stringify(buildEnvelope(world, saveId))
 }
 
 /**

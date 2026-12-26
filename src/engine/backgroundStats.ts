@@ -3,9 +3,9 @@ import type { Club, Fixture, Id, MatchGoal, MatchReport, Player, WorldState } fr
 import type { Rng } from '../lib'
 import { createRng } from '../lib'
 
-/** 背景比赛过去只写比分，球员整季数据全是 0：金靴白送、队友页空白。这里把一场比赛记到首发 11 人头上。 */
+import { rotations } from './rotations'
 
-const APPEARANCE_MINUTES = 90
+type Shift = ReturnType<typeof rotations>[number]
 
 const GROUP_SHOT_WEIGHT: Record<'GK' | 'DEF' | 'MID' | 'FWD', number> = {
   FWD: 4.2,
@@ -28,18 +28,12 @@ function ratingFor(rng: Rng, goals: number, assists: number): number {
   return round1(clamp(6.35 + rng.float(-0.35, 0.5) + goals * 0.55 + assists * 0.35, 4.6, 9.1))
 }
 
-function recordAppearance(player: Player, goals: number, assists: number, rng: Rng): void {
+function recordAppearance({ player, from, to }: Shift, goals: number, assists: number, rng: Rng): void {
   player.seasonStats.appearances += 1
-  player.seasonStats.starts += 1
-  player.seasonStats.minutes += APPEARANCE_MINUTES
+  if (!from) player.seasonStats.starts += 1
+  player.seasonStats.minutes += to - from
   player.seasonStats.ratingCount += 1
   player.seasonStats.ratingSum += ratingFor(rng, goals, assists)
-}
-
-function creditMatch(player: Player, goals: number, assists: number, rng: Rng): void {
-  player.seasonStats.goals += goals
-  player.seasonStats.assists += assists
-  recordAppearance(player, goals, assists, rng)
 }
 
 function tallyById(goals: MatchGoal[], pick: (goal: MatchGoal) => Id | undefined): Map<Id, number> {
@@ -53,18 +47,18 @@ function tallyById(goals: MatchGoal[], pick: (goal: MatchGoal) => Id | undefined
 
 /**
  * 主角那场比赛的双方首发也要留下场痕迹，否则队友页整季 0 出场。
- * 进球与助攻由 `matchFinalize.tallyGoalStats` 单独记，这里只按首发名单记出场/分钟/评分；
- * 引擎不模拟 AI 换人，所以分钟按整场计。
+ * 进球与助攻由 `matchFinalize.tallyGoalStats` 单独记，这里按每段在场时间记出场、分钟与评分。
  */
 export function creditMatchStarters(world: WorldState, report: MatchReport): void {
   const rng = createRng(world.seed, 'matchline-stats', report.fixtureId)
   const scored = tallyById(report.goals, (goal) => goal.scorerId)
   const assisted = tallyById(report.goals, (goal) => goal.assistId)
   for (const side of ['home', 'away'] as const) {
-    for (const entry of report.lineups?.[side] ?? []) {
-      if (entry.id === world.playerId) continue
-      const player = world.players[entry.id]
-      if (player) recordAppearance(player, scored.get(entry.id) ?? 0, assisted.get(entry.id) ?? 0, rng)
+    const club = world.clubs[side === 'home' ? report.homeId : report.awayId]
+    const lineup = (report.lineups?.[side] ?? []).map(e => world.players[e.id]).filter(Boolean)
+    for (const shift of rotations(world, club, lineup, rng, report)) {
+      const id = shift.player.id
+      if (id !== world.playerId) recordAppearance(shift, scored.get(id) ?? 0, assisted.get(id) ?? 0, rng)
     }
   }
 }
@@ -77,20 +71,28 @@ function tallySide(world: WorldState, club: Club, goals: number, rng: Rng): void
   const lineup = selectLineup(club, world.players)
   if (lineup.length === 0) return
 
+  const shifts = rotations(world, club, lineup, rng)
   const scored = new Map<Id, number>()
   const assisted = new Map<Id, number>()
   for (let index = 0; index < goals; index += 1) {
-    const scorer = pickBy(rng, lineup, shotWeight)
+    const minute = rng.int(1, 90)
+    const active = shifts.filter(s => s.from < minute && s.to >= minute).map(s => s.player)
+    const scorer = pickBy(rng, active, shotWeight)
     scored.set(scorer.id, (scored.get(scorer.id) ?? 0) + 1)
-    const passers = lineup.filter((player) => player.id !== scorer.id)
+    const passers = active.filter((player) => player.id !== scorer.id)
     if (passers.length > 0 && rng.chance(0.7)) {
       const assister = pickBy(rng, passers, passWeight)
       assisted.set(assister.id, (assisted.get(assister.id) ?? 0) + 1)
     }
   }
 
-  for (const player of lineup) {
-    creditMatch(player, scored.get(player.id) ?? 0, assisted.get(player.id) ?? 0, rng)
+  for (const shift of shifts) {
+    const player = shift.player
+    const count = scored.get(player.id) ?? 0
+    const assists = assisted.get(player.id) ?? 0
+    player.seasonStats.goals += count
+    player.seasonStats.assists += assists
+    recordAppearance(shift, count, assists, rng)
   }
 }
 

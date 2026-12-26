@@ -19,7 +19,7 @@ function leagueGoalCoverage(world: WorldState, leagueId: string): number {
     .filter((player) => clubIds.has(player.clubId))
     .reduce((sum, player) => sum + player.seasonStats.goals, 0)
   const scored = Object.values(world.fixtures)
-    .filter((fixture) => fixture.season === world.season && clubIds.has(fixture.homeId) && fixture.status === 'played')
+    .filter((fixture) => fixture.season === world.season && fixture.competitionId === leagueId && clubIds.has(fixture.homeId) && fixture.status === 'played')
     .reduce((sum, fixture) => sum + (fixture.homeGoals ?? 0) + (fixture.awayGoals ?? 0), 0)
   return scored === 0 ? 1 : credited / scored
 }

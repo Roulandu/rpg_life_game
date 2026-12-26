@@ -34,6 +34,11 @@ export function dayForRound(round: number): number {
   return round % 2 === 0 ? MATCH_DAY : MATCH_DAY_ALT
 }
 
+export function byFixtureDate(a: Fixture, b: Fixture): number {
+  return a.season - b.season || a.week - b.week || fixtureDayOf(a) - fixtureDayOf(b)
+    || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+}
+
 export function fixtureDayOf(fixture: Fixture): number {
   return fixture.day ?? dayForRound(fixture.round)
 }

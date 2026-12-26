@@ -1,4 +1,4 @@
-import { POSITION_LABELS, displayName, overall } from '../domain'
+import { byFixtureDate, POSITION_LABELS, displayName, overall } from '../domain'
 import type { AiChatMessage, GameEvent, MatchReport, WorldState } from '../domain'
 import { computeLeagueTable } from '../domain'
 import { formatDayLabel, formatMoneyShort, formatRating } from '../lib'
@@ -23,11 +23,11 @@ function nextFixtureLine(world: WorldState, clubId: string): string {
         fixture.status === 'scheduled' &&
         (fixture.homeId === clubId || fixture.awayId === clubId),
     )
-    .sort((a, b) => a.week - b.week || a.id.localeCompare(b.id))[0]
+    .sort(byFixtureDate)[0]
   if (!next) return '暂无'
   const home = next.homeId === clubId
   const opponent = world.clubs[home ? next.awayId : next.homeId]
-  return `第 ${next.week} 周 ${home ? '主场' : '客场'} vs ${opponent?.nameZh ?? '未知对手'}`
+  return `${next.competitionId === 'cup:ENG' ? '国内杯' : '联赛'} 第 ${next.week} 周 ${home ? '主场' : '客场'} vs ${opponent?.nameZh ?? '未知对手'}`
 }
 
 function matchLine(match: MatchReport | null): string {
@@ -35,6 +35,10 @@ function matchLine(match: MatchReport | null): string {
   const goals = `${match.homeName} ${match.homeGoals}-${match.awayGoals} ${match.awayName}`
   if (!match.userPlayed) return `${goals}；你没有出场。`
   return `${goals}；你出场 ${match.userMinutes} 分钟，${match.userGoals} 球 ${match.userAssists} 助，评分 ${formatRating(match.userRating)}。`
+}
+
+function financeLine({ finance }: WorldState): string {
+  return `【财务】余额 ${formatMoneyShort(finance.balance)}，欠款 ${formatMoneyShort(finance.debt ?? 0)}`
 }
 
 export function buildWeekSnapshot(
@@ -101,7 +105,7 @@ export function buildWeekSnapshot(
     `【上一场】${matchLine(match)}`,
     `【下一场】${club ? nextFixtureLine(world, club.id) : '未知'}`,
     relationships.length > 0 ? `【关系】${relationships.join('；')}` : '',
-    `【财务】余额 ${formatMoneyShort(world.finance.balance)}`,
+    financeLine(world),
     news ? `【近期新闻】${news}` : '',
     `【引擎事件】\n${eventLine}`,
   ]

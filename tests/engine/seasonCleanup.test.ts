@@ -83,7 +83,10 @@ describe('跨季清理：赛程', () => {
   it('新赛季自己的赛程一条不少', () => {
     const { before, after } = seasonSwitch()
 
-    expect(fixtureCountOfSeason(after, after.season)).toBe(fixtureCountOfSeason(before, before.season))
+    const beforeLeague = Object.values(before.fixtures).filter(f => f.competitionId !== 'cup:ENG')
+    expect(beforeLeague).toHaveLength(760)
+    expect(fixtureCountOfSeason(before, before.season)).toBe(760 + 39)
+    expect(fixtureCountOfSeason(after, after.season)).toBe(beforeLeague.length)
     expect(fixtureCountOfSeason(after, after.season)).toBeGreaterThan(0)
   }, REPLAY_TIMEOUT)
 

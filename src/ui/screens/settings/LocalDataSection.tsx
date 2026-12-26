@@ -45,7 +45,7 @@ export function LocalDataSection({ season, week, fileRef, onSave, onExport, onIm
         >
           <Upload size={15} className="text-muted" />
           <span className="flex-1 text-xs text-text">导入存档</span>
-          <span className="text-[10px] text-dim">同名覆盖，否则新建</span>
+          <span className="text-[10px] text-dim">同一生涯可另存或覆盖</span>
         </button>
         <input
           ref={fileRef}

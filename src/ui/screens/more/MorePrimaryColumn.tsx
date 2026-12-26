@@ -1,4 +1,4 @@
-import { Landmark, Settings, Sparkles, Wallet, HeartHandshake } from 'lucide-react'
+import { BriefcaseBusiness, Landmark, Settings, Sparkles, Wallet, HeartHandshake } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import type { WorldState } from '../../../domain'
 import { formatMoney, formatMoneyShort } from '../../../lib'
@@ -11,6 +11,7 @@ export function MorePrimaryColumn({ world }: { world: WorldState }) {
   return (
     <>
       <Card className="mb-3 p-0">
+        <MenuRow icon={<BriefcaseBusiness size={16} />} label="职业中心" hint="转会谈判、合同、代言与关系" onClick={() => navigate('/office')} />
         <MenuRow icon={<Sparkles size={16} />} label="绝技" hint="招牌动作与修炼进度" onClick={() => navigate('/moves')} />
         <MenuRow icon={<Wallet size={16} />} label="资金运用" hint="存款、投资与账本" onClick={() => navigate('/finance')} />
         <MenuRow icon={<HeartHandshake size={16} />} label="个人团队" hint="队医、心理咨询师与私人教练" onClick={() => navigate('/staff')} />

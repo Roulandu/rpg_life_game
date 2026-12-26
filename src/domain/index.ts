@@ -56,6 +56,7 @@ export {
   MIDWEEK_DAY,
   TRAINING_DAYS,
   absoluteDay,
+  byFixtureDate,
   dayForRound,
   fixtureDayOf,
   weekDayRoles,
@@ -219,6 +220,8 @@ export type {
 export { SAVE_FORMAT, assertWorld, saveEnvelopeSchema } from './schema/save.schema'
 export type { SaveEnvelope } from './schema/save.schema'
 export type { SaveRecord, SaveSummary } from './saveTypes'
+export { newOffice, CAR_COST, CAR_UPKEEP, windowEnd } from './office'
+export type { CareerAction, CareerOffice } from './office'
 export { pruneFinishedSeason } from './seasonCleanup'
 export { displayName, hasCjk, nameZhFor } from './names'
 export {

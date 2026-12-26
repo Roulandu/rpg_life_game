@@ -52,6 +52,9 @@ export function FinanceScreen() {
         right={<span className="chip font-mono">{formatMoney(finance.balance)}</span>}
       />
 
+      {Boolean(finance.debt) && (
+        <Card className="mb-3 text-sm text-warn">欠款 {formatMoney(finance.debt ?? 0)} · 收入优先还款</Card>
+      )}
       <FinanceOverview pendingIncome={finance.pendingIncome} pendingExpenses={finance.pendingExpenses} />
 
       <button type="button" className="btn-primary mb-3 w-full" onClick={() => setSheetOpen(true)}>
@@ -77,7 +80,7 @@ export function FinanceScreen() {
       </section>
 
       <section aria-label="最近账目" className="mb-3 min-w-0">
-        <SectionTitle right={<span className="chip">总资产 {formatMoneyShort(finance.balance + total)}</span>}>账本</SectionTitle>
+        <SectionTitle right={<span className="chip">{finance.debt ? '净资产' : '总资产'} {formatMoneyShort(finance.balance + total + (world.office?.carValue ?? 0) - (finance.debt ?? 0))}</span>}>账本</SectionTitle>
         <Card>
           {finance.ledger.length === 0 ? (
             <p className="text-[12px] text-muted">这个存档还没有账目。</p>
