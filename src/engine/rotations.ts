@@ -1,4 +1,4 @@
-import { displayName, positionGroup, userEntryMinuteOf } from '../domain'
+import { supportFor, displayName, positionGroup, userEntryMinuteOf } from '../domain'
 import type { Club, MatchReport, Player, WorldState } from '../domain'
 import type { Rng } from '../lib'
 import { createRng } from '../lib'
@@ -41,9 +41,10 @@ function lastAction(report: MatchReport | undefined, p: Player): number {
 function injuryExit(world: WorldState, outgoing: Shift, report?: MatchReport) {
   const player = outgoing.player
   const rng = createRng(world.seed, 'injury-exit', world.season, world.week, world.day, player.id)
-  if (!rng.chance(player.age >= 32 ? 0.055 : 0.035)) return
+  const support = supportFor(player)
+  if (!rng.chance((player.age >= 32 ? 0.055 : 0.035) * support.risk)) return
   const kind = pickInjuryKind(rng)
-  const daysLeft = rng.int(3, 21)
+  const daysLeft = Math.max(1, Math.round(rng.int(3, 21) * support.days))
   player.injury = { kind, daysLeft, severity: daysLeft > 12 ? 2 : 1 }
   if (report) appendEvent(report, {
     minute: outgoing.to, type: 'injury', side: player.clubId === report.homeId ? 'home' : 'away',

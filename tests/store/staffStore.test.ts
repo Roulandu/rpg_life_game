@@ -4,6 +4,7 @@ import type { StaffCandidate, StaffRole, WorldState } from '../../src/domain'
 import { STAFF_ROLE_SPECS } from '../../src/domain'
 import { staffCandidatesOf } from '../../src/engine'
 import { formatMoney } from '../../src/lib'
+import { createStaffSlice } from '../../src/store/staffSlice'
 import { useGameStore } from '../../src/store/gameStore'
 import { testOptions } from '../fixtures/career'
 import { resetStore } from '../fixtures/storeHarness'
@@ -158,4 +159,16 @@ describe('人事闸门走 store 通道', () => {
     expect(state()?.staff).toHaveLength(1)
     expect(saveWorldMock).not.toHaveBeenCalled()
   })
+})
+
+it('候选人暂停洽谈时明确说明原因，不覆盖存档', async () => {
+  await useGameStore.getState().createCareer(testOptions())
+  const offer = offerOf('doctor')
+  ready(w => {
+    w.office!.staffCooldown = { [offer.id]: (w.season * w.totalWeeks + w.week - 1) * 7 + w.day + 14 }
+  })
+  const slice = createStaffSlice(useGameStore.setState, useGameStore.getState, useGameStore)
+  expect((await slice.hireTeamMember(offer.id))?.reason).toBe('cooldown')
+  expect(useGameStore.getState().error).toContain('暂停洽谈')
+  expect(saveWorldMock).not.toHaveBeenCalled()
 })

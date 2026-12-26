@@ -1,3 +1,5 @@
+import { renewStaff, staffSession, offSeasonTeam } from './staffContracts'
+import { staffTalk } from './staffRoster'
 import { startStory } from './afterHours'
 import { listen } from './contactMemory'
 import { validContact, CAR_COST, CAR_UPKEEP, offerDeadline, windowEnd } from '../domain'
@@ -67,6 +69,9 @@ function apply(w: WorldState, action: CareerAction) {
 }
 
 function dispatch(w: WorldState, action: CareerAction) {
+  if (action.type === 'renewStaff') return renewStaff(w, action.id)
+  if (action.type === 'staffSession') return staffSession(w, action.id)
+  if (action.type === 'staffTalk') return staffTalk(w, action.id)
   if (action.type === 'buyCar' || action.type === 'sellCar') return asset(w, action.type === 'buyCar')
   if (action.type === 'visit' || action.type === 'listen' || action.type === 'interview') return socialize(w, action)
   if (action.type === 'buyAsset' || action.type === 'sellAsset') return manageAsset(w, action)
@@ -120,6 +125,7 @@ export function officeDeadline(w: WorldState): boolean {
 
 export function officeSeasonEnd(w: WorldState) {
   if (!w.office) return
+  offSeasonTeam(w)
   returnLoan(w, true)
   w.office.counter = {}
   w.office.refused = []

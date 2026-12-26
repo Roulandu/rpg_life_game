@@ -1,4 +1,4 @@
-import { STYLE_LABELS, styleAdvice, styleFit, styleFitLabel } from '../../../domain'
+import { supportFor, STYLE_LABELS, styleAdvice, styleFit, styleFitLabel } from '../../../domain'
 import type { Club, Player, Relationship } from '../../../domain'
 import { StatBar } from '../../components/StatBar'
 
@@ -9,6 +9,7 @@ interface PlayerStyleCardProps {
 }
 
 export function PlayerStyleCard({ player, club, relationship }: PlayerStyleCardProps) {
+  const support = supportFor(player)
   const fit = styleFit(player, club.style)
   const label = styleFitLabel(fit)
 
@@ -25,6 +26,10 @@ export function PlayerStyleCard({ player, club, relationship }: PlayerStyleCardP
         <StatBar label="契合度" value={Math.round(fit * 100)} hint="%" />
       </div>
       <p className="mt-2 text-[11px] text-dim">主教练：{club.coach.nameZh}</p>
+
+      {!player.isUser && <p className="mt-2 text-xs text-muted">
+        球员保障 · {support.label} · 伤退风险 ×{support.risk} · 伤停天数 ×{support.days}
+      </p>}
 
       {relationship ? (
         <div className="mt-4 border-t border-line-soft pt-3">

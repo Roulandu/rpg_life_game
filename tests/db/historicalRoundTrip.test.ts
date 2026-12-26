@@ -1,3 +1,4 @@
+import { prior30, prior31, prior32, prior33, prior34, prior35, prior36 } from '../fixtures/legacyOffice'
 import { expect, it } from 'vitest'
 import { buildEnvelope, exportWorld, importWorld } from '../../src/db'
 import { CURRENT_SAVE_VERSION, type WorldState } from '../../src/domain'
@@ -15,66 +16,6 @@ import { v11LiveWorld } from '../fixtures/saveV11'
 import { v12LiveWorld } from '../fixtures/saveV12'
 import { legacyCareer } from '../fixtures/saveV13'
 import { readyWorld } from '../fixtures/matchday'
-
-function prior35() {
-  const w = readyWorld(42)
-  w.version = 35
-  w.engineVersion = '0.46.0'
-  delete w.office!.stories
-  w.weekPlan.extra = 'family'
-  return w
-}
-
-function prior34() {
-  const w = readyWorld(42)
-  w.version = 34
-  w.engineVersion = '0.45.0'
-  delete w.office!.memoryClock
-  const agent = Object.values(w.relationships).find(r => r.role === 'agent')!
-  w.office!.connections = { [agent.id + ':' + agent.nameZh]: { name: agent.nameZh, entries: ['谈过合同'] } }
-  return w
-}
-
-function prior33() {
-  const w = readyWorld(42)
-  w.version = 33
-  w.engineVersion = '0.44.0'
-  delete w.office!.publicity
-  w.office!.statement = { club: w.clubId, expires: w.season * w.totalWeeks + 2, bold: true }
-  return w
-}
-
-function prior32() {
-  const w = readyWorld(42)
-  w.version = 32
-  w.engineVersion = '0.43.0'
-  w.finance.statements = [{ season: w.season, year: w.season, month: 8, income: 5000, expense: 3000, tax: 700 }]
-  w.finance.pendingIncome = 125.25
-  w.finance.pendingExpenses = 75.5
-  w.finance.pendingTax = 8
-  return w
-}
-
-function prior31() {
-  const w = readyWorld(42)
-  w.version = 31
-  w.engineVersion = '0.41.0'
-  delete w.finance.personalAssets
-  w.finance.assets.push('一辆跑车', '一套小公寓', '一辆跑车')
-  return w
-}
-
-function prior30() {
-  const w = readyWorld(42)
-  w.version = 30
-  w.engineVersion = '0.40.0'
-  w.season++
-  w.finance.investments = [700000, 400000].map(principal => ({
-    id: 'inv:2026:38:7:bond', kind: 'bond', name: '俱乐部债券', openedDay: 266,
-    principal, value: principal, termDays: 168, earlyExitFee: 0.02, risk: 0.012, rateBps: 430,
-  }))
-  return w
-}
 
 function prior29() {
   const w = readyWorld(42)
@@ -167,7 +108,7 @@ function verifyFields(version: number, migrated: WorldState) {
 const versions: (() => WorldState)[] = [
   legacyWorld, () => liveV2World().world, liveV3World, v4World, v5LiveWorld,
   v6BusySundayWorld, v7LiveWorld, v8LiveWorld, v9LiveWorld, v10LiveWorld, v11LiveWorld, v12LiveWorld,
-  () => legacyCareer(13), () => legacyCareer(14), () => prior(15), () => prior(16), () => prior(17), () => prior(18), () => prior(19), () => prior(20), () => prior(21), () => prior(22), prior23, prior24, prior25, prior26, prior27, prior28, prior29, prior30, prior31, prior32, prior33, prior34, prior35,
+  () => legacyCareer(13), () => legacyCareer(14), () => prior(15), () => prior(16), () => prior(17), () => prior(18), () => prior(19), () => prior(20), () => prior(21), () => prior(22), prior23, prior24, prior25, prior26, prior27, prior28, prior29, prior30, prior31, prior32, prior33, prior34, prior35, prior36,
 ]
 
 it.each(versions.map((make, i) => ({ version: i + 1, make })))('历史档 v$version 经文件迁移及再导出保持进度', ({ version, make }) => {
@@ -288,5 +229,18 @@ it('v35 保留周计划，不追溯旧活动，日程拒绝重复和非场外模
   expect(() => importWorld(exportWorld(w))).toThrow()
   state.queue.pop()
   Object.assign(item, { line: 'random' })
+  expect(() => importWorld(exportWorld(w))).toThrow()
+})
+
+it('v36 保留在职员工和工资，拒绝重复角色与未来服务', () => {
+  const old = prior36()
+  const w = importWorld(exportWorld(old))
+  expect(w.staff).toEqual(old.staff)
+  expect(w.office!.staffCooldown).toEqual({})
+  expect(importWorld(exportWorld(w))).toEqual(w)
+  w.staff.push({ ...w.staff[0], id: 'other' })
+  expect(() => importWorld(exportWorld(w))).toThrow()
+  w.staff.pop()
+  w.staff[0].lastSession = 2
   expect(() => importWorld(exportWorld(w))).toThrow()
 })

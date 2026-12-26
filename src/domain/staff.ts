@@ -29,6 +29,7 @@ export interface StaffMember extends StaffCandidate {
   contractWeeks?: number
   serviceWeeks?: number
   approached?: boolean
+  lastSession?: number
 }
 
 /** 团队对每日结算的全部影响，一次算清：任何一侧要加新挂钩，都得先在这里给一个默认值。 */

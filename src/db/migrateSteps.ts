@@ -293,5 +293,6 @@ export const MIGRATION_STEPS: MigrationStep[] = [
   { from: 34, run: w => { if (w.office) w.office.publicity = { interest: 0, posts: [] } } },
   { from: 35, run: migrateContacts },
   { from: 36, run: w => { if (w.office) w.office.stories = { queue: [], started: {} } } },
+  { from: 37, run: w => { if (w.office) w.office.staffCooldown = {} } },
   { from: 2, run: clearPendingPlan },
 ]

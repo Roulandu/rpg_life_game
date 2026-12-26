@@ -10,6 +10,7 @@ type StaffSlice = Pick<GameStore, 'hireTeamMember' | 'releaseTeamMember'>
 
 /** 引擎只回一个 reason 码，玩家要的是一句照着能做的话。 */
 const REJECT_TEXT: Record<Exclude<StaffHireReject, null>, string> = {
+  cooldown: '这位候选人暂停洽谈，请在个人团队中查看剩余天数。',
   matchLive: '比赛进行中不能改人事，先把今天踢完。',
   unknownCandidate: '这个人已经不在本赛季的招聘池里，换季会换人。',
   roleTaken: '这个位置已经有了人，先解雇现任再换。',

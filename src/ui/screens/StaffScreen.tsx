@@ -29,6 +29,10 @@ export function StaffScreen() {
         onRelease={(staffId) => void releaseTeamMember(staffId)}
       />
 
+      <p className="mb-3 text-xs leading-relaxed text-muted">
+        原价签约有 12 周保底，期满后按周雇用，换季水平下降 2 点。每合作 8 周可用一次专属服务，不累积。
+        也可提出九折周薪，成交机会 50%，拒绝后这位候选人暂停洽谈 14 天。
+      </p>
       <CandidateSection
         pool={buildStaffPool(world.seed, world.season)}
         roster={roster}

@@ -57,6 +57,7 @@ export const officeSchema = z.object({
   playingTime: playingTime.optional(),
   socialWeek: z.string().optional(),
   connections: z.record(z.string(), contactSchema).optional(),
+  staffCooldown: z.record(z.string(), z.number().int().positive()).optional(),
   stories: storySchema.optional(),
   memoryClock: z.object({ weeks: z.number().int().min(0).max(3), last: z.number().int().optional() }).optional(),
   statement: z.object({ bold: z.boolean(), provocative: z.literal(true).optional(), club: z.string(), expires: z.number().int() })
@@ -75,12 +76,13 @@ export const officeSchema = z.object({
 export type CareerOffice = z.infer<typeof officeSchema>
 
 export function newOffice(): CareerOffice {
-  return { stories: { queue: [], started: {} }, memoryClock: { weeks: 0 }, publicity: { interest: 0, posts: [] }, connections: {}, market: [], transfers: [], sequence: 0, counter: {}, refused: [], memories: [], carValue: 0 }
+  return { staffCooldown: {}, stories: { queue: [], started: {} }, memoryClock: { weeks: 0 }, publicity: { interest: 0, posts: [] }, connections: {}, market: [], transfers: [], sequence: 0, counter: {}, refused: [], memories: [], carValue: 0 }
 }
 
 export type CareerAction =
   | { type: 'accept' | 'negotiate' | 'decline' | 'visit' | 'listen' | 'interview'; id: string }
   | { type: 'negotiateAbroad' | 'abroad' | 'retain' | 'debrief'; id: string }
+  | { type: 'staffTalk' | 'staffSession' | 'renewStaff'; id: string }
   | { type: 'charity' | 'camp' }
   | { type: 'buyAsset' | 'sellAsset'; id: string }
   | { type: 'recall' | 'renew' | 'sponsor' | 'shoot' | 'brandVisit' | 'renewSponsor' | 'buyCar' | 'sellCar' }

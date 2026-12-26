@@ -1,3 +1,4 @@
+import { reviewService } from './staffContracts'
 import { activityTerms, clamp } from '../domain'
 import type { WorldState } from '../domain'
 import { settleCash } from './cash'
@@ -56,9 +57,7 @@ export function staffReview(w: WorldState): void {
       })
       continue
     }
-    member.serviceWeeks = (member.serviceWeeks ?? 0) + 1
-    if (member.contractWeeks) member.contractWeeks--
-    if (member.serviceWeeks % 8 === 0) member.quality = Math.min(95, member.quality + 1)
+    reviewService(w, member)
   }
   if (w.week === 19) approaches(w)
 }

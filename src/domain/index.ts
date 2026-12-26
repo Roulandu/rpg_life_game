@@ -62,6 +62,7 @@ export {
   weekDayRoles,
 } from './calendar'
 export type { WeekDayRoles } from './calendar'
+export { staffWait, sessionAvailable, serviceLabel, supportFor } from './staffTerms'
 export { activityTerms, careerDay, upcomingStories } from './afterHours'
 export type { StoryLine } from './afterHours'
 export type { ChatActionProposal } from './chatAction'
