@@ -40,7 +40,8 @@ export function recruitment(w: WorldState, club: Club) {
 export function scouting(w: WorldState, team: CupTeam) {
   const p = w.players[w.playerId]
   const rng = createRng(w.seed, 'scout', w.season, windowEnd(w.week), team.id, p.position)
-  const funds = { budget: team.strength * 250000, wageBudget: team.strength * 180000 }
+  const saved = w.departed?.[team.id.split(':')[1]]?.clubs[team.id]
+  const funds = saved ?? { budget: team.strength * 250000, wageBudget: team.strength * 180000 }
   const rivals = depth(p) + rng.int(-1, 1)
   const strongest = Math.round(team.strength + rng.float(-5, 3))
   return { ...assessment(p, funds, rivals, strongest, true), team, funds }

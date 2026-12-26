@@ -53,3 +53,14 @@ it('跨国租借落盘，母国球员不能被重复注册到暂存名单', asyn
   expect(await act({ type: 'recall' })).toBe(true)
   expect((await loadWorld('foreign-loan'))!.clubId).toBe(w.clubId)
 })
+
+it('跨国转会使用固定世界种子，落盘保留原队收到的转会款', async () => {
+  const w = readyWorld(1)
+  const old = w.clubs[w.clubId]
+  const o = foreignOffers(w)[0]
+  useGameStore.setState({ world: w, saveId: 'stable-market' })
+  expect(await useGameStore.getState().actOnCareer({ type: 'abroad', id: o.id })).toBe(true)
+  const saved = (await loadWorld('stable-market'))!
+  expect(saved.departed?.ENG.clubs[old.id].budget).toBe(old.budget + o.fee)
+  expect(saved.departed?.ENG.clubs[old.id].squadIds).not.toContain(w.playerId)
+})

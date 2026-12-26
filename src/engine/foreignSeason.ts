@@ -17,11 +17,16 @@ function endForeignSeason(w: WorldState, code: string) {
   return { ...divisionIds(view), champion: record.qualified![0], scores: {} }
 }
 
+function clearBackgroundStats(w: WorldState) {
+  for (const archive of Object.values(w.departed ?? {})) archive.stats = {}
+}
+
 /** 当前国家已由真实联赛结算，其余国家只保留升降级与冠军。 */
 export function finishForeignSeason(w: WorldState) {
   const record = w.international
   if (!record || w.season < record.start) return
   const pyramid = record.pyramid ??= {}
+  clearBackgroundStats(w)
   const active = w.clubs[w.clubId].countryCode
   const parent = w.office?.loan?.parent
   const homeCode = parent && w.loanHome?.clubs[parent].countryCode

@@ -221,6 +221,13 @@ export interface WorldState {
   international?: import('./international').International
   cupStartSeason?: number
   office?: import('./office').CareerOffice
+  departed?: Record<string, {
+    season: number
+    clubs: Record<string, Pick<Club, 'budget' | 'wageBudget' | 'coach' | 'squadIds'>>
+    players: Record<string, Player>
+    contracts: Record<string, [birth: number, start: number, end: number, wage: number]>
+    stats: Record<string, SeasonStat>
+  }>
   loanHome?: Pick<WorldState, 'clubs' | 'leagues' | 'players'>
   lastMatch: MatchReport | null
   weekPlan: WeeklyPlan

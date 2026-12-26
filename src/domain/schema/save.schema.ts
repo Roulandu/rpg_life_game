@@ -1,3 +1,4 @@
+import { archiveSchema, validArchives } from './leagueArchive'
 import { validLoan } from '../loan'
 import { uniqueMatchDays } from '../competition'
 import { validInternational, validPyramid } from './internationalIntegrity'
@@ -162,6 +163,7 @@ export const worldSchema = z
     // v5 之前没有日时钟：校验要放行旧结构，缺失字段由迁移补齐，不能在这里卡住导入。
     day: z.number().int().min(1).max(7).optional(),
     office: officeSchema.optional(),
+    departed: archiveSchema(playerSchema).optional(),
     loanHome: z.object({
       players: z.record(z.string(), playerSchema),
       clubs: z.record(z.string(), clubSchema),
@@ -216,6 +218,7 @@ export const worldSchema = z
   .refine(w => w.version < 24 || uniqueMatchDays((w as unknown as WorldState).fixtures), { message: '球队同日重复比赛' })
   .refine(w => validInternational(w as unknown as WorldState), { message: '国际比赛现场无效' })
   .refine(w => validPyramid(w as unknown as WorldState), { message: '海外联赛成员无效' })
+  .refine(w => validArchives(w as unknown as WorldState), { message: '背景联赛名单无效' })
   .refine(w => w.version < 28 || w.office?.transfers !== undefined, { message: '缺少转会记录' })
   .refine(w => w.version < 20 || w.office?.market !== undefined, { message: '缺少免签记录' })
   .refine(w => {

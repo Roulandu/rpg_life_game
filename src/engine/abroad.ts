@@ -6,6 +6,7 @@ import { prepareDestination } from './foreignCalendar'
 import { affordable, scouting } from './recruitment'
 import { advised, agentRates } from './agentAdvice'
 import { contractTerms, transferPrice } from './contractTerms'
+import { rememberLeague } from './leagueArchive'
 import { retainHome } from './loans'
 import { sign } from './transfers'
 import { matchInProgress } from './dayContext'
@@ -52,12 +53,15 @@ export function signAbroad(w: WorldState, id: string, destination: Destination):
   const offer = id === bid.loanId ? {
     ...bid, id, loan: true, wage: w.players[w.playerId].contract.wageWeekly, fee: 0, bonus: 0,
   } : bid
-  if (!affordable(w, destination.clubs[offer.clubId], offer)) return null
+  const code = destination.clubs[offer.clubId].countryCode
+  const funds = w.departed?.[code]?.clubs[offer.clubId] ?? destination.clubs[offer.clubId]
+  if (!affordable(w, funds, offer)) return null
   const user = w.players[w.playerId]
   const fixtures = prepareDestination(w, destination, offer.clubId)
   const old = w.clubs[w.clubId]
   saveStandings(w, old.countryCode)
   if (offer.loan) retainHome(w)
+  else rememberLeague(w, offer.fee)
   w.clubs = { ...destination.clubs, [old.id]: old }
   w.players = { ...w.players, ...destination.players }
   const note = sign(w, offer)

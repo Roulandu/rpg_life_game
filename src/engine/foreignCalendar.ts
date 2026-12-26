@@ -1,5 +1,6 @@
 import { computeClubStrength, fixtureDayOf } from '../domain'
 import type { WorldState } from '../domain'
+import { restoreLeague } from './leagueArchive'
 import { applyBackgroundMatchStats } from './backgroundStats'
 import { settleCupDay } from './domesticCup'
 import { foreignCalendar } from './foreignStandings'
@@ -43,6 +44,7 @@ function replayDomesticCup(view: WorldState, code: string) {
 export function prepareDestination(w: WorldState, destination: Destination, clubId: string) {
   const code = destination.clubs[clubId].countryCode
   const { fixtures, leagues } = foreignCalendar(w, code)
+  const resumed = restoreLeague(w, destination, code) || destination === w.loanHome
   moveToSeason(w, destination)
   for (const league of Object.values(destination.leagues)) {
     league.clubIds = leagues[league.id].clubIds
@@ -54,7 +56,7 @@ export function prepareDestination(w: WorldState, destination: Destination, club
   const view = { ...w, ...destination, fixtures, clubId }
   for (const f of Object.values(fixtures)) {
     if (f.status !== 'played') continue
-    if (destination === w.loanHome && w.international?.pyramid?.[code]?.scores[f.id]) continue
+    if (resumed && w.international?.pyramid?.[code]?.scores[f.id]) continue
     const day = { ...view, week: f.week, day: fixtureDayOf(f) }
     applyBackgroundMatchStats(day, f, view.clubs[f.homeId], view.clubs[f.awayId])
   }

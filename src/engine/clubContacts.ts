@@ -21,8 +21,11 @@ export function changeContacts(w: WorldState, old: Club, next: Club): void {
     summary: '新球队的教练会根据训练和比赛重新评估你。',
   }
   const position = w.players[w.playerId].position
+  const known = new Set(previous.map(r => r.id))
+  const familiar = (key: string) => Number(known.has('rel:teammate:' + key))
   const mates = next.squadIds.map(key => w.players[key]).filter(p => !p.isUser)
-    .sort((a, b) => Number(b.position === position) - Number(a.position === position) || overall(b) - overall(a))
+    .sort((a, b) => familiar(b.id) - familiar(a.id) ||
+      Number(b.position === position) - Number(a.position === position) || overall(b) - overall(a))
   for (const mate of mates.slice(0, 3)) {
     const key = 'rel:teammate:' + mate.id
     w.relationships[key] = previous.find(r => r.id === key && r.name === mate.name) ?? {

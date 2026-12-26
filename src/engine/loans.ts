@@ -1,5 +1,6 @@
 import type { WorldState } from '../domain'
 import { formatMoney } from '../lib'
+import { rememberLeague } from './leagueArchive'
 import { prepareDestination } from './foreignCalendar'
 import { divisionIds, saveStandings } from './foreignStandings'
 import { applyPromotion, promotionResult } from './promotion'
@@ -27,6 +28,7 @@ export function finishHomeSeason(w: WorldState) {
 export function restoreHome(w: WorldState, parent: string, ending: boolean) {
   const home = w.loanHome!
   const host = w.clubs[w.clubId]
+  rememberLeague(w, 0, ending)
   if (!ending) {
     saveStandings(w, host.countryCode)
     delete w.international!.qualified
