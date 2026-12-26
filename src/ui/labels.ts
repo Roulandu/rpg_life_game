@@ -144,7 +144,9 @@ export function effectList(effects: Effect[]): string {
 
 export const EXTRA_ACTION_LABELS: Record<ExtraAction, { label: string; description: string }> = {
   none: { label: '不加安排', description: '把额外时间留给日常恢复。' },
-  media: { label: '媒体活动', description: '提升曝光与球迷好感，但会消耗一点精力。' },
+  media: { label: '媒体活动', description: '提升媒体声望与球迷好感。' },
+  charity: { label: '社区公益', description: '每次 £150，体能 −4，增加球迷好感。' },
+  camp: { label: '专项训练营', description: '每次 £300，体能 −12，获得经验。伤停时跳过。' },
   agent: { label: '联系经纪人', description: '维护关系，可能带来商业机会。' },
   social: { label: '队友聚会', description: '提升更衣室关系与士气。' },
   rest: { label: '休息恢复', description: '恢复体能，但锐度会略微下降。' },

@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, BriefcaseBusiness, CarFront, Users } from 'lucide-react'
-import { CAR_COST, CAR_UPKEEP, STYLE_LABELS, STYLE_TRAINING_BONUS, TRAINING_LABELS, windowEnd } from '../../domain'
+import { activityTerms, upcomingStories, CAR_COST, CAR_UPKEEP, STYLE_LABELS, STYLE_TRAINING_BONUS, TRAINING_LABELS, windowEnd } from '../../domain'
 import type { WorldState } from '../../domain'
 import { formatDayLabel, formatMoney } from '../../lib'
 import { careerOffers, selectionAdvice, useGameStore } from '../../store'
@@ -157,13 +157,21 @@ function Commercial({ world }: Props) {
   )
 }
 
+function Upcoming({ world }: Props) {
+  return upcomingStories(world).map(item => <Card key={item.line} className="mb-2 text-xs">
+    {item.label} · {item.remaining ? '最快 ' + item.remaining + ' 天后' : '等待空闲日'} · 留意收件箱
+  </Card>)
+}
+
 function People({ world }: Props) {
   const act = useGameStore(s => s.actOnCareer)
   const used = world.office?.socialWeek === world.season + ':' + world.week
-  const pressLocked = used || world.players[world.playerId].fitness < 10 || Boolean(world.office?.statement)
+  const p = world.players[world.playerId]
+  const pressLocked = used || p.fitness < 10 || Boolean(world.office?.statement)
   return (
     <section>
       <SectionTitle>人际关系与采访</SectionTitle>
+      <Upcoming world={world} />
       <Card className="space-y-3 text-xs">
         <p className="flex items-center gap-2 text-muted"><Users size={16} />每周一项 · 谈心、听建议或采访需至少 10 体能，消耗 3 点{used && ' · 本周已用'}</p>
         <p className="text-muted">{world.office?.statement ? '赛前表态已记录，等待下一场俱乐部比赛。' : '赛前采访将在下一场俱乐部比赛后收到回应。谈心约在下周，听建议可以缓解紧张。每四周整理一次回忆。'}</p>
@@ -173,9 +181,9 @@ function People({ world }: Props) {
           <button className={actionClass} disabled={pressLocked} onClick={() => void act({ type: 'interview', id: 'provocative' })}>争议 · 放话决定比赛，失手会失去赞助兴趣</button>
         </div>
         <div className="grid gap-2">
-          <button className={actionClass} disabled={used || world.finance.balance < 15000}
+          <button className={actionClass} disabled={Boolean(activityTerms(world, false).reason)}
             onClick={() => void act({ type: 'charity' })}>社区公益 · £150 · 体能 −4 · 增加球迷</button>
-          <button className={actionClass} disabled={used || world.finance.balance < 30000 || Boolean(world.players[world.playerId].injury)}
+          <button className={actionClass} disabled={Boolean(activityTerms(world, true).reason)}
             onClick={() => void act({ type: 'camp' })}>专项训练营 · £300 · 体能 −12 · 增加经验</button>
         </div>
         {Object.values(world.relationships).filter(r => !['media', 'fan'].includes(r.role)).map(r => (

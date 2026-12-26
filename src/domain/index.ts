@@ -62,6 +62,8 @@ export {
   weekDayRoles,
 } from './calendar'
 export type { WeekDayRoles } from './calendar'
+export { activityTerms, careerDay, upcomingStories } from './afterHours'
+export type { StoryLine } from './afterHours'
 export type { ChatActionProposal } from './chatAction'
 export { preparedAction, chatLabel } from './chatAction'
 export { contactTitle, contactKey, validContact } from './contactMemory'

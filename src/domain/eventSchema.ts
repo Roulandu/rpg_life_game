@@ -83,6 +83,7 @@ export const templateSchema = z
     cooldownDays: z.number().int().min(0).max(120),
     blocking: z.boolean(),
     guaranteed: z.boolean(),
+    scheduled: z.boolean().optional(),
     once: z.boolean().optional(),
     maxPerSeason: z.number().int().min(1).optional(),
     weekdays: z.array(z.number().int().min(1).max(7)).min(1).optional(),

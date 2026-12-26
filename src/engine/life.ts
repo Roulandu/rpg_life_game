@@ -1,4 +1,4 @@
-import { clamp } from '../domain'
+import { activityTerms, clamp } from '../domain'
 import type { WorldState } from '../domain'
 import { settleCash } from './cash'
 import { grantExp } from './growth'
@@ -14,9 +14,8 @@ export function activity(w: WorldState, camp: boolean): string | null {
   const p = w.players[w.playerId]
   const o = w.office!
   const key = w.season + ':' + w.week
-  const cost = camp ? 30000 : 15000
-  const fatigue = camp ? 12 : 4
-  if (o.socialWeek === key || w.finance.balance < cost || p.fitness < fatigue || (camp && p.injury)) return null
+  const { cost, fatigue, reason } = activityTerms(w, camp)
+  if (reason) return null
   o.socialWeek = key
   p.fitness -= fatigue
   pay(w, cost, camp ? '专项训练营' : '社区公益日')

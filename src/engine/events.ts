@@ -1,6 +1,8 @@
 import type { GameEvent, WorldState } from '../domain'
 import { buildDraftContext, interpolate, resultTextFor } from './data/eventTemplates'
 import { acquireFromEvent } from './personalAssets'
+import { continueStory } from './afterHours'
+import { eventTemplateById } from '../domain'
 import { applyEffects } from './effects'
 import { eventNewsKindOf } from './eventNewsKind'
 
@@ -12,7 +14,9 @@ export function resolveEvent(
 ): GameEvent | null {
   const event = world.events[eventId]
   if (!event || event.status !== 'open') return null
-  const choice = event.choices.find((item) => item.id === choiceId)
+  const template = eventTemplateById(event.templateId)
+  const choices = template?.scheduled ? template.choices : event.choices
+  const choice = choices.find((item) => item.id === choiceId)
   if (!choice) return null
 
   if (event.templateId === 'lifestyle_purchase' && !acquireFromEvent(world, choice)) return null
@@ -25,6 +29,7 @@ export function resolveEvent(
     buildDraftContext(world, null),
   )
   event.status = 'resolved'
+  continueStory(world, event.templateId, choice.id)
   event.resultText = resultText
   world.news.unshift({
     id: `news:event:resolved:${event.id}`,

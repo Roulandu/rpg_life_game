@@ -1,3 +1,4 @@
+import afterHoursJson from '../../data/events/after-hours.json'
 import legacyJson from '../../data/events/legacy.json'
 import matchweekJson from '../../data/events/matchweek.json'
 import dailyLifeJson from '../../data/events/daily-life.json'
@@ -186,6 +187,7 @@ export const EVENT_PACK_NAMES = [
   'staff',
   'milestones',
   'mentor',
+  'after-hours',
 ] as const
 
 const EVENT_PACKS: { name: string; templates: unknown }[] = [
@@ -198,6 +200,7 @@ const EVENT_PACKS: { name: string; templates: unknown }[] = [
   { name: 'staff', templates: staffJson },
   { name: 'milestones', templates: milestonesJson },
   { name: 'mentor', templates: mentorJson },
+  { name: 'after-hours', templates: afterHoursJson },
 ]
 
 const PACK_INDEX = new Map<string, EventTemplateContent[]>()

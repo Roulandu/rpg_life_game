@@ -28,7 +28,7 @@ export type Foot = 'L' | 'R' | 'B'
 
 export type TrainingFocus = 'physical' | 'technical' | 'tactical' | 'recovery'
 
-export type ExtraAction = 'media' | 'agent' | 'social' | 'rest' | 'family' | 'none'
+export type ExtraAction = 'media' | 'agent' | 'social' | 'rest' | 'family' | 'charity' | 'camp' | 'none'
 
 export type Archetype = 'speedster' | 'technician' | 'engine' | 'finisher' | 'wall'
 

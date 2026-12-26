@@ -1,1 +1,1 @@
-export const CURRENT_SAVE_VERSION = 35
+export const CURRENT_SAVE_VERSION = 36

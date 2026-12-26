@@ -1,0 +1,286 @@
+[
+  {
+    "id": "off_family",
+    "title": "家里要搬走了",
+    "body": "家人打来电话，租住多年的公寓要收回了。搬家那天你有训练，家里想知道该怎样安排。",
+    "sender": "家人",
+    "weight": 1,
+    "expiresDays": 4,
+    "cooldownDays": 0,
+    "blocking": true,
+    "guaranteed": false,
+    "scheduled": true,
+    "when": [],
+    "choices": [
+      {
+        "id": "accept",
+        "label": "帮忙联系搬运，约好两周后一起整理",
+        "effects": [
+          { "op": "familyTrust", "delta": 4 },
+          { "op": "morale", "delta": -1 }
+        ]
+      },
+      {
+        "id": "decline",
+        "label": "把决定交给家人，先专注比赛",
+        "effects": [
+          { "op": "familyTrust", "delta": -1 },
+          { "op": "sharpness", "delta": 1 }
+        ]
+      }
+    ],
+    "resultTexts": {
+      "accept": "你接下搬家的安排，两周后要一起整理旧物。",
+      "decline": "家人自己安排了搬家，约好安顿后再联系。"
+    }
+  },
+  {
+    "id": "off_family_return",
+    "title": "没拆的最后一只箱子",
+    "body": "家人从旧箱子里翻出了你小时候的训练笔记。视频通话那头，大家等你决定把它放在哪儿。",
+    "sender": "家人",
+    "weight": 1,
+    "expiresDays": 4,
+    "cooldownDays": 0,
+    "blocking": true,
+    "guaranteed": false,
+    "scheduled": true,
+    "when": [],
+    "choices": [
+      {
+        "id": "finish",
+        "label": "一起整理成家庭相册",
+        "effects": [
+          { "op": "familyTrust", "delta": 4 },
+          { "op": "morale", "delta": 4 },
+          { "op": "fitness", "delta": -2 }
+        ]
+      },
+      {
+        "id": "decline",
+        "label": "请家人代为保管，早点休息",
+        "effects": [
+          { "op": "fitness", "delta": 4 },
+          { "op": "familyTrust", "delta": 1 }
+        ]
+      }
+    ],
+    "resultTexts": {
+      "finish": "那几页歪歪扭扭的笔记留在了相册里。",
+      "decline": "笔记收进书柜，你也补上了睡眠。"
+    }
+  },
+  {
+    "id": "off_work",
+    "title": "镜头里的训练日",
+    "body": "经纪人递来一份拍摄邀请。你可以先参与脚本讨论，两周后选择拍摄方式和报酬。",
+    "sender": "经纪人",
+    "weight": 1,
+    "expiresDays": 4,
+    "cooldownDays": 0,
+    "blocking": true,
+    "guaranteed": false,
+    "scheduled": true,
+    "when": [],
+    "choices": [
+      {
+        "id": "accept",
+        "label": "和品牌一起准备脚本",
+        "effects": [
+          { "op": "agentTrust", "delta": 2 },
+          { "op": "fitness", "delta": -2 }
+        ]
+      },
+      {
+        "id": "decline",
+        "label": "婉拒邀约，留出恢复时间",
+        "effects": [
+          { "op": "fitness", "delta": 3 },
+          { "op": "morale", "delta": 1 }
+        ]
+      }
+    ],
+    "resultTexts": {
+      "accept": "你把个人训练细节留在脚本里，两周后再确定拍法。",
+      "decline": "这次档期让给了别人。"
+    }
+  },
+  {
+    "id": "off_work_return",
+    "title": "训练日开拍",
+    "body": "脚本通过了。品牌愿意为全天拍摄支付 £600，也可以只录一段 £200 的短访谈。",
+    "sender": "赞助商",
+    "weight": 1,
+    "expiresDays": 4,
+    "cooldownDays": 0,
+    "blocking": true,
+    "guaranteed": false,
+    "scheduled": true,
+    "when": [],
+    "choices": [
+      {
+        "id": "finish",
+        "label": "参加全天拍摄",
+        "effects": [
+          { "op": "money", "delta": 600 },
+          { "op": "fitness", "delta": -8 },
+          { "op": "mediaRep", "delta": 3 }
+        ]
+      },
+      {
+        "id": "decline",
+        "label": "只录短访谈",
+        "effects": [
+          { "op": "money", "delta": 200 },
+          { "op": "fitness", "delta": -2 },
+          { "op": "agentTrust", "delta": 1 }
+        ]
+      }
+    ],
+    "resultTexts": {
+      "finish": "拍摄按时结束，£600 酬劳已经结算。",
+      "decline": "你录完访谈就离开了现场，收到 £200 酬劳。"
+    }
+  },
+  {
+    "id": "off_press",
+    "title": "被截短的采访",
+    "body": "一段截去上下文的发言登上了热门话题，队友也被卷进争论。记者问你愿不愿意公布完整录像。",
+    "sender": "社交媒体",
+    "weight": 1,
+    "expiresDays": 4,
+    "cooldownDays": 0,
+    "blocking": true,
+    "guaranteed": false,
+    "scheduled": true,
+    "when": [],
+    "choices": [
+      {
+        "id": "accept",
+        "label": "提供原片，约两周后回访",
+        "effects": [
+          { "op": "mediaRep", "delta": -2 },
+          { "op": "teammateTrust", "delta": 2 },
+          { "op": "morale", "delta": -2 }
+        ]
+      },
+      {
+        "id": "decline",
+        "label": "不再回应，回到训练场",
+        "effects": [
+          { "op": "fanRep", "delta": -2 },
+          { "op": "sharpness", "delta": 2 }
+        ]
+      }
+    ],
+    "resultTexts": {
+      "accept": "记者接收了素材，约好两周后回访。",
+      "decline": "你把手机调成静音，决定让场上表现说话。"
+    }
+  },
+  {
+    "id": "off_press_return",
+    "title": "完整录像上线",
+    "body": "从片头到片尾的录像已经公开。记者再次连线，你想把最后一句话留给谁？",
+    "sender": "媒体",
+    "weight": 1,
+    "expiresDays": 4,
+    "cooldownDays": 0,
+    "blocking": true,
+    "guaranteed": false,
+    "scheduled": true,
+    "when": [],
+    "choices": [
+      {
+        "id": "finish",
+        "label": "向被卷入的队友道歉",
+        "effects": [
+          { "op": "teammateTrust", "delta": 4 },
+          { "op": "fanRep", "delta": 3 },
+          { "op": "mediaRep", "delta": 1 }
+        ]
+      },
+      {
+        "id": "decline",
+        "label": "只澄清原话，结束采访",
+        "effects": [
+          { "op": "mediaRep", "delta": 3 },
+          { "op": "morale", "delta": 1 }
+        ]
+      }
+    ],
+    "resultTexts": {
+      "finish": "镜头外的队友点了点头，球迷也听到了你的解释。",
+      "decline": "争议暂时告一段落，媒体记录了你的立场。"
+    }
+  },
+  {
+    "id": "off_recovery",
+    "title": "康复笔记",
+    "body": "队医想让你记录每天的睡眠和身体感受。即使恢复训练，也可以在两周后一起复盘。",
+    "sender": "队医",
+    "weight": 1,
+    "expiresDays": 4,
+    "cooldownDays": 0,
+    "blocking": true,
+    "guaranteed": false,
+    "scheduled": true,
+    "when": [],
+    "choices": [
+      {
+        "id": "accept",
+        "label": "开始记录，两周后复盘",
+        "effects": [
+          { "op": "coachTrust", "delta": 1 },
+          { "op": "sharpness", "delta": -1 }
+        ]
+      },
+      {
+        "id": "decline",
+        "label": "按原计划调整",
+        "effects": [
+          { "op": "morale", "delta": 1 }
+        ]
+      }
+    ],
+    "resultTexts": {
+      "accept": "队医发来一份空白记录表，约好两周后回访。",
+      "decline": "训练组保留了原定安排。"
+    }
+  },
+  {
+    "id": "off_recovery_return",
+    "title": "两周的训练记录",
+    "body": "两周的记录摊在桌上。队医让你选一个下阶段重点，训练组会听取你的意见。",
+    "sender": "队医",
+    "weight": 1,
+    "expiresDays": 4,
+    "cooldownDays": 0,
+    "blocking": true,
+    "guaranteed": false,
+    "scheduled": true,
+    "when": [],
+    "choices": [
+      {
+        "id": "finish",
+        "label": "留出更长的恢复时间",
+        "effects": [
+          { "op": "fitness", "delta": 6 },
+          { "op": "sharpness", "delta": -2 }
+        ]
+      },
+      {
+        "id": "decline",
+        "label": "和教练回看比赛录像",
+        "effects": [
+          { "op": "coachTrust", "delta": 2 },
+          { "op": "confidence", "delta": 2 }
+        ]
+      }
+    ],
+    "resultTexts": {
+      "finish": "你把恢复放在了第一位。",
+      "decline": "看过录像后，你对下一步的跑位更有把握。"
+    }
+  }
+]

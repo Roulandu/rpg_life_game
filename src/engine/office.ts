@@ -1,3 +1,4 @@
+import { startStory } from './afterHours'
 import { listen } from './contactMemory'
 import { validContact, CAR_COST, CAR_UPKEEP, offerDeadline, windowEnd } from '../domain'
 import type { CareerAction, WorldState } from '../domain'
@@ -76,6 +77,8 @@ export function careerAction(w: WorldState, action: CareerAction): string | null
   if (w.retired || matchInProgress(w) || !w.office) return null
   const outcome = dispatch(w, action)
   if (!outcome) return null
+  if ((action.type === 'interview' && action.id === 'provocative') ||
+    (action.type === 'debrief' && action.id === 'challenge')) startStory(w, 'press')
   const media = action.type === 'interview' || action.type === 'debrief'
   w.news.unshift({
     id: ['office', w.season, w.week, w.day, action.type, w.office.sequence++].join(':'),

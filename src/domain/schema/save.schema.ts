@@ -208,6 +208,7 @@ export const worldSchema = z
       .passthrough(),
   })
   .passthrough()
+  .refine(w => w.version < 36 || Boolean(w.office?.stories), { message: '缺少职业中心场外日程' })
   .refine(w => w.version < 33 || validStatements(w.finance.statements ?? []), { message: '报表分类不平或月份重复' })
   .refine(w => w.version < 32 || w.finance.personalAssets !== undefined, { message: '缺少生活资产' })
   .refine(w => w.version < 31 || validInvestments(

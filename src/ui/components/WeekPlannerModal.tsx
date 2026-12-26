@@ -10,7 +10,7 @@ import { MoveSlotPicker } from '../screens/moves/MoveSlotPicker'
 import { EXTRA_ACTION_LABELS } from '../labels'
 
 const TRAINING_OPTIONS: TrainingFocus[] = ['physical', 'technical', 'tactical', 'recovery']
-const EXTRA_OPTIONS: ExtraAction[] = ['none', 'rest', 'media', 'agent', 'social', 'family']
+const EXTRA_OPTIONS: ExtraAction[] = ['none', 'rest', 'media', 'agent', 'social', 'family', 'charity', 'camp']
 
 const TONE_STYLES = {
   accent: { box: 'border-accent bg-accent/10', text: 'text-accent' },
@@ -119,6 +119,9 @@ function PlannerBody({ user, training, extra, slot, onTraining, onExtra, onSlot 
           description: EXTRA_ACTION_LABELS[value].description,
         }))}
       />
+      {(extra === 'charity' || extra === 'camp') && <p className="text-xs text-warn">
+        本安排每周重复，直至更改。与职业中心共用一次活动机会，条件不足时跳过且不扣费。
+      </p>}
       {user ? <MoveSlotPicker user={user} active={slot} onSelect={onSlot} /> : null}
     </div>
   )

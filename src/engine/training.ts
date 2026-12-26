@@ -1,7 +1,9 @@
-import { TRAINING_ATTRS, TRAINING_LABELS, clamp, displayName, overall, round1, roundAttr, styleSynergy } from '../domain'
+import { activityTerms, TRAINING_ATTRS, TRAINING_LABELS, clamp, displayName, overall, round1, roundAttr, styleSynergy } from '../domain'
 import type { Club, ExtraAction, Player, TrainingFocus, WorldState } from '../domain'
 import type { Rng } from '../lib'
 import { dailyId, dayRng } from './dayContext'
+import { startStory } from './afterHours'
+import { activity } from './life'
 import { applyEffects } from './effects'
 import { TRAINING_EXP, grantExp } from './growth'
 import { staffInjuryChance, staffInjuryDays } from './staff'
@@ -127,6 +129,13 @@ function announce(world: WorldState, id: string, title: string, body: string, ki
   })
 }
 
+function plannedActivity(world: WorldState, action: 'charity' | 'camp') {
+  const { reason } = activityTerms(world, action === 'camp')
+  const result = activity(world, action === 'camp')
+  const title = action === 'camp' ? '专项训练营' : '社区公益'
+  announce(world, 'news:extra:' + action, result ? title + '已完成' : '未参加' + title, result ?? reason + '。本次没有扣费。', 'club')
+}
+
 export function applyDailyAction(world: WorldState, action: ExtraAction): void {
   const user = world.players[world.playerId]
   if (!user) return
@@ -136,6 +145,7 @@ export function applyDailyAction(world: WorldState, action: ExtraAction): void {
       announce(world, 'news:extra:media', '接受本地媒体采访', `${displayName(user)} 在训练基地接受了《英伦体育报》的简短采访，表达了对出场机会的渴望。`, 'media')
       break
     case 'agent':
+      startStory(world, 'work')
       applyEffects(world, [{ op: 'agentTrust', delta: 2 }, { op: 'money', delta: 200 }], '商业活动')
       announce(world, 'news:extra:agent', '经纪人带来一次商业活动', '你的经纪人安排了一次小型品牌活动，收入不高，但能增加曝光。', 'media')
       break
@@ -156,12 +166,17 @@ export function applyDailyAction(world: WorldState, action: ExtraAction): void {
       announce(world, 'news:extra:rest', '把时间留给恢复', '你减少了额外训练，专注于睡眠、拉伸和恢复。', 'club')
       break
     case 'family':
+      startStory(world, 'family')
       applyEffects(
         world,
         [{ op: 'familyTrust', delta: 3 }, { op: 'morale', delta: 3 }, { op: 'fitness', delta: 2 }],
         '陪伴家人',
       )
       announce(world, 'news:extra:family', '回家看看', '你抽时间回家陪了家人。看台上的支持，有时候比训练更能让人安心。', 'club')
+      break
+    case 'charity':
+    case 'camp':
+      plannedActivity(world, action)
       break
     case 'none':
       break

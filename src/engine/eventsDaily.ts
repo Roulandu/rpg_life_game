@@ -1,5 +1,6 @@
 import { DAYS_PER_WEEK, EVENT_TEMPLATES, absoluteDay } from '../domain'
 import type { EventTemplateContent, GameEvent, MatchReport, WorldState } from '../domain'
+import { dueStory } from './afterHours'
 import { dayRng } from './dayContext'
 import { buildDraftContext, renderEventDraft } from './data/eventTemplates'
 import { buildEventScope, scopeMatches } from './eventCondition'
@@ -13,6 +14,7 @@ const DAILY_BASE_CHANCE = 0.13
 
 /** 冷却看的是绝对日序，跨周、跨赛季都不会把同一个模板连成刷屏。 */
 function isReady(world: WorldState, template: EventTemplateContent, today: number): boolean {
+  if (template.scheduled) return false
   const last = world.eventMemory[template.id]
   if (last != null && today - last < template.cooldownDays) return false
   if (template.weekdays && !template.weekdays.includes(world.day)) return false
@@ -91,9 +93,13 @@ export function generateDailyEvents(
   const ready = EVENT_TEMPLATES.filter(
     (template) => isReady(world, template, today) && scopeMatches(scope, template.when),
   )
-  if (ready.length === 0) return []
-
   const forced = ready.filter((template) => template.guaranteed)
+  const story = forced.length ? undefined : dueStory(world)
+  if (story) {
+    const message = createEvent(world, story, match)
+    return message ? [message] : []
+  }
+  if (ready.length === 0) return []
   const rng = dayRng(world, 'event')
   if (forced.length === 0 && !rng.chance(DAILY_BASE_CHANCE)) return []
 
