@@ -13,7 +13,19 @@ const playingTime = z.object({
   minutes: z.number().int().nonnegative(),
 }).refine(p => p.minutes <= p.games * 90)
 
+const money = z.number().int().nonnegative()
+const identity = z.string().min(1).max(200)
+const transfer = z.object({
+  thread: identity, fromId: identity, toId: identity, from: identity, to: identity,
+  season: z.number().int().positive(), week: z.number().int().min(1).max(38), day: z.number().int().min(1).max(7),
+  kind: z.enum(['加薪', '拒绝', '撤回', '签约', '租借', '归队', '续约', '预签', '免签报到', '取消预签']),
+  previous: money.positive().optional(), wage: money.positive(), fee: money, bonus: money, commission: money,
+}).refine(t => t.commission === Math.round(t.bonus * 0.05))
+  .refine(t => t.kind === '加薪' ? t.previous !== undefined && t.previous < t.wage : t.previous === undefined)
+  .refine(t => t.kind === '签约' || (t.fee === 0 && (t.kind === '免签报到' || t.bonus === 0)))
+
 export const officeSchema = z.object({
+  transfers: z.array(transfer).max(280).optional(),
   sequence: z.number().int().nonnegative(),
   signed: z.string().optional(),
   market: z.array(z.string()).max(40).optional(),
@@ -49,7 +61,7 @@ export const officeSchema = z.object({
 export type CareerOffice = z.infer<typeof officeSchema>
 
 export function newOffice(): CareerOffice {
-  return { connections: {}, market: [], sequence: 0, counter: {}, refused: [], memories: [], carValue: 0 }
+  return { connections: {}, market: [], transfers: [], sequence: 0, counter: {}, refused: [], memories: [], carValue: 0 }
 }
 
 export type CareerAction =

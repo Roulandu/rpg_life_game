@@ -4,6 +4,7 @@ import clsx from 'clsx'
 import { absoluteDay } from '../../domain'
 import { useGameStore } from '../../store'
 import { selectActionLabel } from '../../store'
+import { TransferInbox } from '../components/TransferLog'
 import { InboxHeader } from './inbox/InboxHeader'
 import { InboxTabBody } from './inbox/InboxTabBody'
 import { parseInboxTab, type InboxTab } from './inbox/inboxTab'
@@ -43,6 +44,7 @@ export function InboxScreen() {
       )}
     >
       <InboxHeader season={world.season} openCount={open.length} tab={tab} onChange={setTab} />
+      {tab === 'events' && <TransferInbox world={world} />}
       <InboxTabBody
         tab={tab}
         open={open}

@@ -15,6 +15,7 @@ import { createRng } from '../lib'
 import { paySeasonBonuses, reputationAfterSeason, updatePlayerValue } from './finance'
 import { finishForeignSeason } from './foreignSeason'
 import { clearFreeMarket } from './freeAgents'
+import { recordRenewal } from './transferLog'
 import { joinOnExpiry } from './transfers'
 import { replenishSquads } from './academy'
 import { retirementReason } from './retirement'
@@ -112,6 +113,7 @@ function renewContracts(world: WorldState, endedSeason: number, nextSeason: numb
   if (user && !world.retired) {
     const renewed = user.contract.startSeason === nextSeason
     if (renewed) {
+      recordRenewal(world)
       world.finance.weeklyWage = user.contract.wageWeekly
       world.finance.weeklyExpenses = Math.round(user.contract.wageWeekly * 0.18) + 15000
       world.news.unshift({

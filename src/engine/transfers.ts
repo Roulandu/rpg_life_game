@@ -1,6 +1,7 @@
 import { computeClubStrength, offerDeadline, offerId, overall, windowEnd } from '../domain'
 import type { CareerAction, Club, WorldState } from '../domain'
 import { createRng } from '../lib'
+import { recordDeal, recordRenewal, recordReturn, type Proposal } from './transferLog'
 import { closeLoan, restoreHome } from './loans'
 import { contractTerms, transferPrice } from './contractTerms'
 import { affordable, recruitment } from './recruitment'
@@ -82,13 +83,14 @@ export function returnLoan(w: WorldState, ending = false): string | null {
   if (!office?.loan) return null
   const parent = office.loan.parent
   if (w.loanHome) restoreHome(w, parent, ending)
+  recordReturn(w, parent)
   relocate(w, parent)
   return closeLoan(w, ending)
 }
 
 type Offer = ReturnType<typeof terms>
 
-export function sign(w: WorldState, offer: Offer): string {
+export function sign(w: WorldState, offer: Offer, arrival = false): string {
   const old = w.clubs[w.clubId]
   const next = w.clubs[offer.clubId]
   const office = w.office!
@@ -109,6 +111,7 @@ export function sign(w: WorldState, offer: Offer): string {
     pushFinanceLedger(w, 'expense', -commission, '经纪人佣金')
     w.finance.weeklyWage = offer.wage
   }
+  recordDeal(w, offer, arrival ? '免签报到' : offer.loan ? '租借' : '签约')
   relocate(w, next.id)
   return (offer.loan ? '租借加盟' : '转会至') + next.nameZh
 }
@@ -119,6 +122,7 @@ function renew(w: WorldState): string | null {
   p.contract.endSeason += 2
   p.contract.wageWeekly = Math.round(p.contract.wageWeekly * 1.12)
   w.finance.weeklyWage = p.contract.wageWeekly
+  recordRenewal(w)
   return '续约两年，周薪上涨 12%'
 }
 
@@ -132,26 +136,34 @@ export function transferAction(w: WorldState, action: CareerAction): string | nu
   if (action.type === 'accept') return acceptTerms(w, offer)
   if (action.type === 'decline') {
     office.refused.push(offer.id)
+    recordDeal(w, offer, '拒绝')
     return '已拒绝报价'
   }
-  return action.type === 'negotiate' ? negotiate(w, offer) : null
+  return action.type === 'negotiate' ? negotiate(w, offer, careerOffers) : null
 }
 
-export function negotiate(w: WorldState, offer: { id: string; rounds: number; canNegotiate: boolean }): string | null {
+export function negotiate(
+  w: WorldState, offer: Proposal & { rounds: number; canNegotiate: boolean },
+  current: (w: WorldState) => Proposal[],
+): string | null {
   if (!offer.canNegotiate) return null
   const office = w.office!
   const risk = agentRates(w).withdrawal / 100
   if (offer.rounds && createRng(w.seed, 'counter', offer.id).chance(risk)) {
     office.refused.push(offer.id)
+    recordDeal(w, offer, '撤回')
     return '第二轮谈判破裂，对方撤回报价'
   }
   office.counter[offer.id] = offer.rounds + 1
+  const raised = current(w).find(bid => bid.id === offer.id)
+  if (raised) recordDeal(w, raised, '加薪', offer.wage)
   return '对方提高了周薪报价'
 }
 
 function acceptTerms(w: WorldState, offer: Offer): string {
   if (!freeWindow(w)) return sign(w, offer)
   const { clubId, wage, promise } = offer
+  recordDeal(w, offer, '预签')
   w.office!.precontract = { clubId, wage, promise }
   return '已预签，下赛季免签加盟' + w.clubs[clubId].nameZh
 }
@@ -161,11 +173,13 @@ export function joinOnExpiry(w: WorldState): void {
   const deal = w.office?.precontract
   if (!deal) return
   delete w.office!.precontract
-  if (w.retired) return
+  const prior = w.office!.transfers?.find(t => t.kind === '预签' && t.toId === deal.clubId && t.season === w.season - 1)
+  const id = prior?.thread ?? 'free:' + w.season
+  if (w.retired) return recordDeal(w, { ...deal, id, fee: 0, bonus: 0 }, '取消预签')
   const title = sign(w, {
-    ...deal, ...contractTerms(deal.wage), buyout: false, id: 'free:' + w.season,
+    ...deal, ...contractTerms(deal.wage), buyout: false, id,
     loan: false, rounds: 0, fee: 0, bonus: deal.wage * 3,
-  })
+  }, true)
   w.news.unshift({ id: 'arrival:' + w.season, season: w.season, week: 1, day: 1,
     title, body: '合同期满，免签报到。签字费和佣金已计入新赛季账本。', kind: 'club' })
 }

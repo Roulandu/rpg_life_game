@@ -16,6 +16,16 @@ import { v12LiveWorld } from '../fixtures/saveV12'
 import { legacyCareer } from '../fixtures/saveV13'
 import { readyWorld } from '../fixtures/matchday'
 
+function prior27() {
+  const w = readyWorld(42)
+  w.version = 27
+  w.engineVersion = '0.35.0'
+  // 迁移前导出的 v27 首轮加薪职业中心快照。
+  w.office = { connections: {}, market: [], sequence: 1, counter: { '2026:4:club:ENG:2:20:transfer': 1 },
+    refused: [], memories: [], carValue: 0 }
+  return w
+}
+
 function prior26() {
   const w = readyWorld()
   w.version = 26
@@ -75,7 +85,7 @@ function verifyFields(version: number, migrated: WorldState) {
 const versions: (() => WorldState)[] = [
   legacyWorld, () => liveV2World().world, liveV3World, v4World, v5LiveWorld,
   v6BusySundayWorld, v7LiveWorld, v8LiveWorld, v9LiveWorld, v10LiveWorld, v11LiveWorld, v12LiveWorld,
-  () => legacyCareer(13), () => legacyCareer(14), () => prior(15), () => prior(16), () => prior(17), () => prior(18), () => prior(19), () => prior(20), () => prior(21), () => prior(22), prior23, prior24, prior25, prior26,
+  () => legacyCareer(13), () => legacyCareer(14), () => prior(15), () => prior(16), () => prior(17), () => prior(18), () => prior(19), () => prior(20), () => prior(21), () => prior(22), prior23, prior24, prior25, prior26, prior27,
 ]
 
 it.each(versions.map((make, i) => ({ version: i + 1, make })))('历史档 v$version 经文件迁移及再导出保持进度', ({ version, make }) => {
@@ -85,6 +95,10 @@ it.each(versions.map((make, i) => ({ version: i + 1, make })))('历史档 v$vers
   const migrated = importWorld(JSON.stringify(envelope))
   expect(migrated.version).toBe(CURRENT_SAVE_VERSION)
   verifyFields(version, migrated)
+  if (version === 27) {
+    expect(migrated.office!.transfers).toEqual([])
+    expect(migrated.office!.counter).toEqual(source.office!.counter)
+  }
   if (version === 26) expect(migrated.office!.loan).toMatchObject({ days: 0, hostPaid: 0, parentPaid: 0 })
   if (version === 25) {
     expect(migrated.office!.promise).toBe('轮换培养')

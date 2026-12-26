@@ -216,6 +216,7 @@ export const worldSchema = z
   .refine(w => w.version < 24 || uniqueMatchDays((w as unknown as WorldState).fixtures), { message: '球队同日重复比赛' })
   .refine(w => validInternational(w as unknown as WorldState), { message: '国际比赛现场无效' })
   .refine(w => validPyramid(w as unknown as WorldState), { message: '海外联赛成员无效' })
+  .refine(w => w.version < 28 || w.office?.transfers !== undefined, { message: '缺少转会记录' })
   .refine(w => w.version < 20 || w.office?.market !== undefined, { message: '缺少免签记录' })
   .refine(w => {
     const deal = w.office?.precontract

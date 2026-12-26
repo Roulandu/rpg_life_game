@@ -295,5 +295,6 @@ export const MIGRATION_STEPS: MigrationStep[] = [
   { from: 25, run: w => { delete w.players[w.playerId].contract.appearanceBonus } },
   { from: 26, run: w => { if (w.office) delete w.office.playingTime } },
   { from: 27, run: migrateLoan },
+  { from: 28, run: w => { if (w.office) w.office.transfers = [] } },
   { from: 2, run: clearPendingPlan },
 ]

@@ -8,6 +8,7 @@ import { Card, SectionTitle } from '../components/Card'
 import { LoanOption, LoanTerms } from '../components/LoanTerms'
 import { AgentAdvice } from '../components/AgentAdvice'
 import { PlayingTime, PromiseTerms } from '../components/PlayingTime'
+import { ContractOwner, TransferHistory } from '../components/TransferLog'
 import { ContractTerms } from '../components/ContractTerms'
 import { OfferFit } from '../components/OfferFit'
 import { InternationalOffers, TournamentRecord } from '../components/InternationalOffice'
@@ -64,6 +65,7 @@ function CurrentContract({ world }: Props) {
           <BriefcaseBusiness size={16} />{world.clubs[world.clubId].nameZh}
         </h2>
         <p className="mt-2 text-xs text-muted">周薪 {formatMoney(deal.wageWeekly)} · 合同至 {deal.endSeason} 赛季</p>
+        <ContractOwner world={world} />
         <ContractTerms terms={deal} />
         <PlayingTime world={world} />
         {world.office?.promise && <p className="mt-1 text-xs">球队定位 · {world.office.promise}</p>}
@@ -88,6 +90,7 @@ function Offers({ world }: Props) {
     <section>
       <SectionTitle>转会与合同</SectionTitle>
       <CurrentContract world={world} />
+      <TransferHistory world={world} />
       {!end && offers.length > 0 && (
         <p className="mb-3 text-xs leading-relaxed">到期预签 · 现在签约，踢完本季再报到。签约后不能续约或在下个夏窗再次转会。不选择则原队自动续约。</p>
       )}

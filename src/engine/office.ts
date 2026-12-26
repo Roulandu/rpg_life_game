@@ -80,7 +80,7 @@ function conversation(w: WorldState, action: Extract<CareerAction, { id: string 
 
 function negotiateAbroad(w: WorldState, id: string) {
   const offer = foreignOffers(w).find(o => o.id === id)
-  return offer ? negotiate(w, offer) : null
+  return offer ? negotiate(w, offer, foreignOffers) : null
 }
 
 function apply(w: WorldState, action: CareerAction) {
