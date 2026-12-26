@@ -51,6 +51,13 @@ function setupWorld(): WorldState {
   return generateWorld(testOptions(), TEST_NOW)
 }
 
+function weekOptions() {
+  return {
+    world: setupWorld(), match: null, event: null,
+    seasonPlayed: 1, weekPlayed: 1, apiKey: 'key', settings,
+  }
+}
+
 describe('narrateWeek', () => {
   beforeEach(() => {
     mockedCall.mockReset()
@@ -107,13 +114,8 @@ describe('narrateWeek', () => {
 
     await expect(
       narrateWeek({
-        world: setupWorld(),
-        match: null,
+        ...weekOptions(),
         event: testEvent(),
-        seasonPlayed: 1,
-        weekPlayed: 1,
-        apiKey: 'key',
-        settings,
       }),
     ).rejects.toBeInstanceOf(LlmError)
 
@@ -124,20 +126,18 @@ describe('narrateWeek', () => {
   })
 
   it('retries once after schema failure', async () => {
+    const onUsage = vi.fn()
     mockedCall
       .mockResolvedValueOnce(weekResult({ headlineZh: '一'.repeat(25), narrativeZh: '正文' }))
       .mockResolvedValueOnce(weekResult({ headlineZh: '合规标题', narrativeZh: '合规正文' }))
 
     const result = await narrateWeek({
-      world: setupWorld(),
-      match: null,
-      event: null,
-      seasonPlayed: 1,
-      weekPlayed: 1,
-      apiKey: 'key',
-      settings,
+      ...weekOptions(),
+      onUsage,
     })
 
+    expect(onUsage).toHaveBeenCalledTimes(2)
+    expect(onUsage).toHaveBeenCalledWith(settings.model, result.usage)
     expect(result.narrative.headline).toBe('合规标题')
     expect(mockedCall).toHaveBeenCalledTimes(2)
   })
@@ -145,12 +145,7 @@ describe('narrateWeek', () => {
   it('does nothing when narration is disabled', async () => {
     await expect(
       narrateWeek({
-        world: setupWorld(),
-        match: null,
-        event: null,
-        seasonPlayed: 1,
-        weekPlayed: 1,
-        apiKey: 'key',
+        ...weekOptions(),
         settings: { ...settings, narrativeDensity: 'off' },
       }),
     ).rejects.toBeInstanceOf(LlmError)

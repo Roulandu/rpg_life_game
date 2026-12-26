@@ -47,6 +47,7 @@ describe('settings screen', () => {
 
     expect(screen.getByText('AI 用量')).toBeInTheDocument()
     expect(screen.getByText('$0.0042')).toBeInTheDocument()
+    expect(screen.getByText(/回退到模板前的请求仍可能计费/)).toBeInTheDocument()
   })
 
   it('switches provider defaults for untouched fields', () => {

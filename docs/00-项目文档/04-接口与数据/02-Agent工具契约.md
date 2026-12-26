@@ -137,8 +137,8 @@ JSON Schema（与 `src/llm/tools.ts` 一致）：
 
 ### 生成层
 
-- `narrateWeek` 对 Zod/模板不一致错误最多重试 2 次。
-- `generateChatReply` 对 Zod 错误最多重试 2 次。
+- `narrateWeek` 对 Zod 或模板不一致错误重试一次，`generateChatReply` 对 Zod 错误重试一次。每次任务至多两次结构化调用。
+- 两者的可选参数 `onUsage(model, usage)` 在工具响应解析后、业务字段校验前调用一次。返回值保留最终响应的用量。Store 按回调逐次记录，成功与回退均只合并一次。未解析的响应不估算，过期任务不能向其他存档写账。见 CHG-20261226-014 和 `tests/store/aiUsage.test.ts`。
 - 仍失败则抛 `LlmError('invalid')`，由 store 降级为本地模板叙事或提示错误。
 
 ### 错误类型

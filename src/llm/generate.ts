@@ -68,6 +68,7 @@ export async function narrateWeek(options: {
   weekPlayed: number
   apiKey: string
   settings: LlmSettingsLike
+  onUsage?: (model: string | null, usage: LlmUsage) => void
 }): Promise<WeekNarration> {
   const { world, match, event, apiKey, settings } = options
   if (settings.narrativeDensity === 'off') throw new LlmError('config', '叙事密度已关闭。')
@@ -94,6 +95,7 @@ export async function narrateWeek(options: {
       tool: SUBMIT_WEEK_TOOL,
       maxTokens: maxTokensForDensity(settings.narrativeDensity),
     })
+    options.onUsage?.(result.model, result.usage)
     try {
       parsed = validateWeek(result.input, event)
     } catch (error) {
@@ -108,6 +110,15 @@ export async function narrateWeek(options: {
     throw lastError instanceof LlmError ? lastError : new LlmError('invalid', '叙事输出无法通过校验')
   }
 
+  return formatWeek(options, parsed, result)
+}
+
+function formatWeek(
+  options: { seasonPlayed: number; weekPlayed: number; event: GameEvent | null },
+  parsed: SubmitWeek,
+  result: StructuredResult,
+): WeekNarration {
+  const { event } = options
   const narrative: AiNarrative = {
     season: options.seasonPlayed,
     week: options.weekPlayed,
@@ -147,6 +158,7 @@ export async function generateChatReply(options: {
   playerMessage: string
   apiKey: string
   settings: LlmSettingsLike
+  onUsage?: (model: string | null, usage: LlmUsage) => void
 }): Promise<ChatReply> {
   const { world, playerMessage, apiKey, settings } = options
   const config = configFromSettings(settings)
@@ -169,6 +181,7 @@ export async function generateChatReply(options: {
       tool: SUBMIT_ACTION_TOOL,
       maxTokens: 500,
     })
+    options.onUsage?.(result.model, result.usage)
     const parsed = SUBMIT_ACTION_SCHEMA.safeParse(result.input)
     if (!parsed.success) {
       lastError = new LlmError('invalid', parsed.error.issues[0]?.message ?? '对话字段不完整')

@@ -24,7 +24,7 @@ export function UsageSection({ usage }: { usage: NonNullable<WorldState['aiUsage
           </div>
         </div>
         <p className="text-[10px] leading-relaxed text-dim">
-          费用按可编辑价格表估算，实际以供应商账单为准。叙事关闭或回退模板时不会产生调用。
+          用量统计包含可解析的重试响应。回退到模板前的请求仍可能计费，实际费用以供应商账单为准。
         </p>
       </Card>
     </section>

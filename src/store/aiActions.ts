@@ -1,6 +1,7 @@
 import type { AiChatMessage, WorldState } from '../domain'
 import { applyChatActionProposal } from '../engine'
 import type { TurnResult } from '../engine'
+import type { LlmUsage } from '../llm'
 import { resolveChatAction } from '../llm'
 import {
   accumulateUsage,
@@ -91,7 +92,6 @@ function appendAssistantReply(
     ...(world.aiChat ?? []),
     buildAssistantMessage(world, reply, season, week, actionLabel),
   ].slice(-40)
-  accumulateUsage(world, reply.model, reply.usage)
   return actionLabel
 }
 
@@ -141,7 +141,27 @@ async function commitAiWorld(
   set({ error: `保存失败：${result.error}` })
 }
 
+function trackUsage() {
+  const attempts: { model: string | null; usage: LlmUsage }[] = []
+  return {
+    onUsage: (model: string | null, usage: LlmUsage) => attempts.push({ model, usage }),
+    apply(world: WorldState) {
+      for (const { model, usage } of attempts.splice(0)) accumulateUsage(world, model, usage)
+    },
+    async failed(set: StoreSet, get: StoreGet, input: ChatInput | NarrationInput, message: string) {
+      if (aiTaskSeq !== input.taskId) return
+      const current = currentSaveWorld(get, input.saveId)
+      set({ aiBusy: false, aiError: message })
+      if (!current || !attempts.length) return
+      const next = structuredClone(current)
+      this.apply(next)
+      await commitAiWorld(set, get, input.taskId, next, input.saveId)
+    },
+  }
+}
+
 async function runNarration(set: StoreSet, get: StoreGet, input: NarrationInput): Promise<void> {
+  const meter = trackUsage()
   try {
     const narration = await narrateWeek({
       world: input.world,
@@ -151,6 +171,7 @@ async function runNarration(set: StoreSet, get: StoreGet, input: NarrationInput)
       weekPlayed: input.result.weekPlayed,
       apiKey: input.apiKey,
       settings: input.world.settings,
+      onUsage: meter.onUsage,
     })
     const current = freshWorld(get, input.saveId, input.season, input.week)
     if (!current) {
@@ -159,16 +180,14 @@ async function runNarration(set: StoreSet, get: StoreGet, input: NarrationInput)
     }
     const next = structuredClone(current)
     applyWeekNarrative(next, input.result.event?.id ?? null, narration)
-    accumulateUsage(next, narration.model, narration.usage)
+    meter.apply(next)
     await commitAiWorld(set, get, input.taskId, next, input.saveId)
   } catch (error) {
     if (!freshWorld(get, input.saveId, input.season, input.week)) {
       clearBusyIfCurrent(set, input.taskId)
       return
     }
-    if (aiTaskSeq === input.taskId) {
-      set({ aiBusy: false, aiError: `${describeLlmError(error)} 本周已保留本地模板叙事。` })
-    }
+    await meter.failed(set, get, input, `${describeLlmError(error)} 本周已保留本地模板叙事。`)
   }
 }
 
@@ -198,12 +217,14 @@ async function deliverChatReply(
   get: StoreGet,
   input: ChatInput,
 ): Promise<void> {
+  const meter = trackUsage()
   try {
     const reply = await generateChatReply({
       world: input.world,
       playerMessage: input.text,
       apiKey: input.apiKey,
       settings: input.world.settings,
+      onUsage: meter.onUsage,
     })
     const current = currentSaveWorld(get, input.saveId)
     if (!current) {
@@ -212,9 +233,10 @@ async function deliverChatReply(
     }
     const next = structuredClone(current)
     appendAssistantReply(next, reply, input.season, input.week)
+    meter.apply(next)
     await commitAiWorld(set, get, input.taskId, next, input.saveId)
   } catch (error) {
-    if (aiTaskSeq === input.taskId) set({ aiBusy: false, aiError: describeLlmError(error) })
+    await meter.failed(set, get, input, describeLlmError(error))
   }
 }
 
