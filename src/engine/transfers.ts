@@ -1,4 +1,4 @@
-import { clamp, computeClubStrength, overall, windowEnd } from '../domain'
+import { clamp, computeClubStrength, offerDeadline, offerId, overall, windowEnd } from '../domain'
 import type { CareerAction, Club, WorldState } from '../domain'
 import { createRng } from '../lib'
 import { affordable, recruitment } from './recruitment'
@@ -15,7 +15,8 @@ function terms(w: WorldState, club: Club, index: number, nextRound = false) {
   const p = w.players[w.playerId]
   const free = freeWindow(w)
   const loan = !free && index === 1
-  const id = [w.season, windowEnd(w.week), club.id, free ? 'free' : loan ? 'loan' : 'transfer'].join(':')
+  const base = [w.season, windowEnd(w.week), club.id, free ? 'free' : loan ? 'loan' : 'transfer'].join(':')
+  const id = offerId(base, w.week)
   const rounds = (w.office?.counter[id] ?? 0) + Number(nextRound)
   const wage = loan ? p.contract.wageWeekly : Math.round(p.contract.wageWeekly * (1.08 + rounds * 0.06))
   const fee = loan || free ? 0 : Math.min(club.budget, Math.round(p.value * 0.7))
@@ -45,7 +46,8 @@ export function careerOffers(w: WorldState) {
   for (const { club, fit } of ranked) {
     const offer = terms(w, club, offers.length)
     if (!canBid(w, club, offer)) continue
-    offers.push({ ...offer, fit, canNegotiate: canRaise(w, club, offer) })
+    const expiresWeek = offerDeadline(w.week) || w.totalWeeks
+    offers.push({ ...offer, fit, expiresWeek, canNegotiate: canRaise(w, club, offer) })
     if (offers.length === 3) break
   }
   return offers.filter(offer => !office.refused.includes(offer.id))

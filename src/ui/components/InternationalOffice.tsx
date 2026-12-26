@@ -17,7 +17,7 @@ export function InternationalOffers({ world }: Props) {
       {options.map(o => (
         <Card key={o.id} className="mb-3 space-y-2 text-xs leading-relaxed">
           <h3 className="text-sm font-semibold">{o.country} · {o.name}</h3>
-          <OfferFit fit={o.fit} />
+          <OfferFit fit={o.fit} world={world} expiresWeek={o.expiresWeek} />
           <p>{o.promise} · 周薪 {formatMoney(o.wage)} · 签字费 {formatMoney(o.bonus)}（佣金 5%）</p>
           <p className="text-muted">签约后保留已完成的赛果，切换至当地联赛，至 {world.season + 2} 赛季。本窗口不能再次签约。</p>
           <button type="button" className="btn-secondary min-h-11 px-3" onClick={() => void act({ type: 'abroad', id: o.id })}>

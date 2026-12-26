@@ -220,7 +220,7 @@ export type {
 export { SAVE_FORMAT, assertWorld, saveEnvelopeSchema } from './schema/save.schema'
 export type { SaveEnvelope } from './schema/save.schema'
 export type { SaveRecord, SaveSummary } from './saveTypes'
-export { newOffice, CAR_COST, CAR_UPKEEP, windowEnd } from './office'
+export { newOffice, CAR_COST, CAR_UPKEEP, windowEnd, offerDeadline, offerId } from './office'
 export type { CareerAction, CareerOffice } from './office'
 export { pruneFinishedSeason } from './seasonCleanup'
 export { displayName, hasCjk, nameZhFor } from './names'

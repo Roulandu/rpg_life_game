@@ -53,3 +53,14 @@ it('球队无法负担下一轮时解释上限且保留原报价', () => {
   expect(screen.getByText('预算不足以继续加薪')).toBeInTheDocument()
   expect(screen.getAllByRole('button', { name: '接受报价' })[0]).toBeEnabled()
 })
+
+it('本轮报价与关窗分开倒计时，截止日仍可接受', () => {
+  const world = readyWorld(42)
+  world.week = 2
+  world.day = 7
+  useGameStore.setState({ world, saveId: 'deadline' })
+  render(<MemoryRouter><OfficeScreen /></MemoryRouter>)
+  expect(screen.getByText(/夏季转会窗.*距关闭 14 天/)).toBeInTheDocument()
+  expect(screen.getAllByText(/本轮报价今日截止/).length).toBeGreaterThan(3)
+  expect(screen.getAllByRole('button', { name: '接受报价' })[0]).toBeEnabled()
+})

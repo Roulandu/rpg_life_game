@@ -1,4 +1,4 @@
-import { CAR_COST, CAR_UPKEEP, clamp, windowEnd } from '../domain'
+import { CAR_COST, CAR_UPKEEP, clamp, offerDeadline, windowEnd } from '../domain'
 import type { CareerAction, WorldState } from '../domain'
 import { settleCash } from './cash'
 import { pushFinanceLedger } from './financeDaily'
@@ -131,10 +131,17 @@ export function officeSunday(w: WorldState): void {
   reviewPromises(w)
 }
 
+function isBidDeadline(w: WorldState) {
+  const end = windowEnd(w.week)
+  if (!end || w.week !== offerDeadline(w.week)) return false
+  if (w.week === end) return true
+  return Boolean(w.office && !w.office.loan && w.office.signed !== w.season + ':' + end)
+}
+
 export function officeDeadline(w: WorldState): boolean {
   if (w.day === 7 && w.week === w.totalWeeks && !w.office?.precontract &&
       w.players[w.playerId].contract.endSeason === w.season) return true
-  return w.day === 7 && (w.week === windowEnd(w.week) || w.staff.some(m => m.approached) ||
+  return w.day === 7 && (isBidDeadline(w) || w.staff.some(m => m.approached) ||
     (w.office?.sponsor?.due === w.week && !w.office.sponsor.fulfilled))
 }
 

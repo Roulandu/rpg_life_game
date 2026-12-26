@@ -1,4 +1,4 @@
-import { nations, overall, windowEnd } from '../domain'
+import { nations, offerDeadline, offerId, overall, windowEnd } from '../domain'
 import type { WorldState } from '../domain'
 import { createRng } from '../lib'
 import { divisions, saveStandings } from './foreignStandings'
@@ -28,7 +28,8 @@ export function foreignOffers(w: WorldState) {
       .sort((a, b) => b.score - a.score)[0]
     if (!candidate) return []
     const { team: club, fit } = candidate
-    return [{ id: w.season + ':abroad:' + end + ':' + club.id, country: country.nameZh, name: club.name, clubId: club.id,
+    const id = offerId(w.season + ':abroad:' + end + ':' + club.id, w.week)
+    return [{ id, expiresWeek: offerDeadline(w.week), country: country.nameZh, name: club.name, clubId: club.id,
       fit, loan: false, rounds: 0, fee: Math.min(club.strength * 240000, Math.round(p.value * 0.7)),
       bonus: wage * 3, wage, promise: overall(p) >= club.strength ? '主力竞争' : '轮换培养' }]
   }).slice(0, 2)

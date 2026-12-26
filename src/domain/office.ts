@@ -43,6 +43,18 @@ export const CAR_COST = 1200000
 export const CAR_UPKEEP = 3500
 
 export function windowEnd(week: number): number {
+  if (!Number.isInteger(week) || week < 1) return 0
   if (week <= 4) return 4
   return week >= 19 && week <= 22 ? 22 : 0
+}
+
+/** 每个常规窗口两轮，周日当天仍可签约。窗外预签由合同到期日决定。 */
+export function offerDeadline(week: number) {
+  const end = windowEnd(week)
+  return week <= end - 2 && end ? end - 2 : end
+}
+
+export function offerId(base: string, week: number) {
+  const end = windowEnd(week)
+  return end && offerDeadline(week) === end ? base + ':late' : base
 }

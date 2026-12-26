@@ -43,7 +43,8 @@ function windowLabel(world: WorldState) {
   const end = windowEnd(world.week)
   if (!end) return '常规转会窗 · 第 1–4 周、19–22 周开放'
   const remaining = (end - world.week) * 7 + 7 - world.day
-  return (end === 4 ? '夏季转会窗' : '冬季转会窗') + ' · 距关闭 ' + remaining + ' 天'
+  const title = end === 4 ? '夏季转会窗' : '冬季转会窗'
+  return title + (remaining ? ' · 距关闭 ' + remaining + ' 天' : ' · 今日关窗')
 }
 
 function CurrentContract({ world }: Props) {
@@ -90,7 +91,7 @@ function Offers({ world }: Props) {
             <h3 className="text-sm font-semibold">{world.clubs[offer.clubId].nameZh}</h3>
             <span className="chip">{!end ? '到期免签' : offer.loan ? '租借至季末' : '正式转会'}</span>
           </div>
-          <OfferFit fit={offer.fit} />
+          <OfferFit fit={offer.fit} world={world} expiresWeek={offer.expiresWeek} />
           <p className="my-2 text-xs leading-relaxed text-muted">
             {offer.promise} · 周薪 {formatMoney(offer.wage)}
             {!offer.loan && <><br />转会费 {formatMoney(offer.fee)} · 签字费 {formatMoney(offer.bonus)}（佣金 5%）</>}
