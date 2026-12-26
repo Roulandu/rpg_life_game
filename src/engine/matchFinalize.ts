@@ -6,6 +6,7 @@ import { buildMediaReaction } from './keyMomentNarrative'
 import { internationalView } from './guestSquad'
 import { creditMatchStarters } from './backgroundStats'
 import { appendEvent, appendFulltime, pickManOfTheMatch } from './matchReport'
+import { reviewPlayingTime } from './playingTime'
 import { payAppearance } from './contractTerms'
 import { grantMoveDrops } from './moveDrops'
 import { computeUserRating, rollUserMatchEvents, updateUserAfterMatch } from './matchUser'
@@ -166,6 +167,12 @@ function closeReport(ctx: FinalizeContext, injured: boolean): void {
   publishMatchNews(world, report, injured)
 }
 
+function settleLeagueContract({ fixture, report, world }: FinalizeContext, available: boolean) {
+  if (!fixture.competitionId.startsWith('league:')) return
+  if (report.userPlayed) payAppearance(world)
+  if (available) reviewPlayingTime(world, report)
+}
+
 export function finalizeLiveMatch(world: WorldState): MatchReport | null {
   const report = world.lastMatch
   if (!report) return null
@@ -183,8 +190,9 @@ export function finalizeLiveMatch(world: WorldState): MatchReport | null {
     rng: createRng(world.seed, 'finalize', report.fixtureId),
   }
   const separate = fixture.competitionId.startsWith('cup:') || world.international?.live?.fixtureId === fixture.id
+  const available = !user.injury && user.fitness >= 38
   const injured = separate ? settleCupUser(ctx) : settleUser(ctx)
   closeReport(ctx, injured)
-  if (fixture.competitionId.startsWith('league:') && report.userPlayed) payAppearance(world)
+  settleLeagueContract(ctx, available)
   return report
 }

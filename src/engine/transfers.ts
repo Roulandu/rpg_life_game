@@ -83,6 +83,7 @@ export function returnLoan(w: WorldState): string | null {
   relocate(w, parent)
   delete office.loan
   delete office.promise
+  delete office.playingTime
   return '租借结束，回到' + w.clubs[parent].nameZh
 }
 
@@ -95,6 +96,7 @@ export function sign(w: WorldState, offer: Offer): string {
   const p = w.players[w.playerId]
   office.signed = w.season + ':' + windowEnd(w.week)
   office.promise = offer.promise
+  office.playingTime = { clubId: next.id, games: 0, minutes: 0 }
   if (offer.loan) {
     office.loan = { parent: old.id, until: w.season }
   } else {

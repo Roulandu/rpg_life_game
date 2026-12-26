@@ -1,5 +1,18 @@
 import { z } from 'zod'
 
+export const PROMISE_GAMES = 6
+
+export function promisedMinutes(role?: string) {
+  if (role === '主力竞争') return 270
+  return role === '轮换培养' ? 90 : 0
+}
+
+const playingTime = z.object({
+  clubId: z.string().min(1),
+  games: z.number().int().min(0).max(PROMISE_GAMES),
+  minutes: z.number().int().nonnegative(),
+}).refine(p => p.minutes <= p.games * 90)
+
 export const officeSchema = z.object({
   sequence: z.number().int().nonnegative(),
   signed: z.string().optional(),
@@ -11,6 +24,7 @@ export const officeSchema = z.object({
   refused: z.array(z.string()),
   loan: z.object({ parent: z.string(), until: z.number().int() }).optional(),
   promise: z.string().optional(),
+  playingTime: playingTime.optional(),
   socialWeek: z.string().optional(),
   connections: z.record(z.string(), z.object({
     name: z.string(), entries: z.array(z.string()).max(6), due: z.number().int().nonnegative().optional(),

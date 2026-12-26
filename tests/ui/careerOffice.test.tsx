@@ -71,3 +71,11 @@ it('国内和海外均可查看履约条款并发起议价', () => {
   expect(screen.getAllByText(/联赛出场奖.*解约金/).length).toBeGreaterThan(2)
   expect(screen.getAllByRole('button', { name: '协商海外周薪' })).toHaveLength(2)
 })
+
+it('签约前展示承诺，签约后显示可出场联赛与分钟进度', async () => {
+  useGameStore.setState({ world: readyWorld(42), saveId: 'promise', busy: false })
+  render(<MemoryRouter><OfficeScreen /></MemoryRouter>)
+  expect(screen.getAllByText(/6 场可出战联赛.*270 分钟/).length).toBeGreaterThan(0)
+  fireEvent.click(screen.getAllByRole('button', { name: '接受报价' })[0])
+  expect(await screen.findByText(/出场承诺.*0\/6 场.*0\/270 分钟/)).toBeInTheDocument()
+})

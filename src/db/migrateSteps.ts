@@ -293,5 +293,6 @@ export const MIGRATION_STEPS: MigrationStep[] = [
     for (const game of w.international?.playoffs ?? []) game.neutral ??= false
   } },
   { from: 25, run: w => { delete w.players[w.playerId].contract.appearanceBonus } },
+  { from: 26, run: w => { if (w.office) delete w.office.playingTime } },
   { from: 2, run: clearPendingPlan },
 ]

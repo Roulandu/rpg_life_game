@@ -1,7 +1,7 @@
 import { uniqueMatchDays } from '../competition'
 import { validInternational, validPyramid } from './internationalIntegrity'
 import { internationalSchema } from '../international'
-import { officeSchema } from '../office'
+import { officeSchema, promisedMinutes } from '../office'
 import { z } from 'zod'
 import type { WorldState } from '../types'
 import { CURRENT_SAVE_VERSION } from '../version'
@@ -203,6 +203,10 @@ export const worldSchema = z
   .refine(w => w.version < 23 || w.office?.connections !== undefined, { message: '缺少人物记忆' })
   .refine(w => w.version < 22 || w.international?.pyramid !== undefined, { message: '缺少海外联赛记录' })
   .refine(w => w.version < 21 || w.international?.recent !== undefined, { message: '缺少国际赛事战报' })
+  .refine(w => !w.office?.playingTime ||
+    (w.office.playingTime.clubId === w.clubId && promisedMinutes(w.office.promise) > 0), {
+    message: '出场承诺的俱乐部或定位无效',
+  })
   .refine(w => w.version < 24 || uniqueMatchDays((w as unknown as WorldState).fixtures), { message: '球队同日重复比赛' })
   .refine(w => validInternational(w as unknown as WorldState), { message: '国际比赛现场无效' })
   .refine(w => validPyramid(w as unknown as WorldState), { message: '海外联赛成员无效' })
