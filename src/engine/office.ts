@@ -130,6 +130,8 @@ export function officeSunday(w: WorldState): void {
 }
 
 export function officeDeadline(w: WorldState): boolean {
+  if (w.day === 7 && w.week === w.totalWeeks && !w.office?.precontract &&
+      w.players[w.playerId].contract.endSeason === w.season) return true
   return w.day === 7 && (w.week === windowEnd(w.week) || w.staff.some(m => m.approached) ||
     (w.office?.sponsor?.due === w.week && !w.office.sponsor.fulfilled))
 }

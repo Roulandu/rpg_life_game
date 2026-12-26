@@ -41,11 +41,19 @@ function userWeight(context: GoalContext, player: Player, weight: number, multip
   return eligible ? weight * multiplier : 0
 }
 
-export function pickScorer(context: GoalContext): Player {
-  const squad = context.club.squadIds
+function activeSquad(context: GoalContext) {
+  const report = context.world.lastMatch
+  const home = report?.homeId === context.club.id
+  const active = report?.status === 'live' && (home || report.awayId === context.club.id)
+  const lineup = active ? report.lineups?.[home ? 'home' : 'away'] : undefined
+  const ids = lineup?.length ? lineup.map(entry => entry.id) : context.club.squadIds
+  return ids
     .map((id) => context.world.players[id])
-    .filter((player): player is Player => Boolean(player))
-  const candidates = squad.map((player) => {
+    .filter((player): player is Player => Boolean(player) && !player.injury)
+}
+
+export function pickScorer(context: GoalContext): Player {
+  const candidates = activeSquad(context).map((player) => {
     const group = positionGroup(player.position)
     const base =
       group === 'FWD' ? 4.2 : group === 'MID' ? 1.8 : group === 'DEF' ? 0.45 : 0.02
@@ -57,9 +65,8 @@ export function pickScorer(context: GoalContext): Player {
 
 export function pickAssister(context: GoalContext, scorer: Player): Player | null {
   if (!context.rng.chance(0.7)) return null
-  const squad = context.club.squadIds
-    .map((id) => context.world.players[id])
-    .filter((player): player is Player => Boolean(player) && player.id !== scorer.id)
+  const squad = activeSquad(context).filter(player => player.id !== scorer.id)
+  if (!squad.length) return null
   const candidates = squad.map((player) => {
     const group = positionGroup(player.position)
     const base =

@@ -1,6 +1,8 @@
 import { displayName, positionGroup, userEntryMinuteOf } from '../domain'
 import type { Club, MatchReport, Player, WorldState } from '../domain'
 import type { Rng } from '../lib'
+import { createRng } from '../lib'
+import { pickInjuryKind } from './matchGoals'
 import { appendEvent } from './matchReport'
 
 interface Shift {
@@ -36,6 +38,19 @@ function lastAction(report: MatchReport | undefined, p: Player): number {
     goal.scorerId === p.id || goal.assistId === p.id ? Math.max(last, goal.minute) : last, 0) ?? 0
 }
 
+function injuryExit(world: WorldState, outgoing: Shift, report?: MatchReport) {
+  const player = outgoing.player
+  const rng = createRng(world.seed, 'injury-exit', world.season, world.week, world.day, player.id)
+  if (!rng.chance(player.age >= 32 ? 0.055 : 0.035)) return
+  const kind = pickInjuryKind(rng)
+  const daysLeft = rng.int(3, 21)
+  player.injury = { kind, daysLeft, severity: daysLeft > 12 ? 2 : 1 }
+  if (report) appendEvent(report, {
+    minute: outgoing.to, type: 'injury', side: player.clubId === report.homeId ? 'home' : 'away',
+    text: displayName(player) + ' 因' + kind + '离场，预计休战 ' + daysLeft + ' 天。',
+  })
+}
+
 /** 直播已写入的进球和助攻必须发生在换下之前。背景赛按当时场上的球员分配进球。 */
 export function rotations(world: WorldState, club: Club, lineup: Player[], rng: Rng, report?: MatchReport): Shift[] {
   const active = new Set(lineup.map(p => p.id))
@@ -52,6 +67,7 @@ export function rotations(world: WorldState, club: Club, lineup: Player[], rng: 
     const sub = reserveFor(bench, outgoing.player)
     if (!sub) continue
     outgoing.to = minute
+    injuryExit(world, outgoing, report)
     shifts.push({ player: sub, from: minute, to: 90 })
     if (report) appendEvent(report, {
       minute, type: 'sub', side: club.id === report.homeId ? 'home' : 'away',

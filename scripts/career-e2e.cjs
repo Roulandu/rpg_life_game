@@ -4,13 +4,29 @@ const assert = require('node:assert/strict')
 const path = require('node:path')
 const base = process.env.GAME_URL || 'http://127.0.0.1:5183/'
 
+function smallTargets() {
+  const selector = 'button, a[href], input, [role=button], select, summary, textarea'
+  const small = []
+  for (const control of document.querySelectorAll(selector)) {
+    const checkbox = control.matches('input[type=checkbox], input[type=radio]')
+    const target = checkbox ? control.closest('label') || control : control
+    const { width, height } = target.getBoundingClientRect()
+    if (width && height && (width < 44 || height < 44)) {
+      small.push([control.tagName, control.type, Math.round(width), Math.round(height)])
+    }
+  }
+  return small
+}
+
 async function inspect(page, width, route) {
+  await page.waitForFunction(() => document.body.innerText.length > 20)
   await page.evaluate(() => document.fonts.ready)
   const layout = await page.evaluate(() => ({
     overflow: document.documentElement.scrollWidth - innerWidth,
     content: document.body.innerText.length,
   }))
   assert.equal(layout.overflow, 0, route + ' 横向滚动 ' + layout.overflow)
+  assert.deepEqual(await page.evaluate(smallTargets), [], route + ' 存在小于 44px 的触控目标')
   assert.ok(layout.content > 20, route + ' 页面为空')
   if (process.env.SCREENSHOTS && ['office', 'game', 'schedule'].includes(route)) {
     const file = path.join(process.env.SCREENSHOTS, width + '-' + route + '.png')

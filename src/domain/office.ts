@@ -3,6 +3,10 @@ import { z } from 'zod'
 export const officeSchema = z.object({
   sequence: z.number().int().nonnegative(),
   signed: z.string().optional(),
+  market: z.array(z.string()).max(40).optional(),
+  precontract: z.object({
+    clubId: z.string(), wage: z.number().int().positive(), promise: z.string(),
+  }).optional(),
   counter: z.record(z.string(), z.number().int().min(0).max(2)),
   refused: z.array(z.string()),
   loan: z.object({ parent: z.string(), until: z.number().int() }).optional(),
@@ -19,7 +23,7 @@ export const officeSchema = z.object({
 export type CareerOffice = z.infer<typeof officeSchema>
 
 export function newOffice(): CareerOffice {
-  return { sequence: 0, counter: {}, refused: [], memories: [], carValue: 0 }
+  return { market: [], sequence: 0, counter: {}, refused: [], memories: [], carValue: 0 }
 }
 
 export type CareerAction =

@@ -166,12 +166,13 @@ export function publishSeasonNews(input: SeasonNewsInput): void {
       kind: 'award',
     })
   } else {
+    const current = world.clubs[world.clubId]
     world.news.unshift({
       id: `news:season:start:${nextSeason}`,
       season: nextSeason,
       week: 1,
       title: `${nextSeason}/${String(nextSeason + 1).slice(-2)} 赛季开始`,
-      body: `新赛季的赛程已经公布。${club.nameZh} 将在 ${nextSeason} 赛季继续征战${world.leagues[club.leagueId]?.nameZh ?? '联赛'}。`,
+      body: `新赛季的赛程已经公布。${current.nameZh} 将在 ${nextSeason} 赛季继续征战${world.leagues[current.leagueId]?.nameZh ?? '联赛'}。`,
       kind: 'system',
     })
   }

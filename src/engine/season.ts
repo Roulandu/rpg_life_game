@@ -13,6 +13,8 @@ import type {
 } from '../domain'
 import { createRng } from '../lib'
 import { paySeasonBonuses, reputationAfterSeason, updatePlayerValue } from './finance'
+import { clearFreeMarket } from './freeAgents'
+import { joinOnExpiry } from './transfers'
 import { replenishSquads } from './academy'
 import { retirementReason } from './retirement'
 import { buildSeasonSummary, collectAwards, publishSeasonNews, recordSeasonHistory } from './seasonAwards'
@@ -93,7 +95,7 @@ function renewContracts(world: WorldState, endedSeason: number, nextSeason: numb
   for (const player of Object.values(world.players)) {
     if (player.contract.endSeason > endedSeason) continue
     if (player.isUser) {
-      if (world.retired) continue
+      if (world.retired || world.office?.precontract) continue
       player.contract.wageWeekly = Math.round((player.contract.wageWeekly * 1.14) / 100) * 100
       player.contract.startSeason = nextSeason
       player.contract.endSeason = nextSeason + (player.age >= 33 ? 0 : 1)
@@ -221,9 +223,11 @@ export function applySeasonTransition(
   })
 
   officeSeasonEnd(world)
+  clearFreeMarket(world)
   renewContracts(world, evaluation.endedSeason, evaluation.nextSeason)
   world.seasonSummaries.push(evaluation.summary)
   prepareNextSeason(world, evaluation.nextSeason)
+  joinOnExpiry(world)
   publishSeasonNews({
     world,
     user,

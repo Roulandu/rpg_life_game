@@ -10,6 +10,11 @@ import { staffInjuryChance, staffInjuryDays } from './staff'
 const PER_DAY = 1 / 5
 
 export function advanceInjuries(world: WorldState): boolean {
+  for (const player of Object.values(world.players)) {
+    if (player.isUser || !player.injury) continue
+    player.injury.daysLeft -= 1
+    if (player.injury.daysLeft <= 0) player.injury = null
+  }
   const user = world.players[world.playerId]
   if (!user?.injury) return false
   user.injury.daysLeft -= 1

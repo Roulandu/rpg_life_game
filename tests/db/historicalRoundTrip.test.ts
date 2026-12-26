@@ -16,10 +16,11 @@ import { v12LiveWorld } from '../fixtures/saveV12'
 import { legacyCareer } from '../fixtures/saveV13'
 import { readyWorld } from '../fixtures/matchday'
 
-function prior(version: 15 | 16 | 17 | 18) {
+function prior(version: 15 | 16 | 17 | 18 | 19) {
   const w = readyWorld()
   w.version = version
-  delete w.finance.statements
+  if (w.office) delete w.office.market
+  if (version < 19) delete w.finance.statements
   if (version < 18) delete w.international
   if (version < 17) delete w.office
   if (version === 15) delete w.cupStartSeason
@@ -29,7 +30,7 @@ function prior(version: 15 | 16 | 17 | 18) {
 const versions: (() => WorldState)[] = [
   legacyWorld, () => liveV2World().world, liveV3World, v4World, v5LiveWorld,
   v6BusySundayWorld, v7LiveWorld, v8LiveWorld, v9LiveWorld, v10LiveWorld, v11LiveWorld, v12LiveWorld,
-  () => legacyCareer(13), () => legacyCareer(14), () => prior(15), () => prior(16), () => prior(17), () => prior(18),
+  () => legacyCareer(13), () => legacyCareer(14), () => prior(15), () => prior(16), () => prior(17), () => prior(18), () => prior(19),
 ]
 
 it.each(versions.map((make, i) => ({ version: i + 1, make })))('历史档 v$version 经文件迁移及再导出保持进度', ({ version, make }) => {
@@ -38,6 +39,7 @@ it.each(versions.map((make, i) => ({ version: i + 1, make })))('历史档 v$vers
   const envelope = { ...buildEnvelope(source), saveVersion: version }
   const migrated = importWorld(JSON.stringify(envelope))
   expect(migrated.version).toBe(CURRENT_SAVE_VERSION)
+  if (version === 19) expect(migrated.office?.market).toEqual([])
   expect(migrated.season).toBe(source.season)
   if (source.lastMatch?.status === 'live') {
     const { currentMinute, homeGoals, awayGoals } = source.lastMatch

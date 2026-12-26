@@ -38,7 +38,7 @@ function pickStartingEleven(groups: Record<Line, Player[]>): { lineup: Player[];
 }
 
 function forcePlayerIntoLineup(lineup: Player[], used: Set<Id>, forced: Player | undefined): void {
-  if (!forced || used.has(forced.id)) return
+  if (!forced || forced.injury || used.has(forced.id)) return
   const groupKey = positionGroup(forced.position)
   const sameGroupIndex = lineup.findIndex((p) => positionGroup(p.position) === groupKey)
   if (sameGroupIndex >= 0) {
@@ -75,7 +75,7 @@ export function selectLineup(
 ): Player[] {
   const squad = club.squadIds
     .map((id) => players[id])
-    .filter((player): player is Player => Boolean(player) && player.id !== options?.excludePlayerId)
+    .filter((player): player is Player => Boolean(player) && !player.injury && player.id !== options?.excludePlayerId)
   if (squad.length === 0) return []
 
   const groups = groupSquad(squad)

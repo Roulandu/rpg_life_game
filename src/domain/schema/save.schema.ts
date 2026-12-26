@@ -194,6 +194,13 @@ export const worldSchema = z
   .refine(w => w.version < 19 || w.finance.statements !== undefined, { message: '缺少账单' })
   .refine(w => w.version < 18 || w.international !== undefined, { message: '缺少国际比赛记录' })
   .refine(w => w.version < 17 || w.office !== undefined, { message: '存档缺少职业记录' })
+  .refine(w => w.version < 20 || w.office?.market !== undefined, { message: '缺少免签记录' })
+  .refine(w => {
+    const deal = w.office?.precontract
+    if (!deal) return true
+    return !w.office?.loan && deal.clubId !== w.clubId && Object.hasOwn(w.clubs, deal.clubId) &&
+      w.players[w.playerId]?.contract.endSeason === w.season && w.week > w.totalWeeks - 4
+  }, { message: '免签预合同无效' })
   .refine(w => !w.office?.loan || (w.office.loan.parent !== w.clubId && Object.hasOwn(w.clubs, w.office.loan.parent)), {
     message: '租借母队无效',
   })

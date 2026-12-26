@@ -36,16 +36,21 @@ export function CompetitionCard({ world }: Props) {
   )
 }
 
-function Offers({ world }: Props) {
+function windowLabel(world: WorldState) {
+  const end = windowEnd(world.week)
+  if (!end) return '常规转会窗 · 第 1–4 周、19–22 周开放'
+  const remaining = (end - world.week) * 7 + 7 - world.day
+  return (end === 4 ? '夏季转会窗' : '冬季转会窗') + ' · 距关闭 ' + remaining + ' 天'
+}
+
+function CurrentContract({ world }: Props) {
   const act = useGameStore(s => s.actOnCareer)
   const player = world.players[world.playerId]
   const deal = player.contract
   const end = windowEnd(world.week)
-  const offers = careerOffers(world)
   const loan = world.office?.loan
+  const pre = world.office?.precontract
   return (
-    <section>
-      <SectionTitle>转会与合同</SectionTitle>
       <Card className="mb-3">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
           <BriefcaseBusiness size={16} />{world.clubs[world.clubId].nameZh}
@@ -54,19 +59,33 @@ function Offers({ world }: Props) {
         {world.office?.promise && <p className="mt-1 text-xs">球队定位 · {world.office.promise}</p>}
         {loan && <p className="mt-2 text-xs">租借至季末 · 母队 {world.clubs[loan.parent].nameZh}</p>}
         <p className="mt-3 text-sm text-accent">
-          {end ? (end === 4 ? '夏季转会窗' : '冬季转会窗') + ' · 距关闭 ' + ((end - world.week) * 7 + 7 - world.day) + ' 天'
-            : '窗口已关闭 · 第 1–4 周、19–22 周开放'}
+          {windowLabel(world)}
         </p>
         {loan && end > 0 && <button className={actionClass} onClick={() => void act({ type: 'recall' })}>提前回归</button>}
-        {!loan && deal.endSeason <= world.season && (
+        {pre && <p className="mt-2 text-xs">下赛季免签加盟{world.clubs[pre.clubId].nameZh} · 周薪 {formatMoney(pre.wage)}</p>}
+        {!loan && !pre && deal.endSeason <= world.season && (
           <button className={actionClass} onClick={() => void act({ type: 'renew' })}>续约两年 · 加薪 12%</button>
         )}
       </Card>
+  )
+}
+
+function Offers({ world }: Props) {
+  const act = useGameStore(s => s.actOnCareer)
+  const offers = careerOffers(world)
+  const end = windowEnd(world.week)
+  return (
+    <section>
+      <SectionTitle>转会与合同</SectionTitle>
+      <CurrentContract world={world} />
+      {!end && offers.length > 0 && (
+        <p className="mb-3 text-xs leading-relaxed">到期预签 · 现在签约，踢完本季再报到。签约后不能续约或在下个夏窗再次转会。不选择则原队自动续约。</p>
+      )}
       {offers.map(offer => (
         <Card key={offer.id} className="mb-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold">{world.clubs[offer.clubId].nameZh}</h3>
-            <span className="chip">{offer.loan ? '租借至季末' : '正式转会'}</span>
+            <span className="chip">{!end ? '到期免签' : offer.loan ? '租借至季末' : '正式转会'}</span>
           </div>
           <p className="my-2 text-xs leading-relaxed text-muted">
             {offer.promise} · 周薪 {formatMoney(offer.wage)}
@@ -83,7 +102,19 @@ function Offers({ world }: Props) {
           </div>
         </Card>
       ))}
+      <Market world={world} />
     </section>
+  )
+}
+
+function Market({ world }: Props) {
+  const market = world.office?.market
+  if (!market?.length) return null
+  return (
+    <details className="mb-3 text-xs">
+      <summary className="min-h-11 cursor-pointer py-3 font-semibold">本季免签动态 · {market.length} 条</summary>
+      {market.map((text, i) => <p key={i} className="mb-2">{text}</p>)}
+    </details>
   )
 }
 

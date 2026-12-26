@@ -35,10 +35,10 @@ export function ApiKeyFields({ form }: { form: ApiKeyForm }) {
       {form.native ? (
         <p className="mt-2 text-[10px] leading-relaxed text-dim">Android 端使用系统安全存储（Keystore）。</p>
       ) : (
-        <label className="mt-2 flex items-start gap-2 text-[10px] leading-relaxed text-muted">
+        <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-2 text-[10px] leading-relaxed text-muted">
           <input
             type="checkbox"
-            className="mt-0.5 accent-teal"
+            className="size-4 shrink-0 accent-teal"
             checked={form.remember}
             onChange={(event) => form.setRemember(event.target.checked)}
           />

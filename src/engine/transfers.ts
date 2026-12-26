@@ -15,13 +15,18 @@ function interest(w: WorldState, club: Club): number {
   return fit + createRng(w.seed, 'interest', w.season, windowEnd(w.week), club.id).float(-3, 3)
 }
 
+function freeWindow(w: WorldState) {
+  return w.week > w.totalWeeks - 4 && w.players[w.playerId].contract.endSeason === w.season
+}
+
 function terms(w: WorldState, club: Club, index: number) {
   const p = w.players[w.playerId]
-  const loan = index === 1
-  const id = [w.season, windowEnd(w.week), club.id, loan ? 'loan' : 'transfer'].join(':')
+  const free = freeWindow(w)
+  const loan = !free && index === 1
+  const id = [w.season, windowEnd(w.week), club.id, free ? 'free' : loan ? 'loan' : 'transfer'].join(':')
   const rounds = w.office?.counter[id] ?? 0
   const wage = loan ? p.contract.wageWeekly : Math.round(p.contract.wageWeekly * (1.08 + rounds * 0.06))
-  const fee = loan ? 0 : Math.min(club.budget, Math.round(p.value * 0.7))
+  const fee = loan || free ? 0 : Math.min(club.budget, Math.round(p.value * 0.7))
   const promise = overall(p) >= club.strength.overall ? '主力竞争' : '轮换培养'
   return { id, clubId: club.id, wage, loan, fee, promise, rounds, bonus: loan ? 0 : wage * 3 }
 }
@@ -29,7 +34,8 @@ function terms(w: WorldState, club: Club, index: number) {
 export function careerOffers(w: WorldState) {
   const end = windowEnd(w.week)
   const office = w.office
-  if (!end || !office || w.retired || office.loan || office.signed === w.season + ':' + end) return []
+  if (!office || w.retired || office.loan || office.precontract) return []
+  if (!freeWindow(w) && (!end || office.signed === w.season + ':' + end)) return []
   const ranked = Object.values(w.clubs)
     .filter(club => club.id !== w.clubId && club.budget > 0)
     .map(club => ({ club, score: interest(w, club) }))
@@ -89,7 +95,7 @@ export function sign(w: WorldState, offer: Offer): string {
 
 function renew(w: WorldState): string | null {
   const p = w.players[w.playerId]
-  if (w.office?.loan || p.contract.endSeason > w.season) return null
+  if (w.office?.loan || w.office?.precontract || p.contract.endSeason > w.season) return null
   p.contract.endSeason += 2
   p.contract.wageWeekly = Math.round(p.contract.wageWeekly * 1.12)
   w.finance.weeklyWage = p.contract.wageWeekly
@@ -103,7 +109,7 @@ export function transferAction(w: WorldState, action: CareerAction): string | nu
   if (!('id' in action)) return null
   const offer = careerOffers(w).find(o => o.id === action.id)
   if (!offer) return null
-  if (action.type === 'accept') return sign(w, offer)
+  if (action.type === 'accept') return acceptTerms(w, offer)
   if (action.type === 'decline') {
     office.refused.push(offer.id)
     return '已拒绝报价'
@@ -121,4 +127,22 @@ function negotiate(w: WorldState, offer: Offer): string | null {
   }
   office.counter[offer.id] = offer.rounds + 1
   return '对方提高了周薪报价'
+}
+
+function acceptTerms(w: WorldState, offer: Offer): string {
+  if (!freeWindow(w)) return sign(w, offer)
+  const { clubId, wage, promise } = offer
+  w.office!.precontract = { clubId, wage, promise }
+  return '已预签，下赛季免签加盟' + w.clubs[clubId].nameZh
+}
+
+/** 必须先写入原队履历、切换赛季，再结算签字费。 */
+export function joinOnExpiry(w: WorldState): void {
+  const deal = w.office?.precontract
+  if (!deal) return
+  delete w.office!.precontract
+  if (w.retired) return
+  const title = sign(w, { ...deal, id: 'free:' + w.season, loan: false, rounds: 0, fee: 0, bonus: deal.wage * 3 })
+  w.news.unshift({ id: 'arrival:' + w.season, season: w.season, week: 1, day: 1,
+    title, body: '合同期满，免签报到。签字费和佣金已计入新赛季账本。', kind: 'club' })
 }
