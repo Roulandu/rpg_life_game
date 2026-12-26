@@ -13,6 +13,7 @@ import type {
   SeasonStat,
 } from '../domain'
 import { createRng, type Rng } from '../lib'
+import { getCountryPack } from './datapack'
 import { NAME_POOLS, NATIONALITY_WEIGHTS } from './data/england'
 import { NO_SPACE_NATIONALITIES, START_SEASON } from './constants'
 
@@ -32,8 +33,9 @@ export function zeroSeasonStat(season: number, clubId: Id): SeasonStat {
   }
 }
 
-function pickNationality(rng: Rng): string {
-  return rng.weighted(NATIONALITY_WEIGHTS)
+function pickNationality(rng: Rng, code: string): string {
+  const weights = code === 'ENG' ? NATIONALITY_WEIGHTS : getCountryPack(code)?.nationalityWeights
+  return rng.weighted(weights ?? NATIONALITY_WEIGHTS)
 }
 
 export function makeName(rng: Rng, nationality: string): string {
@@ -128,7 +130,7 @@ export function makeAiPlayer(
   seed: number,
 ): Player {
   const rng = createRng(seed, 'player', club.id, index)
-  const nationality = pickNationality(rng)
+  const nationality = pickNationality(rng, club.countryCode)
   const name = makeName(rng, nationality)
   const nameZh = nameZhFor(name, nationality)
   const age = randomAge(rng)

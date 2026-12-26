@@ -1,4 +1,4 @@
-import { nameZhFor } from '../domain'
+import { nationOf, nameZhFor } from '../domain'
 import type { Club, Coach, Id, Player } from '../domain'
 import { createRng } from '../lib'
 import type { ClubSeed } from './data/england'
@@ -11,11 +11,12 @@ function clubStylePlaceholder(): Club['style'] {
 
 export function makeCoach(club: Club, seed: number): Coach {
   const rng = createRng(seed, 'coach', club.id)
-  const name = makeName(rng, '英格兰')
+  const nationality = nationOf(club.countryCode)
+  const name = makeName(rng, nationality)
   return {
     id: `coach:${club.id}`,
     name,
-    nameZh: nameZhFor(name, '英格兰'),
+    nameZh: nameZhFor(name, nationality),
     age: rng.int(38, 62),
     style: club.style,
     quality: rng.int(10, 18),
@@ -23,13 +24,14 @@ export function makeCoach(club: Club, seed: number): Coach {
 }
 
 export function createClub(seedClub: ClubSeed, seed: number, players: Record<Id, Player>): Club {
+  const countryCode = seedClub.id.split(':')[1]
   const club: Club = {
     id: seedClub.id,
     nameZh: seedClub.nameZh,
     nameEn: seedClub.nameEn,
     city: seedClub.city,
-    countryCode: 'ENG',
-    leagueId: `league:ENG:${seedClub.tier}`,
+    countryCode,
+    leagueId: `league:${countryCode}:${seedClub.tier}`,
     tier: seedClub.tier,
     reputation: seedClub.reputation,
     budget: seedClub.reputation * 250000,

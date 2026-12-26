@@ -1,5 +1,5 @@
 import type { CareerCreateOptions, Fixture, WorldState } from '../domain'
-export { careerOffers, selectionAdvice, sponsorOffer } from '../engine'
+export { careerOffers, foreignOffers, selectionAdvice, sponsorOffer } from '../engine'
 import { hasPendingKeyMoments } from '../engine'
 import { actionLabelFor } from '../llm'
 import type { LlmProvider } from '../llm'

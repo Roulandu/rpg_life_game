@@ -26,3 +26,12 @@ it('回归: 资金页净资产包含车辆现值并扣除欠款', () => {
   render(<MemoryRouter><FinanceScreen /></MemoryRouter>)
   expect(screen.getByText('净资产 ' + formatMoneyShort(800000))).toBeInTheDocument()
 })
+
+it('开季时显示跨国报价、国家队档案及洲际赛制', () => {
+  const world = readyWorld()
+  useGameStore.setState({ world, saveId: 'new' })
+  render(<MemoryRouter><OfficeScreen /></MemoryRouter>)
+  expect(screen.getByText(/国家队档案/)).toBeInTheDocument()
+  expect(screen.getByText('洲际杯')).toBeInTheDocument()
+  expect(screen.getAllByRole('button', { name: /跨国签约/ }).length).toBeGreaterThan(0)
+})

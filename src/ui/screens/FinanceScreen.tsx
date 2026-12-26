@@ -4,6 +4,7 @@ import { absoluteDay, holdingsValue, unrealizedGain } from '../../domain'
 import { formatDayLabel, formatMoney, formatMoneyShort } from '../../lib'
 import { useGameStore } from '../../store'
 import { Card, EmptyState, SectionTitle } from '../components/Card'
+import { Statements } from '../components/Statements'
 import { PageHeader } from '../components/PageHeader'
 import { FinanceOverview } from './finance/FinanceOverview'
 import { HoldingsList } from './finance/HoldingsList'
@@ -78,6 +79,8 @@ export function FinanceScreen() {
           )}
         </Card>
       </section>
+
+      <Statements world={world} />
 
       <section aria-label="最近账目" className="mb-3 min-w-0">
         <SectionTitle right={<span className="chip">{finance.debt ? '净资产' : '总资产'} {formatMoneyShort(finance.balance + total + (world.office?.carValue ?? 0) - (finance.debt ?? 0))}</span>}>账本</SectionTitle>

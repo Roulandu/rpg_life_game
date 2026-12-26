@@ -26,7 +26,7 @@ export function simulateBackgroundFixture(world: WorldState, fixture: Fixture): 
   fixture.homeGoals = rng.poisson(homeXg)
   fixture.awayGoals = rng.poisson(awayXg)
   fixture.status = 'played'
-  if (fixture.competitionId !== 'cup:ENG') applyBackgroundMatchStats(world, fixture, homeClub, awayClub)
+  if (!fixture.competitionId.startsWith('cup:')) applyBackgroundMatchStats(world, fixture, homeClub, awayClub)
 }
 
 export function simulateDayFixtures(world: WorldState): MatchReport | null {

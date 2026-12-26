@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
-import { registerBackButton, syncStatusBar, watchSystemScheme } from '../platform'
+import { watchBackground, registerBackButton, syncStatusBar, watchSystemScheme } from '../platform'
 import { useGameStore } from '../store'
 import { Toast, closeTopModal } from '../ui'
 import { applyTheme, resolveTheme } from './theme'
@@ -50,6 +50,11 @@ export function App() {
       ),
     [saveNow],
   )
+
+  useEffect(() => watchBackground(() => {
+    const state = useGameStore.getState()
+    if (state.hydrated && state.world && !state.busy) void state.saveNow()
+  }), [])
 
   useEffect(() => watchSystemScheme(setSystemScheme), [setSystemScheme])
 

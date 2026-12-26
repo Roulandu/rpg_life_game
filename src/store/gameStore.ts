@@ -1,4 +1,6 @@
-import { careerAction } from '../engine'
+import { careerAction, foreignOffers, signAbroad } from '../engine'
+import { createLeaguesAndClubs } from '../world'
+import type { WorldState } from '../domain'
 import { commitSettled } from './helpers'
 import { create } from 'zustand'
 import { createAiSlice } from './aiSlice'
@@ -13,6 +15,13 @@ import { createStaffSlice } from './staffSlice'
 import { createUiSlice } from './uiSlice'
 import type { GameStore } from './types'
 
+function moveAbroad(w: WorldState, id: string) {
+  const offer = foreignOffers(w).find(o => o.id === id)
+  if (!offer) return null
+  const next = createLeaguesAndClubs(w.seed + w.season, offer.clubId)
+  return signAbroad(w, id, next)
+}
+
 export const useGameStore = create<GameStore>()((...args) => ({
   ...createCareerSlice(...args),
   actOnCareer: async action => {
@@ -20,7 +29,7 @@ export const useGameStore = create<GameStore>()((...args) => ({
     const { world, busy } = get()
     if (!world || busy) return false
     const next = structuredClone(world)
-    const notice = careerAction(next, action)
+    const notice = action.type === 'abroad' ? moveAbroad(next, action.id) : careerAction(next, action)
     if (!notice) {
       set({ error: '当前无法执行这项操作，请检查比赛状态、期限和可用资金。' })
       return false

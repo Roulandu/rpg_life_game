@@ -218,6 +218,7 @@ export interface WorldState {
   week: number
   day: number
   totalWeeks: number
+  international?: import('./international').International
   cupStartSeason?: number
   office?: import('./office').CareerOffice
   lastMatch: MatchReport | null

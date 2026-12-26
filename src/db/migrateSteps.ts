@@ -283,5 +283,7 @@ export const MIGRATION_STEPS: MigrationStep[] = [
   } },
   { from: 16, run: world => { world.cupStartSeason = world.season + 1 } },
   { from: 17, run: world => { world.office ??= newOffice() } },
+  { from: 18, run: world => { world.international = { start: world.season + 1, matches: [] } } },
+  { from: 19, run: world => { world.finance.statements = [] } },
   { from: 2, run: clearPendingPlan },
 ]

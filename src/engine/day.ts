@@ -1,6 +1,8 @@
 import { DAYS_PER_WEEK, absoluteDay, computeClubStrength, weekDayRoles } from '../domain'
 import type { Fixture, GameEvent, MatchReport, WeekDayRoles, WorldState } from '../domain'
 import { officeSunday, officeDeadline } from './office'
+import { continentalDay } from './continental'
+import { nationalDuty } from './nationalDuty'
 import { settleCupDay } from './domesticCup'
 import { expireEvents, generateDailyEvents } from './eventsDaily'
 import { updatePlayerValue } from './finance'
@@ -77,6 +79,13 @@ function kickoff(world: WorldState, fixture: Fixture): DayOutcome {
   return outcome({ match: finalizeMatchday(world) })
 }
 
+function train(world: WorldState, roles: WeekDayRoles): void {
+  const plan = world.weekPlan
+  if (roles.trainingDays.includes(world.day)) applyDailyTraining(world, plan.training)
+  if (roles.extraDay === world.day) applyDailyAction(world, plan.extra)
+  if (roles.specializationDay === world.day) applySpecialization(world)
+}
+
 function runMorning(world: WorldState, roles: WeekDayRoles): DayStopReason | null {
   if (world.day === 1) {
     const club = world.clubs[world.clubId]
@@ -84,13 +93,11 @@ function runMorning(world: WorldState, roles: WeekDayRoles): DayStopReason | nul
   }
   const healed = advanceInjuries(world)
   accrueDailyFinance(world)
-  const plan = world.weekPlan
-  if (roles.trainingDays.includes(world.day)) applyDailyTraining(world, plan.training)
-  if (roles.extraDay === world.day) applyDailyAction(world, plan.extra)
-  if (roles.specializationDay === world.day) applySpecialization(world)
+  const called = !roles.matchDays.includes(world.day) && (nationalDuty(world) || continentalDay(world))
+  if (!called) train(world, roles)
   applyStaffDailyEffects(world)
   expireEvents(world)
-  return healed ? 'milestone' : null
+  return healed || called ? 'milestone' : null
 }
 
 function weekMatch(world: WorldState, match: MatchReport | null): MatchReport | null {

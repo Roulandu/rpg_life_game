@@ -24,6 +24,8 @@ export function newOffice(): CareerOffice {
 
 export type CareerAction =
   | { type: 'accept' | 'negotiate' | 'decline' | 'visit' | 'interview'; id: string }
+  | { type: 'abroad' | 'retain'; id: string }
+  | { type: 'charity' | 'camp' }
   | { type: 'recall' | 'renew' | 'sponsor' | 'shoot' | 'buyCar' | 'sellCar' }
 
 export const CAR_COST = 1200000

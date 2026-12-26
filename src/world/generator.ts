@@ -1,6 +1,6 @@
 import { newOffice, CURRENT_SAVE_VERSION, DEFAULT_WEEK_PLAN, computeClubStrength, generateFixtures } from '../domain'
 import type { CareerCreateOptions, Club, Id, League, Player, WorldState } from '../domain'
-import { ENGLAND_CLUBS, ENGLAND_LEAGUES } from './data/england'
+import { COUNTRY_PACKS, getCountryPack } from './datapack'
 import { ENGINE_VERSION, START_SEASON, TOTAL_CLUBS_PER_LEAGUE, TOTAL_WEEKS } from './constants'
 import { createClub } from './clubFactory'
 import { makeUserPlayer } from './playerFactory'
@@ -14,17 +14,19 @@ interface GeneratedUniverse {
   players: Record<Id, Player>
 }
 
-function createLeaguesAndClubs(seed: number): GeneratedUniverse {
+export function createLeaguesAndClubs(seed: number, clubId: string): GeneratedUniverse {
+  const selected = getCountryPack(clubId.split(':')[1])
+  const country = selected?.clubs.some(c => c.id === clubId) ? selected : COUNTRY_PACKS[0]
   const clubs: Record<Id, Club> = {}
   const players: Record<Id, Player> = {}
   const leagues: Record<Id, League> = {}
 
-  for (const leagueSeed of ENGLAND_LEAGUES) {
-    const clubSeeds = ENGLAND_CLUBS.filter((club) => club.tier === leagueSeed.tier)
+  for (const leagueSeed of country.leagues) {
+    const clubSeeds = country.clubs.filter((club) => club.tier === leagueSeed.tier)
     leagues[leagueSeed.id] = {
       id: leagueSeed.id,
       nameZh: leagueSeed.nameZh,
-      countryCode: 'ENG',
+      countryCode: country.code,
       tier: leagueSeed.tier,
       clubIds: clubSeeds.map((club) => club.id).slice(0, TOTAL_CLUBS_PER_LEAGUE),
       promotionSlots: leagueSeed.promotionSlots,
@@ -42,7 +44,7 @@ function createLeaguesAndClubs(seed: number): GeneratedUniverse {
 
 export function generateWorld(options: CareerCreateOptions, now: string): WorldState {
   const seed = options.seed
-  const { leagues, clubs, players } = createLeaguesAndClubs(seed)
+  const { leagues, clubs, players } = createLeaguesAndClubs(seed, options.clubId)
 
   const chosenClub = clubs[options.clubId] ?? clubs['club:ENG:2:04']
   if (!chosenClub) throw new Error('No starting club available')
@@ -67,6 +69,7 @@ export function generateWorld(options: CareerCreateOptions, now: string): WorldS
     playerId: user.id,
     retiredPlayers: {},
     office: newOffice(),
+    international: { start: START_SEASON, matches: [] },
     clubId: chosenClub.id,
     players,
     clubs,

@@ -123,7 +123,7 @@ describe('解雇走 store 通道', () => {
     expect(released).toBe(true)
     expect(state()?.staff).toEqual([])
     expect(useGameStore.getState().notice).toBe(
-      `已解雇 ${offer.nameZh}（${label('psychologist')}），每周省下 ${formatMoney(offer.weeklyCost)}`,
+      `已解雇 ${offer.nameZh}（${label('psychologist')}），每周省下 ${formatMoney(offer.weeklyCost)}，解约补偿 ${formatMoney(offer.weeklyCost * 2)}`,
     )
     expect(saveWorldMock).toHaveBeenCalledTimes(1)
   })

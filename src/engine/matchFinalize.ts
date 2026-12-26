@@ -179,7 +179,7 @@ export function finalizeLiveMatch(world: WorldState): MatchReport | null {
     fixture,
     rng: createRng(world.seed, 'finalize', report.fixtureId),
   }
-  const injured = fixture.competitionId === 'cup:ENG' ? settleCupUser(ctx) : settleUser(ctx)
+  const injured = fixture.competitionId.startsWith('cup:') ? settleCupUser(ctx) : settleUser(ctx)
   closeReport(ctx, injured)
   return report
 }

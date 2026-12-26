@@ -1,5 +1,7 @@
 import { absoluteDay, buildStaffPool, hasStaffRole } from '../domain'
 import type { StaffCandidate, WorldState } from '../domain'
+import { settleCash } from './cash'
+import { pushFinanceLedger } from './financeDaily'
 import { matchInProgress } from './dayContext'
 
 /**
@@ -43,7 +45,7 @@ export function hireStaff(world: WorldState, candidateId: string): StaffHireOutc
   const reason = hireBlocker(world, candidate)
   if (reason || !candidate) return rejected(reason ?? 'unknownCandidate', candidate)
 
-  world.staff.push({ ...candidate, hiredDay: absoluteDay(world.week, world.day) })
+  world.staff.push({ ...candidate, contractWeeks: 12, serviceWeeks: 0, hiredDay: absoluteDay(world.week, world.day) })
   return { ok: true, reason: null, candidate, weeklyCost: candidate.weeklyCost }
 }
 
@@ -51,6 +53,11 @@ export function releaseStaff(world: WorldState, staffId: string): boolean {
   if (matchInProgress(world)) return false
   const index = world.staff.findIndex((member) => member.id === staffId)
   if (index < 0) return false
-  world.staff.splice(index, 1)
+  const [leaving] = world.staff.splice(index, 1)
+  const cost = Math.min(2, leaving.contractWeeks ?? 0) * leaving.weeklyCost
+  if (cost) {
+    settleCash(world.finance, -cost)
+    pushFinanceLedger(world, 'expense', -cost, leaving.nameZh + ' 解约补偿')
+  }
   return true
 }

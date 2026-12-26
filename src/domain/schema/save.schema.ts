@@ -1,3 +1,4 @@
+import { internationalSchema } from '../international'
 import { officeSchema } from '../office'
 import { z } from 'zod'
 import type { WorldState } from '../types'
@@ -127,6 +128,11 @@ export const worldSchema = z
     finance: z
       .object({
         balance: z.number(),
+        statements: z.array(z.object({
+          season: z.number().int(), year: z.number().int(), month: z.number().int().min(1).max(12),
+          income: z.number().nonnegative(), expense: z.number().nonnegative(), tax: z.number().nonnegative(),
+        })).optional(),
+        pendingTax: z.number().nonnegative().optional(),
         debt: z.number().nonnegative().optional(),
         weeklyWage: z.number(),
         weeklyExpenses: z.number(),
@@ -149,6 +155,7 @@ export const worldSchema = z
     // v5 之前没有日时钟：校验要放行旧结构，缺失字段由迁移补齐，不能在这里卡住导入。
     day: z.number().int().min(1).max(7).optional(),
     office: officeSchema.optional(),
+    international: internationalSchema.optional(),
     cupStartSeason: z.number().int().positive().optional(),
     totalWeeks: z.number().int().positive(),
     weekPlan: z
@@ -184,6 +191,8 @@ export const worldSchema = z
     message: '现金或欠款无效',
   })
   .refine(w => w.version < 16 || w.cupStartSeason !== undefined, { message: '存档缺少杯赛开赛年份' })
+  .refine(w => w.version < 19 || w.finance.statements !== undefined, { message: '缺少账单' })
+  .refine(w => w.version < 18 || w.international !== undefined, { message: '缺少国际比赛记录' })
   .refine(w => w.version < 17 || w.office !== undefined, { message: '存档缺少职业记录' })
   .refine(w => !w.office?.loan || (w.office.loan.parent !== w.clubId && Object.hasOwn(w.clubs, w.office.loan.parent)), {
     message: '租借母队无效',

@@ -5,6 +5,8 @@ import type { WorldState } from '../../domain'
 import { formatDayLabel, formatMoney } from '../../lib'
 import { careerOffers, selectionAdvice, sponsorOffer, useGameStore } from '../../store'
 import { Card, SectionTitle } from '../components/Card'
+import { InternationalOffers, TournamentRecord } from '../components/InternationalOffice'
+import { NationalRecord } from '../components/NationalRecord'
 import { PageHeader } from '../components/PageHeader'
 
 type Props = { world: WorldState }
@@ -121,10 +123,16 @@ function People({ world }: Props) {
     <section>
       <SectionTitle>人际关系与采访</SectionTitle>
       <Card className="space-y-3 text-xs">
-        <p className="flex items-center gap-2 text-muted"><Users size={16} />每周一项 · 消耗 3 点体能{used && ' · 本周已用'}</p>
+        <p className="flex items-center gap-2 text-muted"><Users size={16} />每周一项 · 谈心和采访消耗 3 点体能{used && ' · 本周已用'}</p>
         <div className="flex flex-wrap gap-2">
           <button className={actionClass} disabled={used} onClick={() => void act({ type: 'interview', id: 'humble' })}>感谢队友 · 增进信任</button>
           <button className={actionClass} disabled={used} onClick={() => void act({ type: 'interview', id: 'bold' })}>争取主力 · 引发争议</button>
+        </div>
+        <div className="grid gap-2">
+          <button className={actionClass} disabled={used || world.finance.balance < 15000}
+            onClick={() => void act({ type: 'charity' })}>社区公益 · £150 · 体能 −4 · 增加球迷</button>
+          <button className={actionClass} disabled={used || world.finance.balance < 30000 || Boolean(world.players[world.playerId].injury)}
+            onClick={() => void act({ type: 'camp' })}>专项训练营 · £300 · 体能 −12 · 增加经验</button>
         </div>
         {Object.values(world.relationships).filter(r => !['media', 'fan'].includes(r.role)).map(r => (
           <div key={r.id} className="flex items-center justify-between gap-2 border-t border-line-soft pt-2">
@@ -153,7 +161,11 @@ export function OfficeScreen() {
       <PageHeader title="职业中心" eyebrow={formatDayLabel(world.season, world.week, world.day)} />
       {locked && <p className="mb-3 text-sm text-warn">{world.retired ? '已退役' : '比赛结束后可以处理场外事务。'}</p>}
       <fieldset disabled={locked || busy} className="grid min-w-0 gap-3 lg:grid-cols-2">
-        <div className="min-w-0"><CompetitionCard world={world} /><Offers world={world} /></div>
+        <div className="min-w-0"><CompetitionCard world={world} /><Offers world={world} />
+          <InternationalOffers world={world} />
+          <NationalRecord world={world} />
+          <TournamentRecord world={world} />
+        </div>
         <div className="min-w-0"><Commercial world={world} /><People world={world} /></div>
       </fieldset>
     </div>

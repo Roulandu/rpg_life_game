@@ -121,7 +121,18 @@ export function unrealizedGain(investments: Investment[]): number {
   )
 }
 
+export interface Statement {
+  season: number
+  year: number
+  month: number
+  income: number
+  expense: number
+  tax: number
+}
+
 export interface Finance {
+  statements?: Statement[]
+  pendingTax?: number
   balance: number
   debt?: number
   weeklyWage: number

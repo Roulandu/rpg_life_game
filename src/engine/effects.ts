@@ -1,3 +1,4 @@
+import { pushFinanceLedger } from './financeDaily'
 import { settleCash } from './cash'
 import { clamp } from '../domain'
 import type { Effect, Player, WorldState } from '../domain'
@@ -10,14 +11,7 @@ function applyMoneyEffect(world: WorldState, effect: Effect, label: string): voi
   const cents = Math.round(effect.delta * 100)
   if (cents === 0) return
   settleCash(world.finance, cents)
-  world.finance.ledger.unshift({
-    week: world.week,
-    season: world.season,
-    type: 'other',
-    amount: cents,
-    label,
-  })
-  world.finance.ledger = world.finance.ledger.slice(0, 120)
+  pushFinanceLedger(world, 'other', cents, label)
 }
 
 /** 伤停只调整已有的伤，事件不能凭空让人受伤。 */

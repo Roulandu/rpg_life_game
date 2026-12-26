@@ -1,7 +1,7 @@
 import type { Fixture, WorldState } from '../../domain'
 
 export function CupResult({ world, fixture }: { world: WorldState; fixture?: Fixture }) {
-  if (!fixture || fixture.competitionId !== 'cup:ENG') return null
+  if (!fixture || !fixture.competitionId.startsWith('cup:')) return null
   const result = fixture.decider
   const extra = result?.extra
   const label = ['资格赛', '32 强', '16 强', '八强', '半决赛', '决赛'][fixture.round - 1]

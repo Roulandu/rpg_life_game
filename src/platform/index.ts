@@ -14,3 +14,6 @@ export type { HttpErrorKind, HttpMode, HttpPort, HttpRequest, HttpResponse } fro
 export { clearApiKey, configureSecretStore, getLoadedApiKey, loadApiKey, saveApiKey } from './keyStore'
 export type { SecretRecord, SecretStore } from './keyStore'
 export { isNativePlatform } from './native'
+
+export { watchBackground } from './lifecycle'
+export { loadLargeText, saveLargeText } from './appearance'

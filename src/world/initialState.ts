@@ -125,6 +125,7 @@ export function createFinance(user: Player): Finance {
   const signingBonus = user.contract.signingBonus ?? weeklyWage * 4
   return {
     debt: 0,
+    statements: [],
     balance: weeklyWage * 10 + signingBonus + 300000,
     weeklyWage,
     weeklyExpenses,

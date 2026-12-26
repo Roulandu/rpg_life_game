@@ -42,7 +42,8 @@ function hireNotice(candidate: StaffCandidate): string {
 }
 
 function releaseNotice(member: StaffMember): string {
-  return `已解雇 ${member.nameZh}（${roleLabel(member)}），每周省下 ${formatMoney(member.weeklyCost)}`
+  const fee = Math.min(2, member.contractWeeks ?? 0) * member.weeklyCost
+  return `已解雇 ${member.nameZh}（${roleLabel(member)}），每周省下 ${formatMoney(member.weeklyCost)}，解约补偿 ${formatMoney(fee)}`
 }
 
 async function commitHire(

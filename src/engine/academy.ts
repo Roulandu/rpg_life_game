@@ -1,4 +1,4 @@
-import pools from '../../data/names/pools.json'
+import { nationOf, nationalPools } from '../domain'
 import { ATTR_KEYS, clamp, emptyAttrInvestment, nameZhFor, overall, round1 } from '../domain'
 import type { Club, Player, WorldState } from '../domain'
 import { createRng } from '../lib'
@@ -6,11 +6,14 @@ import { createRng } from '../lib'
 function nameFor(club: Club, world: WorldState, id: string) {
   const rng = createRng(world.seed, 'academy-name', id)
   const used = new Set(club.squadIds.map(key => world.players[key].nameZh))
-  const pool = pools['英格兰']
+  const nationality = nationOf(club.countryCode)
+  const pool = nationalPools[nationality]
   for (let i = 0; i < 50; i++) {
-    const name = rng.pick(pool.first) + ' ' + rng.pick(pool.last)
-    const nameZh = nameZhFor(name, '英格兰')
-    if (!used.has(nameZh)) return { name, nameZh }
+    const first = rng.pick(pool.first)
+    const last = rng.pick(pool.last)
+    const name = ['中国', '韩国', '日本'].includes(nationality) ? last + first : first + ' ' + last
+    const nameZh = nameZhFor(name, nationality)
+    if (!used.has(nameZh)) return { name, nameZh, nationality }
   }
   throw new Error('青训姓名池不足')
 }
@@ -29,7 +32,7 @@ function recruit(world: WorldState, club: Club, former: Player, slot: number): P
   }
   const wageWeekly = Math.round((target / 10) ** 3 * (club.tier === 1 ? 11 : 5)) * 100
   return {
-    id, ...nameFor(club, world, id), age, birthYear: season - age, nationality: '英格兰',
+    id, ...nameFor(club, world, id), age, birthYear: season - age,
     position: former.position, foot: rng.chance(0.25) ? 'L' : 'R', attributes,
     potential: clamp(target + rng.int(8, 22), 45, 95), exp: 0, lifetimeExp: 0,
     attrInvestment: emptyAttrInvestment(), moves: [], traits: [], isUser: false,

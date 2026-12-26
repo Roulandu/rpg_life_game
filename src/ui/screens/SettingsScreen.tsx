@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { useGameStore } from '../../store'
+import { TextPreference } from '../components/TextPreference'
 import { PageHeader } from '../components/PageHeader'
 import { AiSettingsSection } from './settings/AiSettingsSection'
 import { AppearanceSection } from './settings/AppearanceSection'
@@ -54,6 +55,7 @@ export function SettingsScreen() {
       <PageHeader eyebrow="Settings" title="设置" subtitle="叙事偏好、本地数据与隐私。" />
 
       <AppearanceSection />
+      <TextPreference />
 
       <AiSettingsSection
         settings={settings}

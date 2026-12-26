@@ -27,7 +27,7 @@ function nextFixtureLine(world: WorldState, clubId: string): string {
   if (!next) return '暂无'
   const home = next.homeId === clubId
   const opponent = world.clubs[home ? next.awayId : next.homeId]
-  return `${next.competitionId === 'cup:ENG' ? '国内杯' : '联赛'} 第 ${next.week} 周 ${home ? '主场' : '客场'} vs ${opponent?.nameZh ?? '未知对手'}`
+  return `${next.competitionId.startsWith('cup:') ? '国内杯' : '联赛'} 第 ${next.week} 周 ${home ? '主场' : '客场'} vs ${opponent?.nameZh ?? '未知对手'}`
 }
 
 function matchLine(match: MatchReport | null): string {

@@ -5,18 +5,20 @@ import { settleCash } from './cash'
 import { pushFinanceLedger } from './financeDaily'
 
 const WEEKS = [4, 9, 14, 19, 26, 34]
-const CUP = 'cup:ENG'
+function cupId(world: WorldState) {
+  return 'cup:' + world.clubs[world.clubId].countryCode
+}
 
 function enterRound(world: WorldState, round: number, clubs: string[]): void {
-  const order = createRng(world.seed, CUP, world.season, round).shuffle(clubs)
+  const order = createRng(world.seed, cupId(world), world.season, round).shuffle(clubs)
   const week = WEEKS[round - 1]
   for (let i = 0; i < order.length; i += 2) {
-    const id = `cup:ENG:${world.season}:${round}:${i / 2}`
+    const id = `${cupId(world)}:${world.season}:${round}:${i / 2}`
     const a = world.clubs[order[i]]
     const b = world.clubs[order[i + 1]]
     const [home, away] = a.tier < b.tier ? [b, a] : [a, b]
     world.fixtures[id] = {
-      id, competitionId: CUP, season: world.season, week, round, day: 3,
+      id, competitionId: cupId(world), season: world.season, week, round, day: 3,
       homeId: home.id, awayId: away.id, status: 'scheduled', report: null,
     }
   }
@@ -82,7 +84,7 @@ function nextRound(world: WorldState, played: Fixture[], round: number): void {
   if (round === 1) {
     const used = new Set(played.flatMap(f => [f.homeId, f.awayId]))
     for (const club of Object.values(world.clubs)) {
-      if (club.countryCode === 'ENG' && !used.has(club.id)) winners.push(club.id)
+      if (club.countryCode === world.clubs[world.clubId].countryCode && !used.has(club.id)) winners.push(club.id)
     }
   }
   if (winners.length > 1) enterRound(world, round + 1, winners)
@@ -92,14 +94,14 @@ export function settleCupDay(world: WorldState): void {
   if (world.season < (world.cupStartSeason ?? Infinity)) return
   if (world.week === 1 && world.day === 1) {
     const lower = Object.values(world.clubs)
-      .filter(c => c.countryCode === 'ENG' && c.tier === 2).map(c => c.id).sort()
+      .filter(c => c.countryCode === world.clubs[world.clubId].countryCode && c.tier === 2).map(c => c.id).sort()
     const qualifiers = createRng(world.seed, 'qualifiers', world.season).shuffle(lower).slice(0, 16)
     enterRound(world, 1, qualifiers)
     return
   }
   if (world.day !== 3 || !WEEKS.includes(world.week)) return
   const round = WEEKS.indexOf(world.week) + 1
-  const games = Object.values(world.fixtures).filter(f => f.competitionId === CUP && f.round === round)
+  const games = Object.values(world.fixtures).filter(f => f.competitionId === cupId(world) && f.round === round)
   if (!games.length || games.some(f => f.status !== 'played' || f.decider)) return
   for (const game of games) {
     game.decider = decide(world, game)
@@ -109,5 +111,5 @@ export function settleCupDay(world: WorldState): void {
 }
 
 export function cupWinner(world: WorldState): string | undefined {
-  return world.fixtures[`cup:ENG:${world.season}:${WEEKS.length}:0`]?.decider?.winnerId
+  return world.fixtures[`${cupId(world)}:${world.season}:${WEEKS.length}:0`]?.decider?.winnerId
 }

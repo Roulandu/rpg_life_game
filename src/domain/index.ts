@@ -245,3 +245,8 @@ export {
   staffWeeklyTotal,
 } from './staff'
 export type { StaffCandidate, StaffFactors, StaffMember, StaffRole, StaffRoleSpec } from './staff'
+
+export { nations, nationOf, nationalPools, internationalWeeks, tiers as nationalTiers } from './international'
+
+export { foreignDivision, regionalIdentity } from './international'
+export type { CupGame, CupTeam, ContinentalCup } from './international'

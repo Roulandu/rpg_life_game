@@ -1,6 +1,7 @@
 import { clamp, computeClubStrength, overall, windowEnd } from '../domain'
 import type { CareerAction, Club, WorldState } from '../domain'
 import { createRng } from '../lib'
+import { changeContacts } from './clubContacts'
 import { settleCash } from './cash'
 import { pushFinanceLedger } from './financeDaily'
 import { getRelationshipByRole } from './relationships'
@@ -44,13 +45,10 @@ function relocate(w: WorldState, clubId: string): void {
   old.squadIds = old.squadIds.filter(id => id !== p.id)
   club.squadIds.push(p.id)
   w.clubId = p.clubId = club.id
+  p.seasonStats.clubId = club.id
   old.strength = computeClubStrength(old, w.players)
   club.strength = computeClubStrength(club, w.players)
-  const coach = getRelationshipByRole(w, 'coach')
-  if (coach) Object.assign(coach, {
-    name: club.coach.name, nameZh: club.coach.nameZh, trust: 50, tension: 0,
-    summary: '新球队的教练会根据训练和比赛重新评估你。',
-  })
+  changeContacts(w, old, club)
 }
 
 export function returnLoan(w: WorldState): string | null {
@@ -65,7 +63,7 @@ export function returnLoan(w: WorldState): string | null {
 
 type Offer = ReturnType<typeof terms>
 
-function sign(w: WorldState, offer: Offer): string {
+export function sign(w: WorldState, offer: Offer): string {
   const old = w.clubs[w.clubId]
   const next = w.clubs[offer.clubId]
   const office = w.office!

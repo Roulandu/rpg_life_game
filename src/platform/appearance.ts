@@ -65,3 +65,21 @@ export async function syncStatusBar(scheme: ColorScheme): Promise<void> {
     // Native chrome is best-effort; gameplay must not depend on it.
   }
 }
+
+const TEXT_SIZE_KEY = 'pitch-life:large-text'
+
+export function loadLargeText(): boolean {
+  try {
+    return storage()?.getItem(TEXT_SIZE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function saveLargeText(large: boolean): void {
+  try {
+    storage()?.setItem(TEXT_SIZE_KEY, large ? '1' : '0')
+  } catch {
+    // 存储不可用时保留当前页面设置。
+  }
+}

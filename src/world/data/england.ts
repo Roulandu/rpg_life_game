@@ -10,7 +10,7 @@ const englandPack = COUNTRY_PACKS[0]
 export const ENGLAND_CLUBS = englandPack.clubs
 export const ENGLAND_LEAGUES = englandPack.leagues
 
-export const STARTING_CLUBS = [
+const domesticStarts = [
   {
     id: 'club:ENG:2:01',
     name: '伦敦竞技',
@@ -34,3 +34,12 @@ export const STARTING_CLUBS = [
   },
 ]
 
+
+export const STARTING_CLUBS = [
+  ...domesticStarts.map(c => ({ ...c, country: '英格兰' })),
+  ...COUNTRY_PACKS.slice(1).flatMap(pack => domesticStarts.map(c => {
+    const id = c.id.replace(':ENG:', ':' + pack.code + ':')
+    const club = pack.clubs.find(item => item.id === id)!
+    return { ...c, id, name: club.nameZh, country: pack.nameZh }
+  })),
+]

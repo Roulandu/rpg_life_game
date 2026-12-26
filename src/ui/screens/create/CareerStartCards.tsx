@@ -5,11 +5,18 @@ import type { CareerDraft } from './useCareerDraft'
 import clsx from 'clsx'
 
 export function CareerClubCard({ draft }: { draft: CareerDraft }) {
+  const country = CAREER_CLUB_OPTIONS.find(c => c.id === draft.clubId)?.country
+  const countries = [...new Set(CAREER_CLUB_OPTIONS.map(c => c.country))]
   return (
     <Card>
       <SectionTitle>起点俱乐部</SectionTitle>
+      <label className="label" htmlFor="league-country">联赛所在国家</label>
+      <select id="league-country" className="input mb-3 min-h-11" value={country}
+        onChange={e => draft.setClubId(CAREER_CLUB_OPTIONS.filter(c => c.country === e.target.value)[1].id)}>
+        {countries.map(name => <option key={name}>{name}</option>)}
+      </select>
       <div className="space-y-1.5">
-        {CAREER_CLUB_OPTIONS.map((club) => (
+        {CAREER_CLUB_OPTIONS.filter(c => c.country === country).map((club) => (
           <button
             key={club.id}
             type="button"

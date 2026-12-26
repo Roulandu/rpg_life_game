@@ -4,6 +4,7 @@ import { settleCash } from './cash'
 import { pushFinanceLedger } from './financeDaily'
 import { matchInProgress } from './dayContext'
 import { adjustRelationship, adjustRoleTrust } from './relationships'
+import { activity, retain, staffReview } from './life'
 import { returnLoan, transferAction } from './transfers'
 
 function asset(w: WorldState, buy: boolean): string | null {
@@ -77,6 +78,8 @@ function conversation(w: WorldState, action: Extract<CareerAction, { id: string 
 
 function apply(w: WorldState, action: CareerAction) {
   switch (action.type) {
+    case 'charity': case 'camp': return activity(w, action.type === 'camp')
+    case 'retain': return retain(w, action.id)
     case 'buyCar': case 'sellCar': return asset(w, action.type === 'buyCar')
     case 'sponsor': case 'shoot': return sponsor(w, action.type === 'sponsor')
     case 'visit': case 'interview': return socialize(w, action)
@@ -123,10 +126,11 @@ export function officeSunday(w: WorldState): void {
     o.carValue = Math.round(o.carValue * 0.994)
   }
   sponsorshipReview(w)
+  staffReview(w)
 }
 
 export function officeDeadline(w: WorldState): boolean {
-  return w.day === 7 && (w.week === windowEnd(w.week) ||
+  return w.day === 7 && (w.week === windowEnd(w.week) || w.staff.some(m => m.approached) ||
     (w.office?.sponsor?.due === w.week && !w.office.sponsor.fulfilled))
 }
 

@@ -113,6 +113,9 @@ export const NATIONALITIES = [
   '葡萄牙',
   '荷兰',
   '尼日利亚',
+  '意大利',
+  '比利时',
+  '墨西哥',
 ] as const
 
 export function computeOverall(position: Position, attributes: Attributes): number {

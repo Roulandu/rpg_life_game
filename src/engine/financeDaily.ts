@@ -1,3 +1,4 @@
+import { dateForSeasonWeekDay } from '../lib'
 import { settleCash } from './cash'
 import { DAYS_PER_WEEK, absoluteDay, clamp, round1, staffWeeklyTotal } from '../domain'
 import type { FinanceLedgerEntry, WorldState } from '../domain'
@@ -52,9 +53,26 @@ function applyDebtPenalty(world: WorldState): void {
 export function accrueDailyFinance(world: WorldState): void {
   refreshWeeklyRates(world)
   const income = world.finance.weeklyWage + weeklySponsorshipIncome(world)
+  // 原有 18% 比例中，12% 为游戏税费，6% 为浮动生活费，另加固定开支。
+  world.finance.pendingTax = (world.finance.pendingTax ?? 0) + world.finance.weeklyWage * 0.12 / DAYS_PER_WEEK
   world.finance.pendingIncome += income / DAYS_PER_WEEK
   world.finance.pendingExpenses += (world.finance.weeklyExpenses + staffWeeklyTotal(world.staff)) / DAYS_PER_WEEK
   applyDebtPenalty(world)
+}
+
+export function accountFor(world: WorldState, income: number, expense: number, tax = 0): void {
+  const rows = world.finance.statements ??= []
+  const { season, totalWeeks } = world
+  const final = world.week > totalWeeks
+  const { year, month } = dateForSeasonWeekDay(season, final ? totalWeeks : world.week, final ? 7 : world.day)
+  let row = rows.find(r => r.year === year && r.month === month)
+  if (!row) {
+    row = { season, year, month, income: 0, expense: 0, tax: 0 }
+    rows.unshift(row)
+  }
+  row.income += income
+  row.expense += expense
+  row.tax += tax
 }
 
 /** 财务落笔的唯一口：写一行流水并截断，保证余额与流水的增减总能对上账。 */
@@ -64,6 +82,7 @@ export function pushFinanceLedger(
   amount: number,
   label: string,
 ): void {
+  if (type !== 'wage') accountFor(world, Math.max(0, amount), Math.max(0, -amount))
   world.finance.ledger.unshift({ week: world.week, season: world.season, type, amount, label })
   world.finance.ledger = world.finance.ledger.slice(0, LEDGER_KEEP)
 }
@@ -83,6 +102,8 @@ export function postWeeklyLedger(world: WorldState): WeeklyFinanceResult {
   const expenses = Math.round(finance.pendingExpenses)
   const net = income - expenses
 
+  accountFor(world, income, expenses, Math.round(finance.pendingTax ?? 0))
+  finance.pendingTax = 0
   settleCash(finance, net)
   finance.pendingIncome = 0
   finance.pendingExpenses = 0

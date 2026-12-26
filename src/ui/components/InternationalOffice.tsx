@@ -1,0 +1,65 @@
+import type { CupGame, WorldState } from '../../domain'
+import { formatMoney } from '../../lib'
+import { foreignOffers, useGameStore } from '../../store'
+import { Card, SectionTitle } from './Card'
+
+type Props = { world: WorldState }
+
+export function InternationalOffers({ world }: Props) {
+  const act = useGameStore(s => s.actOnCareer)
+  const options = foreignOffers(world)
+  if (!options.length) return null
+  return (
+    <section>
+      <SectionTitle>海外报价 · 仅开季首日</SectionTitle>
+      {options.map(o => (
+        <Card key={o.id} className="mb-3 space-y-2 text-xs leading-relaxed">
+          <h3 className="text-sm font-semibold">{o.country} · {o.name}</h3>
+          <p>{o.promise} · 周薪 {formatMoney(o.wage)} · 签字费 {formatMoney(o.bonus)}（佣金 5%）</p>
+          <p className="text-muted">签约后切换至当地联赛，至 {world.season + 2} 赛季。本窗口不能再次签约。</p>
+          <button type="button" className="btn-secondary min-h-11 px-3" onClick={() => void act({ type: 'abroad', id: o.id })}>
+            跨国签约 · {o.name}
+          </button>
+        </Card>
+      ))}
+    </section>
+  )
+}
+
+function GameLine({ game, names }: { game: CupGame; names: Map<string, string> }) {
+  const note = game.winner && game.a === game.b ? ' · 决胜 ' + names.get(game.winner) : ''
+  return <p className="border-t border-line-soft py-2">
+    {names.get(game.home)} {game.a}–{game.b} {names.get(game.away)}{note}
+    {game.minutes !== undefined && <span className="block text-muted">第 {game.week} 周 · 出场 {game.minutes} 分钟 · {game.goals} 球</span>}
+  </p>
+}
+
+export function TournamentRecord({ world }: Props) {
+  const cup = world.international?.cup
+  const games = cup?.games.filter(g => [g.home, g.away].includes(world.clubId)) ?? []
+  const names = new Map(cup?.teams.map(t => [t.id, t.name]))
+  const playoffs = world.international?.playoffs
+  const clubs = new Map(Object.values(world.clubs).map(c => [c.id, c.nameZh]))
+  return (
+    <section className="mt-4">
+      <SectionTitle>洲际杯</SectionTitle>
+      <Card className="space-y-2 text-xs leading-relaxed">
+        <p>顶级联赛前四名晋级下届比赛。16 队分四组，主客场双循环，前两名晋级八强。客场额外消耗 5 点体能。</p>
+        {cup && <p className="font-semibold text-accent">{cup.season} 赛季 · {names.has(world.clubId) ? '已入围' : '本队未入围'}</p>}
+        {cup?.champion && <p>冠军 · {names.get(cup.champion)}</p>}
+        {games.map(g => <GameLine key={g.week} game={g} names={names} />)}
+        {cup && <details>
+          <summary className="min-h-11 cursor-pointer py-3">查看分组和淘汰赛</summary>
+          {['A', 'B', 'C', 'D'].map((group, i) => (
+            <p key={group} className="py-1">{group} 组 · {cup.teams.slice(i * 4, i * 4 + 4).map(t => t.name).join('、')}</p>
+          ))}
+          {cup.games.slice(48).map(g => <GameLine key={g.week + g.home} game={g} names={names} />)}
+        </details>}
+        {playoffs && <details>
+          <summary className="min-h-11 cursor-pointer py-3">上季升级附加赛</summary>
+          {playoffs.map(g => <GameLine key={g.home + g.away} game={g} names={clubs} />)}
+        </details>}
+      </Card>
+    </section>
+  )
+}

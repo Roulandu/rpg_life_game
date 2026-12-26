@@ -1,5 +1,6 @@
 import { clamp, overall, round1 } from '../domain'
 import { generateFixtures, pruneFinishedSeason, computeLeagueTable, computeClubStrength } from '../domain'
+import { applyPromotion, promotionResult } from './promotion'
 import { officeSeasonEnd } from './office'
 import type {
   Club,
@@ -17,6 +18,7 @@ import { retirementReason } from './retirement'
 import { buildSeasonSummary, collectAwards, publishSeasonNews, recordSeasonHistory } from './seasonAwards'
 
 export interface SeasonEvaluation {
+  movement: ReturnType<typeof promotionResult>
   endedSeason: number
   nextSeason: number
   club: Club
@@ -86,38 +88,6 @@ function agePlayers(world: WorldState): void {
   }
 }
 
-function applyPromotionRelegation(world: WorldState, endedSeason: number): void {
-  const top = Object.values(world.leagues).find((league) => league.tier === 1)
-  const second = Object.values(world.leagues).find((league) => league.tier === 2)
-  if (!top || !second || top.relegationSlots === 0 || second.promotionSlots === 0) return
-
-  const topTable = computeLeagueTable(world, top.id, endedSeason)
-  const secondTable = computeLeagueTable(world, second.id, endedSeason)
-  const relegatedIds = topTable.slice(-top.relegationSlots).map((row) => row.clubId)
-  const promotedIds = secondTable.slice(0, second.promotionSlots).map((row) => row.clubId)
-  if (relegatedIds.length === 0 || relegatedIds.length !== promotedIds.length) return
-
-  top.clubIds = top.clubIds.filter((id) => !relegatedIds.includes(id))
-  second.clubIds = second.clubIds.filter((id) => !promotedIds.includes(id))
-
-  for (const id of relegatedIds) {
-    const club = world.clubs[id]
-    if (!club) continue
-    club.leagueId = second.id
-    club.tier = second.tier
-    second.clubIds.push(id)
-  }
-  for (const id of promotedIds) {
-    const club = world.clubs[id]
-    if (!club) continue
-    club.leagueId = top.id
-    club.tier = top.tier
-    top.clubIds.push(id)
-  }
-  top.clubIds.sort()
-  second.clubIds.sort()
-}
-
 function renewContracts(world: WorldState, endedSeason: number, nextSeason: number): void {
   const user = world.players[world.playerId]
   for (const player of Object.values(world.players)) {
@@ -160,13 +130,6 @@ function seasonStanding(world: WorldState, club: Club, endedSeason: number): { l
   return { league, position }
 }
 
-function seasonFlags(league: League | undefined, position: number): { champion: boolean; promoted: boolean; relegated: boolean } {
-  const champion = position === 1
-  const promoted = Boolean(league) && league!.tier === 2 && position > 0 && position <= (league!.promotionSlots || 0)
-  const relegated = Boolean(league) && league!.tier === 1 && position > 0 && position > (league!.clubIds.length - (league!.relegationSlots || 0))
-  return { champion, promoted, relegated }
-}
-
 export function evaluateSeason(world: WorldState, endedSeason: number, nextSeason: number): SeasonEvaluation {
   const user = world.players[world.playerId]
   if (!user) throw new Error('User player not found')
@@ -174,7 +137,12 @@ export function evaluateSeason(world: WorldState, endedSeason: number, nextSeaso
   const { league, position } = seasonStanding(world, club, endedSeason)
   const stats = user.seasonStats
   const averageRating = stats.ratingCount > 0 ? round1(stats.ratingSum / stats.ratingCount) : 0
-  const flags = seasonFlags(league, position)
+  const movement = promotionResult(world)
+  const flags = {
+    champion: position === 1,
+    promoted: movement?.promoted.includes(club.id) ?? false,
+    relegated: movement?.relegated.includes(club.id) ?? false,
+  }
   const awards = collectAwards(world, user, league, position, averageRating)
 
   const noteParts: string[] = []
@@ -199,7 +167,7 @@ export function evaluateSeason(world: WorldState, endedSeason: number, nextSeaso
     awards,
     note: noteParts.length > 0 ? noteParts.join(' · ') : undefined,
   })
-  return { endedSeason, nextSeason, club, league, position, stats, averageRating, awards, summary, ...flags }
+  return { movement, endedSeason, nextSeason, club, league, position, stats, averageRating, awards, summary, ...flags }
 }
 
 function handleRetirement(world: WorldState, summary: SeasonSummary): SeasonRetirement {
@@ -238,7 +206,7 @@ export function applySeasonTransition(
   user: Player,
   evaluation: SeasonEvaluation,
 ): SeasonRetirement {
-  applyPromotionRelegation(world, evaluation.endedSeason)
+  applyPromotion(world, evaluation.movement)
   agePlayers(world)
   replenishSquads(world)
 

@@ -226,3 +226,28 @@
     transition: none;
   }
 }
+
+html[data-text-size='large'] { font-size: 120%; }
+html[data-text-size='large'] :is([class*='text-[10px]'], [class*='text-[11px]'], [class*='text-[12px]'], [class*='text-[13px]']) {
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+:where(button, a[href], summary, select, input, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+button, [role='button'], summary, select, a[href] {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

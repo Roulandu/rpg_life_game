@@ -57,6 +57,7 @@ export function collectAwards(
   averageRating: number,
 ): string[] {
   const awards: string[] = []
+  if (world.international?.cup?.champion === world.clubId) awards.push('洲际杯冠军')
   if (cupWinner(world) === world.clubId) awards.push('国内杯冠军')
   if (position === 1) awards.push(`${league?.nameZh ?? '联赛'}冠军`)
   if (league && leagueTopScorer(world, league.id)?.isUser) awards.push('联赛金靴')

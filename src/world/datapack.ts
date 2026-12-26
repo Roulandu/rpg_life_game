@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import englandJson from '../../data/countries/england.json'
-import poolsJson from '../../data/names/pools.json'
+import { nationalPools } from '../domain'
+import { regionalPacks } from './regions'
 import nationalitiesJson from '../../data/names/nationalities.json'
 
 const idPattern = /^[a-z]+:[A-Z]{3}:[12]:\d{2}$/
@@ -89,8 +90,9 @@ export type LeagueSeed = z.infer<typeof leagueSeedSchema>
 export type CountryPack = z.infer<typeof countryPackSchema>
 export type NamePool = z.infer<typeof namePoolSchema>
 
-export const COUNTRY_PACKS: CountryPack[] = [countryPackSchema.parse(englandJson)]
-export const NAME_POOLS: Record<string, NamePool> = poolsSchema.parse(poolsJson)
+export const NAME_POOLS: Record<string, NamePool> = poolsSchema.parse(nationalPools)
+export const COUNTRY_PACKS: CountryPack[] = [englandJson, ...regionalPacks(NAME_POOLS)]
+  .map(pack => countryPackSchema.parse(pack))
 export const NATIONALITY_WEIGHTS = nationalitiesSchema.parse(nationalitiesJson).weights
 
 export function getCountryPack(code: string): CountryPack | undefined {
