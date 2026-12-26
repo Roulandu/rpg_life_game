@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, it } from 'vitest'
-import { useGameStore } from '../../src/store'
+import { careerOffers, useGameStore } from '../../src/store'
 import { formatMoneyShort } from '../../src/lib'
 import { FinanceScreen, OfficeScreen } from '../../src/ui'
 import { readyWorld } from '../fixtures/matchday'
@@ -34,4 +34,22 @@ it('开季时显示跨国报价、国家队档案及洲际赛制', () => {
   expect(screen.getByText(/国家队档案/)).toBeInTheDocument()
   expect(screen.getByText('洲际杯')).toBeInTheDocument()
   expect(screen.getAllByRole('button', { name: /跨国签约/ }).length).toBeGreaterThan(0)
+})
+
+it('职业中心解释国内位置竞争、海外估计与单笔预算', () => {
+  useGameStore.setState({ world: readyWorld(42), saveId: 'offers' })
+  render(<MemoryRouter><OfficeScreen /></MemoryRouter>)
+  expect(screen.getAllByText(/同位置.*人.*最高能力/).length).toBeGreaterThan(0)
+  expect(screen.getAllByText(/海外球探估计/).length).toBeGreaterThan(0)
+  expect(screen.getAllByText(/赛季薪酬上限/).length).toBeGreaterThan(0)
+})
+
+it('球队无法负担下一轮时解释上限且保留原报价', () => {
+  const world = readyWorld(42)
+  const offer = careerOffers(world)[0]
+  world.clubs[offer.clubId].wageBudget = offer.wage * world.totalWeeks + offer.bonus
+  useGameStore.setState({ world, saveId: 'limit' })
+  render(<MemoryRouter><OfficeScreen /></MemoryRouter>)
+  expect(screen.getByText('预算不足以继续加薪')).toBeInTheDocument()
+  expect(screen.getAllByRole('button', { name: '接受报价' })[0]).toBeEnabled()
 })

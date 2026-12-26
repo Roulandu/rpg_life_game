@@ -5,6 +5,7 @@ import type { WorldState } from '../../domain'
 import { formatDayLabel, formatMoney } from '../../lib'
 import { careerOffers, selectionAdvice, sponsorOffer, useGameStore } from '../../store'
 import { Card, SectionTitle } from '../components/Card'
+import { OfferFit } from '../components/OfferFit'
 import { InternationalOffers, TournamentRecord } from '../components/InternationalOffice'
 import { ContactRow, StoryPanel } from '../components/StoryPanel'
 import { WorldTables } from '../components/WorldTables'
@@ -89,13 +90,16 @@ function Offers({ world }: Props) {
             <h3 className="text-sm font-semibold">{world.clubs[offer.clubId].nameZh}</h3>
             <span className="chip">{!end ? '到期免签' : offer.loan ? '租借至季末' : '正式转会'}</span>
           </div>
+          <OfferFit fit={offer.fit} />
           <p className="my-2 text-xs leading-relaxed text-muted">
             {offer.promise} · 周薪 {formatMoney(offer.wage)}
             {!offer.loan && <><br />转会费 {formatMoney(offer.fee)} · 签字费 {formatMoney(offer.bonus)}（佣金 5%）</>}
           </p>
           <div className="flex flex-wrap gap-2">
             <button className="btn-primary min-h-11 px-3 text-xs" onClick={() => void act({ type: 'accept', id: offer.id })}>接受报价</button>
-            {!offer.loan && offer.rounds < 2 && (
+            {!offer.loan && offer.rounds < 2 && !offer.canNegotiate &&
+              <span className="self-center text-xs text-muted">预算不足以继续加薪</span>}
+            {offer.canNegotiate && (
               <button className={actionClass} onClick={() => void act({ type: 'negotiate', id: offer.id })}>
                 {offer.rounds ? '再谈 · 可能撤回' : '协商周薪'}
               </button>

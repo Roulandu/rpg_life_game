@@ -3,6 +3,7 @@ import type { WorldState } from '../domain'
 import { createRng } from '../lib'
 import { divisions, saveStandings } from './foreignStandings'
 import { prepareDestination } from './foreignCalendar'
+import { affordable, scouting } from './recruitment'
 import { sign } from './transfers'
 import { matchInProgress } from './dayContext'
 
@@ -21,11 +22,14 @@ export function foreignOffers(w: WorldState) {
     const { teams, state } = divisions(w, country.code)
     const top = state.top.map(id => teams.get(id)!).filter(t => t.strength <= standard + 8)
     const targets = top.length ? top : state.lower.map(id => teams.get(id)!).filter(t => t.strength <= standard + 8)
-    if (!targets.length) return []
-    const club = rng.pick(targets)
     const wage = Math.round(p.contract.wageWeekly * rng.float(1.03, 1.26))
+    const candidate = targets.map(team => scouting(w, team))
+      .filter(c => c.interested && affordable(w, c.funds, { wage, bonus: wage * 3, fee: 0 }))
+      .sort((a, b) => b.score - a.score)[0]
+    if (!candidate) return []
+    const { team: club, fit } = candidate
     return [{ id: w.season + ':abroad:' + end + ':' + club.id, country: country.nameZh, name: club.name, clubId: club.id,
-      loan: false, rounds: 0, fee: Math.min(club.strength * 240000, Math.round(p.value * 0.7)),
+      fit, loan: false, rounds: 0, fee: Math.min(club.strength * 240000, Math.round(p.value * 0.7)),
       bonus: wage * 3, wage, promise: overall(p) >= club.strength ? '主力竞争' : '轮换培养' }]
   }).slice(0, 2)
 }
@@ -34,6 +38,7 @@ export function foreignOffers(w: WorldState) {
 export function signAbroad(w: WorldState, id: string, destination: Destination): string | null {
   const offer = foreignOffers(w).find(o => o.id === id)
   if (!offer || !destination.clubs[offer.clubId]) return null
+  if (!affordable(w, destination.clubs[offer.clubId], offer)) return null
   const user = w.players[w.playerId]
   const fixtures = prepareDestination(w, destination, offer.clubId)
   const old = w.clubs[w.clubId]

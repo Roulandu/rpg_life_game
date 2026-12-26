@@ -1,34 +1,34 @@
 import { clamp, computeClubStrength, overall, windowEnd } from '../domain'
 import type { CareerAction, Club, WorldState } from '../domain'
 import { createRng } from '../lib'
+import { affordable, recruitment } from './recruitment'
 import { changeContacts } from './clubContacts'
 import { settleCash } from './cash'
 import { pushFinanceLedger } from './financeDaily'
 import { getRelationshipByRole } from './relationships'
 
-function interest(w: WorldState, club: Club): number {
-  const p = w.players[w.playerId]
-  const same = club.squadIds.map(id => w.players[id]).filter(other => other.position === p.position)
-  const competition = Math.max(0, ...same.map(overall))
-  const growth = Math.max(0, p.potential - overall(p)) * (p.age < 23 ? 0.4 : 0.1)
-  const fit = overall(p) - competition + growth + p.reputation.national * 0.1
-  return fit + createRng(w.seed, 'interest', w.season, windowEnd(w.week), club.id).float(-3, 3)
-}
-
 function freeWindow(w: WorldState) {
   return w.week > w.totalWeeks - 4 && w.players[w.playerId].contract.endSeason === w.season
 }
 
-function terms(w: WorldState, club: Club, index: number) {
+function terms(w: WorldState, club: Club, index: number, nextRound = false) {
   const p = w.players[w.playerId]
   const free = freeWindow(w)
   const loan = !free && index === 1
   const id = [w.season, windowEnd(w.week), club.id, free ? 'free' : loan ? 'loan' : 'transfer'].join(':')
-  const rounds = w.office?.counter[id] ?? 0
+  const rounds = (w.office?.counter[id] ?? 0) + Number(nextRound)
   const wage = loan ? p.contract.wageWeekly : Math.round(p.contract.wageWeekly * (1.08 + rounds * 0.06))
   const fee = loan || free ? 0 : Math.min(club.budget, Math.round(p.value * 0.7))
   const promise = overall(p) >= club.strength.overall ? '主力竞争' : '轮换培养'
   return { id, clubId: club.id, wage, loan, fee, promise, rounds, bonus: loan ? 0 : wage * 3 }
+}
+
+function canBid(w: WorldState, club: Club, offer: Offer) {
+  return affordable(w, club, offer) && (offer.loan || freeWindow(w) || offer.fee >= offer.wage)
+}
+
+function canRaise(w: WorldState, club: Club, offer: Offer) {
+  return !offer.loan && offer.rounds < 2 && canBid(w, club, terms(w, club, 0, true))
 }
 
 export function careerOffers(w: WorldState) {
@@ -38,10 +38,17 @@ export function careerOffers(w: WorldState) {
   if (!freeWindow(w) && (!end || office.signed === w.season + ':' + end)) return []
   const ranked = Object.values(w.clubs)
     .filter(club => club.id !== w.clubId && club.budget > 0)
-    .map(club => ({ club, score: interest(w, club) }))
+    .map(club => recruitment(w, club))
+    .filter(candidate => candidate.interested)
     .sort((a, b) => b.score - a.score || (a.club.id < b.club.id ? -1 : 1))
-  return ranked.slice(0, 3).map(({ club }, i) => terms(w, club, i))
-    .filter(offer => !office.refused.includes(offer.id))
+  const offers = []
+  for (const { club, fit } of ranked) {
+    const offer = terms(w, club, offers.length)
+    if (!canBid(w, club, offer)) continue
+    offers.push({ ...offer, fit, canNegotiate: canRaise(w, club, offer) })
+    if (offers.length === 3) break
+  }
+  return offers.filter(offer => !office.refused.includes(offer.id))
 }
 
 function relocate(w: WorldState, clubId: string): void {
@@ -120,7 +127,7 @@ export function transferAction(w: WorldState, action: CareerAction): string | nu
 }
 
 function negotiate(w: WorldState, offer: Offer): string | null {
-  if (offer.loan || offer.rounds >= 2) return null
+  if (!canRaise(w, w.clubs[offer.clubId], offer)) return null
   const office = w.office!
   const agent = getRelationshipByRole(w, 'agent')?.trust ?? 50
   if (offer.rounds && createRng(w.seed, 'counter', offer.id).chance(clamp(0.8 - agent / 150, 0.1, 0.8))) {
