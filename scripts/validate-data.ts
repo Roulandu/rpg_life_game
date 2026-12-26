@@ -1,4 +1,4 @@
-import denylistJson from '../data/denylist/england.json'
+import { countryIssues } from './quality/countryPacks'
 import knownNamesJson from '../data/names/known.json'
 import transliterationJson from '../data/names/transliteration.json'
 import {
@@ -21,35 +21,9 @@ import { STARTING_CLUBS } from '../src/world/data/england'
 const errors: string[] = []
 const LATIN = /[A-Za-z]/
 
-function normalize(value: string): string {
-  return value
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]/g, '')
-}
-
-function levenshtein(a: string, b: string): number {
-  if (a === b) return 0
-  const previous = Array.from({ length: b.length + 1 }, (_, index) => index)
-  for (let i = 1; i <= a.length; i += 1) {
-    let diagonal = previous[0]
-    previous[0] = i
-    for (let j = 1; j <= b.length; j += 1) {
-      const temp = previous[j]
-      previous[j] = Math.min(
-        previous[j] + 1,
-        previous[j - 1] + 1,
-        diagonal + (a[i - 1] === b[j - 1] ? 0 : 1),
-      )
-      diagonal = temp
-    }
-  }
-  return previous[b.length]
-}
+errors.push(...countryIssues(COUNTRY_PACKS))
 
 const seenClubIds = new Set<string>()
-const seenClubNames = new Set<string>()
 const seenLeagueIds = new Set<string>()
 const clubIds = new Set<string>()
 
@@ -69,10 +43,6 @@ for (const pack of COUNTRY_PACKS) {
     seenClubIds.add(club.id)
     clubIds.add(club.id)
 
-    const nameKey = `${normalize(club.nameEn)}|${club.nameZh}`
-    if (seenClubNames.has(nameKey)) errors.push(`俱乐部名称重复：${club.nameZh}`)
-    seenClubNames.add(nameKey)
-
     if (!leaguesByTier.has(club.tier)) {
       errors.push(`俱乐部 ${club.id} 找不到 tier ${club.tier} 的联赛`)
     }
@@ -84,18 +54,6 @@ for (const pack of COUNTRY_PACKS) {
     }
     if (!pack.namePools[pack.nameZh]) {
       errors.push(`数据包 ${pack.code} 缺少本国姓名池`)
-    }
-  }
-
-  for (const denylistName of denylistJson.clubs) {
-    const target = normalize(denylistName)
-    for (const club of pack.clubs) {
-      const candidate = normalize(club.nameEn)
-      if (candidate === target) {
-        errors.push(`俱乐部名与真实球队相同：${club.nameEn}（${denylistName}）`)
-      } else if (target.length >= 12 && candidate.length >= 12 && levenshtein(candidate, target) <= 1) {
-        errors.push(`俱乐部名与真实球队过于接近：${club.nameEn}（${denylistName}）`)
-      }
     }
   }
 

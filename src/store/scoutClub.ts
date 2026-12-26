@@ -19,7 +19,7 @@ export function clubSummary(w: WorldState, id: string) {
   const squadStatus = loaded ? 'materialized' as const : 'metadata' as const
   const table = w.international?.pyramid?.[id.split(':')[1]]
   const tier = loaded?.clubs[id].tier ?? (table ? (table.top.includes(id) ? 1 : 2) : seed.tier)
-  return { id, name: seed.nameZh, squadStatus, tier }
+  return { id, name: loaded?.clubs[id].nameZh ?? seed.nameZh, squadStatus, tier }
 }
 
 function profile(p: Player) {

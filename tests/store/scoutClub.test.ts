@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { clubSummary, scoutClub } from '../../src/store'
+import { clubSummary, scoutClub } from '../../src/store/scoutClub'
 import { foreignOffers, signAbroad } from '../../src/engine'
 import { createLeaguesAndClubs } from '../../src/world'
 import { readyWorld } from '../fixtures/matchday'
@@ -47,4 +47,13 @@ it('跨国租借期间按母国快照查队，不把租出球员计入母队', (
   expect(clubSummary(w, old)?.squadStatus).toBe('materialized')
   expect(scoutClub(w, old)?.squad.map(p => p.id)).toEqual(w.loanHome!.clubs[old].squadIds)
   expect(scoutClub(w, old)?.squad.some(p => p.id === w.playerId)).toBe(false)
+})
+it('查队保留旧档中的名称，未加载的同一身份可使用新版名称', () => {
+  const w = readyWorld(1)
+  const id = 'club:ENG:2:02'
+  w.clubs[id].nameZh = '原存档队名'
+  expect(scoutClub(w, id)?.name).toBe('原存档队名')
+  const o = foreignOffers(w)[0]
+  expect(signAbroad(w, o.id, createLeaguesAndClubs(w.seed, o.clubId))).toBeTruthy()
+  expect(clubSummary(w, id)?.name).toBe('曼彻斯特织工')
 })

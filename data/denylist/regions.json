@@ -1,0 +1,17 @@
+{
+  "ENG": ["曼彻斯特联", "曼彻斯特城", "阿森纳", "切尔西", "托特纳姆热刺"],
+  "ESP": ["皇家马德里", "马德里竞技", "巴塞罗那", "Real Madrid", "Atletico de Madrid", "FC Barcelona"],
+  "GER": ["拜仁慕尼黑", "多特蒙德", "Bayern München", "Borussia Dortmund"],
+  "FRA": ["巴黎圣日耳曼", "里昂奥林匹克", "Paris Saint-Germain", "Olympique Lyonnais"],
+  "ITA": ["尤文图斯", "国际米兰", "AC米兰", "Juventus", "Internazionale Milano", "AC Milan"],
+  "JPN": ["浦和红钻", "鹿岛鹿角", "Urawa Red Diamonds", "Kashima Antlers"],
+  "KOR": ["全北现代汽车", "蔚山现代", "Jeonbuk Hyundai Motors", "Ulsan Hyundai"],
+  "CHN": ["北京国安", "上海申花", "山东泰山", "Beijing Guoan", "Shanghai Shenhua", "Shandong Taishan"],
+  "BRA": ["弗拉门戈", "帕尔梅拉斯", "Flamengo", "Palmeiras"],
+  "ARG": ["博卡青年", "河床", "Boca Juniors", "River Plate"],
+  "POR": ["本菲卡", "波尔图", "Benfica", "FC Porto"],
+  "NED": ["阿贾克斯", "费耶诺德", "Ajax Amsterdam", "Feyenoord"],
+  "NGA": ["安耶巴", "卡诺支柱", "Enyimba", "Kano Pillars"],
+  "BEL": ["安德莱赫特", "布鲁日", "Anderlecht", "Club Brugge"],
+  "MEX": ["墨西哥美洲", "瓜达拉哈拉", "Club América", "CD Guadalajara"]
+}
