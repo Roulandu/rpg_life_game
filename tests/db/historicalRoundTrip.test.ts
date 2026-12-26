@@ -16,6 +16,15 @@ import { v12LiveWorld } from '../fixtures/saveV12'
 import { legacyCareer } from '../fixtures/saveV13'
 import { readyWorld } from '../fixtures/matchday'
 
+function prior26() {
+  const w = readyWorld()
+  w.version = 26
+  const parent = Object.keys(w.clubs).find(id => id !== w.clubId)!
+  w.players[w.playerId].contract.clubId = parent
+  w.office!.loan = { parent, until: w.season }
+  return w
+}
+
 function prior25() {
   const w = readyWorld()
   w.version = 25
@@ -66,7 +75,7 @@ function verifyFields(version: number, migrated: WorldState) {
 const versions: (() => WorldState)[] = [
   legacyWorld, () => liveV2World().world, liveV3World, v4World, v5LiveWorld,
   v6BusySundayWorld, v7LiveWorld, v8LiveWorld, v9LiveWorld, v10LiveWorld, v11LiveWorld, v12LiveWorld,
-  () => legacyCareer(13), () => legacyCareer(14), () => prior(15), () => prior(16), () => prior(17), () => prior(18), () => prior(19), () => prior(20), () => prior(21), () => prior(22), prior23, prior24, prior25,
+  () => legacyCareer(13), () => legacyCareer(14), () => prior(15), () => prior(16), () => prior(17), () => prior(18), () => prior(19), () => prior(20), () => prior(21), () => prior(22), prior23, prior24, prior25, prior26,
 ]
 
 it.each(versions.map((make, i) => ({ version: i + 1, make })))('历史档 v$version 经文件迁移及再导出保持进度', ({ version, make }) => {
@@ -76,6 +85,7 @@ it.each(versions.map((make, i) => ({ version: i + 1, make })))('历史档 v$vers
   const migrated = importWorld(JSON.stringify(envelope))
   expect(migrated.version).toBe(CURRENT_SAVE_VERSION)
   verifyFields(version, migrated)
+  if (version === 26) expect(migrated.office!.loan).toMatchObject({ days: 0, hostPaid: 0, parentPaid: 0 })
   if (version === 25) {
     expect(migrated.office!.promise).toBe('轮换培养')
     expect(migrated.office!.playingTime).toBeUndefined()

@@ -1,6 +1,6 @@
 import { dateForSeasonWeekDay } from '../lib'
 import { settleCash } from './cash'
-import { DAYS_PER_WEEK, absoluteDay, clamp, round1, staffWeeklyTotal } from '../domain'
+import { loanPay, DAYS_PER_WEEK, absoluteDay, clamp, round1, staffWeeklyTotal } from '../domain'
 import type { FinanceLedgerEntry, WorldState } from '../domain'
 
 export interface WeeklyFinanceResult {
@@ -52,6 +52,11 @@ function applyDebtPenalty(world: WorldState): void {
  */
 export function accrueDailyFinance(world: WorldState): void {
   refreshWeeklyRates(world)
+  const loan = world.office?.loan
+  if (loan) {
+    loan.days = (loan.days ?? 0) + 1
+    Object.assign(loan, loanPay(world.finance.weeklyWage, loan.days))
+  }
   const income = world.finance.weeklyWage + weeklySponsorshipIncome(world)
   // 原有 18% 比例中，12% 为游戏税费，6% 为浮动生活费，另加固定开支。
   world.finance.pendingTax = (world.finance.pendingTax ?? 0) + world.finance.weeklyWage * 0.12 / DAYS_PER_WEEK

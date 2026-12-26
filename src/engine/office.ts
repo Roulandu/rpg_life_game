@@ -154,7 +154,7 @@ export function officeDeadline(w: WorldState): boolean {
 
 export function officeSeasonEnd(w: WorldState) {
   if (!w.office) return
-  returnLoan(w)
+  returnLoan(w, true)
   w.office.counter = {}
   w.office.refused = []
 }

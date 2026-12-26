@@ -6,6 +6,7 @@ import { prepareDestination } from './foreignCalendar'
 import { affordable, scouting } from './recruitment'
 import { advised, agentRates } from './agentAdvice'
 import { contractTerms, transferPrice } from './contractTerms'
+import { retainHome } from './loans'
 import { sign } from './transfers'
 import { matchInProgress } from './dayContext'
 
@@ -38,7 +39,7 @@ export function foreignOffers(w: WorldState) {
     const price = transferPrice(p, club.strength * 240000)
     const canNegotiate = rounds < 2 && affordable(w, candidate.funds, { ...price, wage: next, bonus: next * 3 })
     if (w.office!.refused.includes(id) || !affordable(w, candidate.funds, { ...price, wage, bonus: wage * 3 })) return []
-    return [advised(w, { id, expiresWeek: offerDeadline(w.week), country: country.nameZh, name: club.name, clubId: club.id,
+    return [advised(w, { id, loanId: id + ':loan', expiresWeek: offerDeadline(w.week), country: country.nameZh, name: club.name, clubId: club.id,
       fit, loan: false, rounds, ...price, ...contractTerms(wage), canNegotiate,
       bonus: wage * 3, wage, promise: overall(p) >= club.strength ? '主力竞争' : '轮换培养' })]
   }).slice(0, 2)
@@ -46,13 +47,17 @@ export function foreignOffers(w: WorldState) {
 
 /** 签约前回放目标国家已完成的场次，不补发工资、奖金或球员出场。 */
 export function signAbroad(w: WorldState, id: string, destination: Destination): string | null {
-  const offer = foreignOffers(w).find(o => o.id === id)
-  if (!offer || !destination.clubs[offer.clubId]) return null
+  const bid = foreignOffers(w).find(o => o.id === id || o.loanId === id)
+  if (!bid || !destination.clubs[bid.clubId]) return null
+  const offer = id === bid.loanId ? {
+    ...bid, id, loan: true, wage: w.players[w.playerId].contract.wageWeekly, fee: 0, bonus: 0,
+  } : bid
   if (!affordable(w, destination.clubs[offer.clubId], offer)) return null
   const user = w.players[w.playerId]
   const fixtures = prepareDestination(w, destination, offer.clubId)
   const old = w.clubs[w.clubId]
   saveStandings(w, old.countryCode)
+  if (offer.loan) retainHome(w)
   w.clubs = { ...destination.clubs, [old.id]: old }
   w.players = { ...w.players, ...destination.players }
   const note = sign(w, offer)

@@ -1,5 +1,6 @@
 import { beforeEach, expect, it } from 'vitest'
-import { foreignOffers, useGameStore } from '../../src/store'
+import { foreignOffers } from '../../src/store'
+import { useGameStore } from '../../src/store/gameStore'
 import { loadWorld } from '../../src/db'
 import { clearStore } from '../fixtures/storeHarness'
 import { readyWorld } from '../fixtures/matchday'
@@ -38,4 +39,17 @@ it('回归: 开季首日跨国签约按需展开目标联赛，保留生涯与�
   expect(foreignOffers(w)).toContainEqual(offer)
   w.week = 5
   expect(foreignOffers(w)).toEqual([])
+})
+
+it('跨国租借落盘，母国球员不能被重复注册到暂存名单', async () => {
+  const w = readyWorld(42)
+  const offer = foreignOffers(w)[0]
+  useGameStore.setState({ world: w, saveId: 'foreign-loan' })
+  const act = useGameStore.getState().actOnCareer
+  expect(await act({ type: 'abroad', id: offer.loanId })).toBe(true)
+  const saved = (await loadWorld('foreign-loan'))!
+  expect(saved.clubId).toBe(offer.clubId)
+  expect(saved.loanHome!.clubs[w.clubId].squadIds).not.toContain(w.playerId)
+  expect(await act({ type: 'recall' })).toBe(true)
+  expect((await loadWorld('foreign-loan'))!.clubId).toBe(w.clubId)
 })

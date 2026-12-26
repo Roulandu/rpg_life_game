@@ -211,6 +211,8 @@ export function applySeasonTransition(
 ): SeasonRetirement {
   applyPromotion(world, evaluation.movement)
   finishForeignSeason(world)
+  const stats = { ...evaluation.stats }
+  officeSeasonEnd(world)
   agePlayers(world)
   replenishSquads(world)
 
@@ -219,12 +221,11 @@ export function applySeasonTransition(
     endedSeason: evaluation.endedSeason,
     user,
     club: evaluation.club,
-    stats: evaluation.stats,
+    stats,
     averageRating: evaluation.averageRating,
     note: evaluation.summary.note,
   })
 
-  officeSeasonEnd(world)
   clearFreeMarket(world)
   renewContracts(world, evaluation.endedSeason, evaluation.nextSeason)
   world.seasonSummaries.push(evaluation.summary)

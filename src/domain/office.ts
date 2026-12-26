@@ -22,7 +22,12 @@ export const officeSchema = z.object({
   }).optional(),
   counter: z.record(z.string(), z.number().int().min(0).max(2)),
   refused: z.array(z.string()),
-  loan: z.object({ parent: z.string(), until: z.number().int() }).optional(),
+  loan: z.object({
+    parent: z.string(), until: z.number().int(),
+    days: z.number().int().nonnegative().optional(),
+    parentPaid: z.number().int().nonnegative().optional(),
+    hostPaid: z.number().int().nonnegative().optional(),
+  }).optional(),
   promise: z.string().optional(),
   playingTime: playingTime.optional(),
   socialWeek: z.string().optional(),

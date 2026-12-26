@@ -2,6 +2,7 @@ import { competitionStage, competitionWeeks, leagueRules } from '../../domain'
 import type { CupGame, WorldState } from '../../domain'
 import { formatMoney } from '../../lib'
 import { foreignOffers, useGameStore } from '../../store'
+import { LoanOption } from './LoanTerms'
 import { AgentAdvice } from './AgentAdvice'
 import { PromiseTerms } from './PlayingTime'
 import { ContractTerms } from './ContractTerms'
@@ -33,6 +34,12 @@ export function InternationalOffers({ world }: Props) {
           <button type="button" className="btn-secondary min-h-11 px-3" onClick={() => void act({ type: 'abroad', id: o.id })}>
             跨国签约 · {o.name}
           </button>
+          <div className="border-t border-line-soft pt-1">
+            <LoanOption world={world} />
+            <button type="button" className="btn-secondary min-h-11 px-3" onClick={() => void act({ type: 'abroad', id: o.loanId })}>
+              跨国租借 · {o.name}
+            </button>
+          </div>
         </Card>
       ))}
     </section>

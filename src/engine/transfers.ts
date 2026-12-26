@@ -1,6 +1,7 @@
 import { computeClubStrength, offerDeadline, offerId, overall, windowEnd } from '../domain'
 import type { CareerAction, Club, WorldState } from '../domain'
 import { createRng } from '../lib'
+import { closeLoan, restoreHome } from './loans'
 import { contractTerms, transferPrice } from './contractTerms'
 import { affordable, recruitment } from './recruitment'
 import { changeContacts } from './clubContacts'
@@ -76,15 +77,13 @@ function relocate(w: WorldState, clubId: string): void {
   changeContacts(w, old, club)
 }
 
-export function returnLoan(w: WorldState): string | null {
+export function returnLoan(w: WorldState, ending = false): string | null {
   const office = w.office
   if (!office?.loan) return null
   const parent = office.loan.parent
+  if (w.loanHome) restoreHome(w, parent, ending)
   relocate(w, parent)
-  delete office.loan
-  delete office.promise
-  delete office.playingTime
-  return '租借结束，回到' + w.clubs[parent].nameZh
+  return closeLoan(w, ending)
 }
 
 type Offer = ReturnType<typeof terms>
@@ -98,7 +97,7 @@ export function sign(w: WorldState, offer: Offer): string {
   office.promise = offer.promise
   office.playingTime = { clubId: next.id, games: 0, minutes: 0 }
   if (offer.loan) {
-    office.loan = { parent: old.id, until: w.season }
+    office.loan = { parent: old.id, until: w.season, days: 0, parentPaid: 0, hostPaid: 0 }
   } else {
     old.budget += offer.fee
     next.budget -= offer.fee

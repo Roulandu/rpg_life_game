@@ -253,3 +253,5 @@ export { foreignDivision, regionalIdentity } from './international'
 export type { CupGame, CupTeam, ContinentalCup } from './international'
 
 export { leagueRules, promotionPlaces } from './leagueRules'
+
+export { migrateLoan, loanPay } from './loan'

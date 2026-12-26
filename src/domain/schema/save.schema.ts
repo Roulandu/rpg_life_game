@@ -1,3 +1,4 @@
+import { validLoan } from '../loan'
 import { uniqueMatchDays } from '../competition'
 import { validInternational, validPyramid } from './internationalIntegrity'
 import { internationalSchema } from '../international'
@@ -161,6 +162,11 @@ export const worldSchema = z
     // v5 之前没有日时钟：校验要放行旧结构，缺失字段由迁移补齐，不能在这里卡住导入。
     day: z.number().int().min(1).max(7).optional(),
     office: officeSchema.optional(),
+    loanHome: z.object({
+      players: z.record(z.string(), playerSchema),
+      clubs: z.record(z.string(), clubSchema),
+      leagues: z.record(z.string(), leagueSchema),
+    }).optional(),
     international: internationalSchema.optional(),
     cupStartSeason: z.number().int().positive().optional(),
     totalWeeks: z.number().int().positive(),
@@ -217,7 +223,7 @@ export const worldSchema = z
     return !w.office?.loan && deal.clubId !== w.clubId && Object.hasOwn(w.clubs, deal.clubId) &&
       w.players[w.playerId]?.contract.endSeason === w.season && w.week > w.totalWeeks - 4
   }, { message: '免签预合同无效' })
-  .refine(w => !w.office?.loan || (w.office.loan.parent !== w.clubId && Object.hasOwn(w.clubs, w.office.loan.parent)), {
+  .refine(w => validLoan(w as unknown as WorldState), {
     message: '租借母队无效',
   })
   .refine((world) => Boolean(world.players[world.playerId]), {

@@ -5,6 +5,7 @@ import type { WorldState } from '../../domain'
 import { formatDayLabel, formatMoney } from '../../lib'
 import { careerOffers, selectionAdvice, sponsorOffer, useGameStore } from '../../store'
 import { Card, SectionTitle } from '../components/Card'
+import { LoanOption, LoanTerms } from '../components/LoanTerms'
 import { AgentAdvice } from '../components/AgentAdvice'
 import { PlayingTime, PromiseTerms } from '../components/PlayingTime'
 import { ContractTerms } from '../components/ContractTerms'
@@ -66,7 +67,7 @@ function CurrentContract({ world }: Props) {
         <ContractTerms terms={deal} />
         <PlayingTime world={world} />
         {world.office?.promise && <p className="mt-1 text-xs">球队定位 · {world.office.promise}</p>}
-        {loan && <p className="mt-2 text-xs">租借至季末 · 母队 {world.clubs[loan.parent].nameZh}</p>}
+        <LoanTerms world={world} />
         <p className="mt-3 text-sm text-accent">
           {windowLabel(world)}
         </p>
@@ -98,7 +99,7 @@ function Offers({ world }: Props) {
           </div>
           <OfferFit fit={offer.fit} world={world} expiresWeek={offer.expiresWeek} />
           <PromiseTerms role={offer.promise} />
-          {!offer.loan && <ContractTerms terms={offer} />}
+          {offer.loan ? <LoanOption world={world} /> : <ContractTerms terms={offer} />}
           <p className="my-2 text-xs leading-relaxed text-muted">
             {offer.promise} · 周薪 {formatMoney(offer.wage)}
             {!offer.loan && <><br />转会费 {formatMoney(offer.fee)}</>}

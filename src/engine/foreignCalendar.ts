@@ -54,6 +54,7 @@ export function prepareDestination(w: WorldState, destination: Destination, club
   const view = { ...w, ...destination, fixtures, clubId }
   for (const f of Object.values(fixtures)) {
     if (f.status !== 'played') continue
+    if (destination === w.loanHome && w.international?.pyramid?.[code]?.scores[f.id]) continue
     const day = { ...view, week: f.week, day: fixtureDayOf(f) }
     applyBackgroundMatchStats(day, f, view.clubs[f.homeId], view.clubs[f.awayId])
   }

@@ -1,6 +1,7 @@
 import { nations } from '../domain'
 import type { WorldState } from '../domain'
 import { divisionIds, foreignCalendar } from './foreignStandings'
+import { finishHomeSeason } from './loans'
 import { applyPromotion, promotionResult } from './promotion'
 
 function endForeignSeason(w: WorldState, code: string) {
@@ -22,9 +23,13 @@ export function finishForeignSeason(w: WorldState) {
   if (!record || w.season < record.start) return
   const pyramid = record.pyramid ??= {}
   const active = w.clubs[w.clubId].countryCode
+  const parent = w.office?.loan?.parent
+  const homeCode = parent && w.loanHome?.clubs[parent].countryCode
   for (const { code } of nations) {
+    if (code === homeCode) continue
     pyramid[code] = code === active
       ? { ...divisionIds(w), champion: record.qualified?.[0], scores: {} }
       : endForeignSeason(w, code)
   }
+  finishHomeSeason(w)
 }

@@ -88,3 +88,12 @@ it('协商后经纪人提示真实的二轮风险和签字费净额', async () =
   fireEvent.click(screen.getAllByRole('button', { name: '协商周薪' })[0])
   expect(await screen.findByText(/再谈撤回风险 [0-9]+%/)).toBeInTheDocument()
 })
+
+it('海外租借显示分摊与母队，窗口内可提前回归', async () => {
+  const world = readyWorld(42)
+  useGameStore.setState({ world, saveId: 'loan', busy: false })
+  render(<MemoryRouter><OfficeScreen /></MemoryRouter>)
+  fireEvent.click(screen.getAllByRole('button', { name: /跨国租借/ })[0])
+  expect(await screen.findByText(/母队承担 40%.*租入队承担 60%/)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '提前回归' })).toBeEnabled()
+})

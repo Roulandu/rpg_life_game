@@ -221,6 +221,7 @@ export interface WorldState {
   international?: import('./international').International
   cupStartSeason?: number
   office?: import('./office').CareerOffice
+  loanHome?: Pick<WorldState, 'clubs' | 'leagues' | 'players'>
   lastMatch: MatchReport | null
   weekPlan: WeeklyPlan
   pendingDayPlan?: PendingDayPlan | null

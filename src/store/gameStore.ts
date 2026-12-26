@@ -16,7 +16,7 @@ import { createUiSlice } from './uiSlice'
 import type { GameStore } from './types'
 
 function moveAbroad(w: WorldState, id: string) {
-  const offer = foreignOffers(w).find(o => o.id === id)
+  const offer = foreignOffers(w).find(o => o.id === id || o.loanId === id)
   if (!offer) return null
   const next = createLeaguesAndClubs(w.seed + w.season, offer.clubId)
   return signAbroad(w, id, next)
