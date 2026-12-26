@@ -31,3 +31,15 @@ export function uniqueMatchDays(fixtures: Record<string, Fixture>): boolean {
   }
   return true
 }
+const prizes = [
+  { label: '小组赛胜场', amount: 100000, reputation: 1 },
+  { label: '八强胜场', amount: 500000, reputation: 2 },
+  { label: '半决赛胜场', amount: 1000000, reputation: 3 },
+  { label: '冠军', amount: 3000000, reputation: 6 },
+] as const
+
+/** 输入从 1 开始的轮次，返回获胜方的奖金（便士）和洲际声望。 */
+export function continentalPrize(round: number) {
+  if (!Number.isInteger(round) || round < 1 || round > competitionWeeks.continental.length) return undefined
+  return prizes[Math.max(0, round - 6)]
+}

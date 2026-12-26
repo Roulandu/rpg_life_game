@@ -1,3 +1,4 @@
+import { continentalRewards } from './continentalRewards'
 import { decide } from './domesticCup'
 import { competitionWeeks, foreignDivision, leagueRules, nations } from '../domain'
 import type { ContinentalCup, CupGame, CupTeam, WorldState } from '../domain'
@@ -126,7 +127,10 @@ export function continentalDay(w: WorldState): boolean {
   const index = games.findIndex(g => g.home === w.clubId || g.away === w.clubId)
   if (index < 0) {
     cup.games.push(...games)
-    if (games.length === 1) cup.champion = games[0].winner
+    if (games.length === 1) {
+      cup.champion = games[0].winner
+      continentalRewards(w, games[0], round + 1)
+    }
     return false
   }
   const [mine] = games.splice(index, 1)

@@ -1,4 +1,4 @@
-import { competitionStage, competitionWeeks, leagueRules } from '../../domain'
+import { continentalPrize, competitionStage, competitionWeeks, leagueRules } from '../../domain'
 import type { CupGame, WorldState } from '../../domain'
 import { formatMoney } from '../../lib'
 import { foreignOffers, useGameStore } from '../../store'
@@ -77,7 +77,8 @@ export function TournamentRecord({ world }: Props) {
     <section className="mt-4">
       <SectionTitle>洲际杯</SectionTitle>
       <Card className="space-y-2 text-xs leading-relaxed">
-        <p>顶级联赛前 {continental} 名与国内杯冠军晋级下届比赛，资格重合只占一席。16 队分四组，主客场双循环，前两名晋级八强。客场额外消耗 5 点体能。</p>
+        <p>顶级联赛前 {continental} 名与国内杯冠军晋级下届比赛，资格重合只占一席。16 队分四组，主客场双循环，前两名晋级八强。客场和中立场额外消耗 5 点体能。</p>
+        <p className="text-muted">小组赛每胜 {formatMoney(continentalPrize(1)!.amount)} · 八强获胜 {formatMoney(continentalPrize(7)!.amount)} · 半决赛获胜 {formatMoney(continentalPrize(8)!.amount)} · 夺冠 {formatMoney(continentalPrize(9)!.amount)}</p>
         {cup && <p className="font-semibold text-accent">{cup.season} 赛季 · {names.has(world.clubId) ? '已入围' : '本队未入围'}</p>}
         {cup?.champion && <p>冠军 · {names.get(cup.champion)}</p>}
         {games.map(g => <GameLine key={g.week} game={g} names={names} />)}

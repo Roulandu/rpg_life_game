@@ -1,6 +1,7 @@
 import { clamp, competitionWeeks } from '../domain'
 import type { CupGame, Fixture, MatchReport, WorldState } from '../domain'
 import { decide } from './domesticCup'
+import { continentalRewards } from './continentalRewards'
 import { addOpponent } from './guestSquad'
 
 type Live = NonNullable<NonNullable<WorldState['international']>['live']>
@@ -42,6 +43,7 @@ function recordCup(w: WorldState, live: Live, fixture: Fixture, report: MatchRep
   }
   cup.games.splice(live.slot, 0, game)
   if (fixture.round === competitionWeeks.continental.length) cup.champion = game.winner
+  continentalRewards(w, game, fixture.round)
   const p = w.players[w.playerId]
   if (game.neutral || game.away === w.clubId) p.fitness = clamp(p.fitness - 5, 0, 100)
 }

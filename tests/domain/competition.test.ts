@@ -31,3 +31,10 @@ it('附加赛首回合由低排位队主场开球，总分必须按球队换位�
   game.a = 3
   expect(() => assertWorld(w)).toThrow()
 })
+it('洲际杯奖励只覆盖六轮小组赛和三轮淘汰赛', async () => {
+  const { continentalPrize } = await import('../../src/domain/competition')
+  expect(continentalPrize(0)).toBeUndefined()
+  expect(continentalPrize(1)).toEqual(continentalPrize(6))
+  expect(continentalPrize(9)).toMatchObject({ amount: 3000000, reputation: 6 })
+  expect(continentalPrize(10)).toBeUndefined()
+})
