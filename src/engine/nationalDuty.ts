@@ -1,6 +1,9 @@
-import { clamp, internationalWeeks, nations, overall, positionGroup } from '../domain'
+import { internationalWeeks, nations, overall } from '../domain'
 import type { Player, WorldState } from '../domain'
 import { createRng } from '../lib'
+
+import { guestSquad } from './guestSquad'
+import { scheduleInternational } from './internationalMatch'
 
 function tierFor(age: number) {
   if (age <= 17) return 'U17'
@@ -23,28 +26,11 @@ function playInternational(w: WorldState, key: string, rating: number, score: nu
   const rng = createRng(w.seed, 'international', key, p.nationality)
   const tier = tierFor(p.age)
   const rival = rng.pick(nations.filter(n => n.nameZh !== p.nationality))
-  const minutes = score >= 3 ? rng.int(65, 90) : rng.int(16, 40)
-  const diff = (rating - rival.reputation) / 35
-  const scored = rng.poisson(Math.max(0.4, 1.35 + diff))
-  const conceded = rng.poisson(Math.max(0.4, 1.25 - diff))
-  const share = { GK: 0, DEF: 0.035, MID: 0.11, FWD: 0.24 }[positionGroup(p.position)]
-  let goals = 0
-  let assists = 0
-  for (let i = 0; i < scored; i++) {
-    if (rng.int(1, 90) > minutes) continue
-    if (rng.chance(share)) goals++
-    else if (rng.chance(share > 0 ? 0.11 : 0.005)) assists++
-  }
-  const opponent = rival.nameZh
-  const { season, week } = w
-  w.international!.matches.unshift({ season, week, tier, opponent, minutes, scored, conceded, goals, assists })
-  p.fitness = clamp(p.fitness - Math.ceil(minutes / 6) - 3, 0, 100)
-  p.reputation.national = clamp(p.reputation.national + 1 + goals, 0, 100)
-  w.news.unshift({
-    id: 'national:' + key, season, week, day: w.day, kind: 'match',
-    title: p.nationality + tier + '征召 · ' + scored + '–' + conceded + ' ' + opponent,
-    body: '国际比赛出场 ' + minutes + ' 分钟，' + goals + ' 球 ' + assists + ' 助攻。已计入国家队档案。',
-  })
+  const own = { id: w.clubId, name: p.nationality, strength: rating }
+  const squad = [...guestSquad(w, own, tier), p.id]
+  const opponent = { id: 'nation:' + rival.code, name: rival.nameZh, strength: rival.reputation }
+  const minutes = score >= 3 ? 90 : rng.int(16, 40)
+  scheduleInternational(w, { fixtureId: 'national:' + key, opponent, tier, squad, slot: 0, minutes }, true, 1)
 }
 
 /** 当天已有俱乐部赛事时让路。征召按赛季和窗口去重，国家队不改俱乐部的统计。 */

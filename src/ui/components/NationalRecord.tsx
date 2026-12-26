@@ -27,6 +27,14 @@ export function NationalRecord({ world }: { world: WorldState }) {
           {m.season} 第 {m.week} 周 · {m.tier} {m.scored}–{m.conceded} {m.opponent} · {m.minutes} 分钟
         </p>
       ))}
+      <details>
+        <summary className="min-h-11 cursor-pointer py-3 text-sm">国际比赛回顾 · 最近 8 场</summary>
+        {record.recent?.map(r => <details key={r.title} className="text-xs">
+          <summary className="min-h-11 cursor-pointer py-3">{r.title}</summary>
+          {r.lines.map((line, i) => <p key={i} className="mb-2 text-muted">{line}</p>)}
+        </details>)}
+        {!record.recent?.length && <p className="text-xs text-muted">完成国家队或洲际杯比赛后可查看关键时刻。</p>}
+      </details>
     </Card>
   </section>
 }

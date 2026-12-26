@@ -12,6 +12,13 @@ export const officeSchema = z.object({
   loan: z.object({ parent: z.string(), until: z.number().int() }).optional(),
   promise: z.string().optional(),
   socialWeek: z.string().optional(),
+  connections: z.record(z.string(), z.object({
+    name: z.string(), entries: z.array(z.string()).max(6), due: z.number().int().nonnegative().optional(),
+  })).optional(),
+  statement: z.object({ bold: z.boolean(), club: z.string(), expires: z.number().int() }).optional(),
+  press: z.object({
+    fixture: z.string(), text: z.string(), fan: z.string(), room: z.string(), response: z.string().optional(),
+  }).optional(),
   memories: z.array(z.object({ person: z.string(), text: z.string(), season: z.number(), week: z.number() })),
   carValue: z.number().int().nonnegative(),
   sponsor: z.object({
@@ -23,12 +30,12 @@ export const officeSchema = z.object({
 export type CareerOffice = z.infer<typeof officeSchema>
 
 export function newOffice(): CareerOffice {
-  return { market: [], sequence: 0, counter: {}, refused: [], memories: [], carValue: 0 }
+  return { connections: {}, market: [], sequence: 0, counter: {}, refused: [], memories: [], carValue: 0 }
 }
 
 export type CareerAction =
   | { type: 'accept' | 'negotiate' | 'decline' | 'visit' | 'interview'; id: string }
-  | { type: 'abroad' | 'retain'; id: string }
+  | { type: 'abroad' | 'retain' | 'debrief'; id: string }
   | { type: 'charity' | 'camp' }
   | { type: 'recall' | 'renew' | 'sponsor' | 'shoot' | 'buyCar' | 'sellCar' }
 

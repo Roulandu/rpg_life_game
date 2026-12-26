@@ -18,6 +18,7 @@ const matchSchema = z.object({
 }).refine(m => m.goals + m.assists <= m.scored)
 const game = z.object({
   week: count, home: z.string(), away: z.string(), a: count, b: count,
+  extra: z.tuple([count, count]).optional(), penalties: z.tuple([count, count]).optional(),
   winner: z.string().optional(), minutes: count.max(90).optional(), goals: count.optional(),
 })
 const team = z.object({ id: z.string(), name: z.string(), strength: z.number() })
@@ -26,6 +27,17 @@ const tournament = z.object({
   champion: z.string().optional(),
 })
 export const internationalSchema = z.object({
+  pyramid: z.record(z.string(), z.object({
+    top: z.array(z.string()).length(20), lower: z.array(z.string()).length(20),
+    scores: z.record(z.string(), z.tuple([count, count])), champion: z.string().optional(),
+  }).refine(p => new Set([...p.top, ...p.lower]).size === 40)).optional(),
+  recent: z.array(z.object({
+    title: z.string(), lines: z.array(z.string()).max(12),
+  })).max(8).optional(),
+  live: z.object({
+    fixtureId: z.string(), opponent: team, slot: count.max(54), tier: z.enum(tiers).optional(),
+    squad: z.array(z.string()).max(24).optional(), minutes: count.max(90).optional(),
+  }).optional(),
   former: z.record(z.string(), z.array(z.object({
     id: z.string(), name: z.string(), nameZh: z.string(), role: z.enum(['coach', 'teammate']),
     trust: z.number(), tension: z.number(), summary: z.string(), lastInteractionWeek: count.optional(),
@@ -48,13 +60,13 @@ export function regionalIdentity(p: typeof catalog.profiles[number], i: number) 
   return { id: ['club', p.code, tier, serial].join(':'), name: city + suffix, strength, city, serial }
 }
 
-export function foreignDivision(code: string): CupTeam[] {
+export function foreignDivision(code: string, tier = 1): CupTeam[] {
   const p = catalog.profiles.find(profile => profile.code === code)
-  if (!p) return england.clubs.filter(c => c.tier === 1).map(c => ({
+  if (!p) return england.clubs.filter(c => c.tier === tier).map(c => ({
     id: c.id, name: c.nameZh, strength: c.reputation,
   }))
   return Array.from({ length: 20 }, (_, i) => {
-    const { id, name, strength } = regionalIdentity(p, i)
+    const { id, name, strength } = regionalIdentity(p, i + (tier - 1) * 20)
     return { id, name, strength }
   })
 }

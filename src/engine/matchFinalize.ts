@@ -3,6 +3,7 @@ import type { Fixture, MatchReport, Player, WorldState } from '../domain'
 import type { Rng } from '../lib'
 import { createRng } from '../lib'
 import { buildMediaReaction } from './keyMomentNarrative'
+import { internationalView } from './guestSquad'
 import { creditMatchStarters } from './backgroundStats'
 import { appendEvent, appendFulltime, pickManOfTheMatch } from './matchReport'
 import { grantMoveDrops } from './moveDrops'
@@ -134,10 +135,11 @@ function settleUser(ctx: FinalizeContext): boolean {
 
 /** 杯赛表现保存在独立战报，联赛奖项只读联赛统计。 */
 function settleCupUser(ctx: FinalizeContext): boolean {
-  const { world, fixture } = ctx
+  const world = internationalView(ctx.world)
+  const { fixture } = ctx
   const ids = [...world.clubs[fixture.homeId].squadIds, ...world.clubs[fixture.awayId].squadIds]
   const stats = ids.map(id => ({ ...world.players[id].seasonStats }))
-  const injured = settleUser(ctx)
+  const injured = settleUser({ ...ctx, world })
   ids.forEach((id, index) => { world.players[id].seasonStats = stats[index] })
   return injured
 }
@@ -179,7 +181,8 @@ export function finalizeLiveMatch(world: WorldState): MatchReport | null {
     fixture,
     rng: createRng(world.seed, 'finalize', report.fixtureId),
   }
-  const injured = fixture.competitionId.startsWith('cup:') ? settleCupUser(ctx) : settleUser(ctx)
+  const separate = fixture.competitionId.startsWith('cup:') || world.international?.live?.fixtureId === fixture.id
+  const injured = separate ? settleCupUser(ctx) : settleUser(ctx)
   closeReport(ctx, injured)
   return report
 }

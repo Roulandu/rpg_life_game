@@ -11,12 +11,12 @@ export function InternationalOffers({ world }: Props) {
   if (!options.length) return null
   return (
     <section>
-      <SectionTitle>海外报价 · 仅开季首日</SectionTitle>
+      <SectionTitle>海外报价 · {world.week <= 4 ? '夏窗' : '冬窗'}</SectionTitle>
       {options.map(o => (
         <Card key={o.id} className="mb-3 space-y-2 text-xs leading-relaxed">
           <h3 className="text-sm font-semibold">{o.country} · {o.name}</h3>
           <p>{o.promise} · 周薪 {formatMoney(o.wage)} · 签字费 {formatMoney(o.bonus)}（佣金 5%）</p>
-          <p className="text-muted">签约后切换至当地联赛，至 {world.season + 2} 赛季。本窗口不能再次签约。</p>
+          <p className="text-muted">签约后保留已完成的赛果，切换至当地联赛，至 {world.season + 2} 赛季。本窗口不能再次签约。</p>
           <button type="button" className="btn-secondary min-h-11 px-3" onClick={() => void act({ type: 'abroad', id: o.id })}>
             跨国签约 · {o.name}
           </button>
@@ -30,6 +30,7 @@ function GameLine({ game, names }: { game: CupGame; names: Map<string, string> }
   const note = game.winner && game.a === game.b ? ' · 决胜 ' + names.get(game.winner) : ''
   return <p className="border-t border-line-soft py-2">
     {names.get(game.home)} {game.a}–{game.b} {names.get(game.away)}{note}
+    {game.extra && <span className="block text-muted">加时进球 {game.extra.join('–')}{game.penalties && ' · 点球 ' + game.penalties.join('–')}</span>}
     {game.minutes !== undefined && <span className="block text-muted">第 {game.week} 周 · 出场 {game.minutes} 分钟 · {game.goals} 球</span>}
   </p>
 }

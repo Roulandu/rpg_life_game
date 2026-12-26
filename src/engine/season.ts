@@ -13,6 +13,7 @@ import type {
 } from '../domain'
 import { createRng } from '../lib'
 import { paySeasonBonuses, reputationAfterSeason, updatePlayerValue } from './finance'
+import { finishForeignSeason } from './foreignSeason'
 import { clearFreeMarket } from './freeAgents'
 import { joinOnExpiry } from './transfers'
 import { replenishSquads } from './academy'
@@ -209,6 +210,7 @@ export function applySeasonTransition(
   evaluation: SeasonEvaluation,
 ): SeasonRetirement {
   applyPromotion(world, evaluation.movement)
+  finishForeignSeason(world)
   agePlayers(world)
   replenishSquads(world)
 

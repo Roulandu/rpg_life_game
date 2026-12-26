@@ -1,6 +1,8 @@
 import { DAYS_PER_WEEK, absoluteDay, computeClubStrength, weekDayRoles } from '../domain'
 import type { Fixture, GameEvent, MatchReport, WeekDayRoles, WorldState } from '../domain'
 import { officeSunday, officeDeadline } from './office'
+import { postMatchReaction } from './socialStory'
+import { finishInternational } from './internationalMatch'
 import { continentalDay } from './continental'
 import { nationalDuty } from './nationalDuty'
 import { settleCupDay } from './domesticCup'
@@ -120,6 +122,8 @@ function advanceClock(world: WorldState): SeasonTransition | null {
 function closeDay(world: WorldState, match: MatchReport | null, stopReason: DayStopReason | null): DayResult {
   const dayPlayed = world.day
   const dayReport = simulateDayFixtures(world)
+  if (match) postMatchReaction(world, match)
+  if (finishInternational(world, match)) stopReason = 'milestone'
   settleCupDay(world)
   const weeklyMatch = weekMatch(world, match)
   if (world.day === DAYS_PER_WEEK) {

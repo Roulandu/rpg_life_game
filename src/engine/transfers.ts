@@ -54,6 +54,8 @@ function relocate(w: WorldState, clubId: string): void {
   p.seasonStats.clubId = club.id
   old.strength = computeClubStrength(old, w.players)
   club.strength = computeClubStrength(club, w.players)
+  delete w.office!.statement
+  delete w.office!.press
   changeContacts(w, old, club)
 }
 

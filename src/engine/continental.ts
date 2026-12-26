@@ -1,13 +1,18 @@
-import { clamp, foreignDivision, nations, positionGroup } from '../domain'
+import { foreignDivision, nations } from '../domain'
 import type { ContinentalCup, CupGame, CupTeam, WorldState } from '../domain'
 import { createRng } from '../lib'
-import { determineUserSelection } from './matchUser'
+import { scheduleInternational } from './internationalMatch'
 
 const dates = [3, 8, 13, 18, 24, 29, 33, 36, 37]
 const pairs = [[0, 3, 1, 2], [2, 0, 3, 1], [0, 1, 2, 3]]
 
-/** 非活跃联赛只计算上届争冠积分，不创建球员。 */
+/** 已完成的赛季使用真实积分榜冠军，初始年份才估算上届成绩。 */
 function champion(w: WorldState, code: string): CupTeam {
+  const prior = w.international?.pyramid?.[code]?.champion
+  if (prior) {
+    const team = [...foreignDivision(code), ...foreignDivision(code, 2)].find(t => t.id === prior)
+    if (team) return team
+  }
   const rng = createRng(w.seed, 'national-table', code, w.season - 1)
   const ranked = foreignDivision(code).map(team => {
     const points = Math.round(45 + (team.strength - 65) * 1.25 + rng.normal(0, 8))
@@ -84,26 +89,6 @@ function knockoutRound(w: WorldState, cup: ContinentalCup, round: number): CupGa
   return games
 }
 
-function personalResult(w: WorldState, cup: ContinentalCup, game: CupGame): void {
-  const away = game.away === w.clubId
-  const rng = createRng(w.seed, 'continental-player', w.season, w.week)
-  const player = w.players[w.playerId]
-  const { minutes } = determineUserSelection(w, w.clubs[w.clubId], rng)
-  const chance = { GK: 0, DEF: 0.04, MID: 0.12, FWD: 0.23 }[positionGroup(player.position)]
-  game.minutes = minutes
-  game.goals = 0
-  for (let i = 0; i < (away ? game.b : game.a); i++) {
-    if (rng.chance(chance * minutes / 90)) game.goals++
-  }
-  player.fitness = clamp(player.fitness - Math.ceil(minutes / 6) - (away ? 5 : 0), 0, 100)
-  const opposite = cup.teams.find(t => t.id === (away ? game.home : game.away))!
-  w.news.unshift({
-    id: 'continental:' + w.season + ':' + w.week, season: w.season, week: w.week, day: w.day, kind: 'match',
-    title: '洲际杯 · ' + (away ? '客场对阵' : '主场迎战') + opposite.name,
-    body: '主客比分 ' + game.a + '–' + game.b + '，出场 ' + minutes + ' 分钟，进球 ' + game.goals + ' 个。',
-  })
-}
-
 function seasonCup(w: WorldState) {
   const record = w.international
   if (!record || w.season < record.start) return undefined
@@ -119,9 +104,17 @@ export function continentalDay(w: WorldState): boolean {
   if (!cup || round < 0 || w.day !== 3 || cup.season !== w.season) return false
   if (cup.games.length !== [0, 8, 16, 24, 32, 40, 48, 52, 54][round]) return false
   const games = round < 6 ? groupRound(w, cup, round) : knockoutRound(w, cup, round)
+  const index = games.findIndex(g => g.home === w.clubId || g.away === w.clubId)
+  if (index < 0) {
+    cup.games.push(...games)
+    if (games.length === 1) cup.champion = games[0].winner
+    return false
+  }
+  const [mine] = games.splice(index, 1)
+  const home = mine.home === w.clubId
+  const opponent = cup.teams.find(t => t.id === (home ? mine.away : mine.home))!
+  const fixtureId = 'continental:' + w.season + ':' + w.week
+  scheduleInternational(w, { fixtureId, opponent, slot: cup.games.length + index }, home, round + 1)
   cup.games.push(...games)
-  if (games.length === 1) cup.champion = games[0].winner
-  const mine = games.find(g => g.home === w.clubId || g.away === w.clubId)
-  if (mine) personalResult(w, cup, mine)
-  return Boolean(mine)
+  return true
 }

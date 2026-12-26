@@ -55,3 +55,20 @@ it('员工满八周成长，收到挖角报价后可支付留任奖金', () => {
   for (let i = 0; i < 7; i++) playDay(w, { autoResolve: true })
   expect(w.staff[0].id).toBe(candidate.id)
 })
+
+it('多名员工符合条件时仅水平最高者收到邀请，未留任只离开一人', () => {
+  const w = readyWorld()
+  w.finance.balance = 10000000
+  const pool = staffCandidatesOf(w)
+  const first = pool[0]
+  const second = pool.find(m => m.role !== first.role)!
+  for (const m of [first, second]) expect(hireStaff(w, m.id).ok).toBe(true)
+  w.staff[0].quality = 60
+  w.staff[1].quality = 80
+  for (const m of w.staff) m.serviceWeeks = 9
+  w.week = 19
+  for (let i = 0; i < 7; i++) playDay(w, { autoResolve: true })
+  expect(w.staff.filter(m => m.approached).map(m => m.id)).toEqual([second.id])
+  for (let i = 0; i < 7; i++) playDay(w, { autoResolve: true })
+  expect(w.staff.map(m => m.id)).toEqual([first.id])
+})

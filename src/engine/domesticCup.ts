@@ -46,7 +46,7 @@ function suddenDeath(rng: Rng, home: number, away: number): [number, number] {
 }
 
 /** 常规时间的比分和进球明细不变，加时、点球分开记。 */
-function decide(world: WorldState, f: Fixture): NonNullable<Fixture['decider']> {
+export function decide(world: WorldState, f: Fixture): NonNullable<Fixture['decider']> {
   const home = f.homeGoals!
   const away = f.awayGoals!
   if (home !== away) return { winnerId: home > away ? f.homeId : f.awayId }
@@ -90,7 +90,7 @@ function nextRound(world: WorldState, played: Fixture[], round: number): void {
   if (winners.length > 1) enterRound(world, round + 1, winners)
 }
 
-export function settleCupDay(world: WorldState): void {
+export function settleCupDay(world: WorldState, silent = false): void {
   if (world.season < (world.cupStartSeason ?? Infinity)) return
   if (world.week === 1 && world.day === 1) {
     const lower = Object.values(world.clubs)
@@ -105,7 +105,7 @@ export function settleCupDay(world: WorldState): void {
   if (!games.length || games.some(f => f.status !== 'played' || f.decider)) return
   for (const game of games) {
     game.decider = decide(world, game)
-    announce(world, game)
+    if (!silent) announce(world, game)
   }
   nextRound(world, games, round)
 }

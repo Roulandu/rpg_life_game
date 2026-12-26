@@ -286,5 +286,8 @@ export const MIGRATION_STEPS: MigrationStep[] = [
   { from: 18, run: world => { world.international = { start: world.season + 1, matches: [] } } },
   { from: 19, run: world => { world.finance.statements = [] } },
   { from: 20, run: world => { if (world.office) world.office.market = [] } },
+  { from: 21, run: w => { if (w.international) w.international.recent = [] } },
+  { from: 22, run: w => { if (w.international) w.international.pyramid = {} } },
+  { from: 23, run: w => { if (w.office) w.office.connections = {} } },
   { from: 2, run: clearPendingPlan },
 ]

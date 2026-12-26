@@ -35,5 +35,7 @@ it('回归: 开季首日跨国签约按需展开目标联赛，保留生涯与�
   const team = Object.values(loaded.relationships).filter(r => r.role === 'teammate')
   expect(team.every(r => loaded.clubs[loaded.clubId].squadIds.includes(r.id.slice('rel:teammate:'.length)))).toBe(true)
   w.day = 2
+  expect(foreignOffers(w)).toContainEqual(offer)
+  w.week = 5
   expect(foreignOffers(w)).toEqual([])
 })

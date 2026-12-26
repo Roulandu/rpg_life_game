@@ -69,7 +69,7 @@ export function generateWorld(options: CareerCreateOptions, now: string): WorldS
     playerId: user.id,
     retiredPlayers: {},
     office: newOffice(),
-    international: { start: START_SEASON, matches: [] },
+    international: { start: START_SEASON, matches: [], recent: [], pyramid: {} },
     clubId: chosenClub.id,
     players,
     clubs,

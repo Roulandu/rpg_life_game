@@ -3,6 +3,7 @@ import { buildMatchLineups, computeClubStrength } from '../domain'
 import { createRng } from '../lib'
 import { expectedGoals, styleModifier } from './matchGoals'
 import { type LiveReportSetup } from './matchReport'
+import { internationalView } from './guestSquad'
 import { determineUserSelection } from './matchUser'
 
 export interface UserFixtureSetup extends LiveReportSetup {
@@ -13,7 +14,14 @@ export interface UserFixtureSetup extends LiveReportSetup {
   awayXg: number
 }
 
+function choosePlayers(world: WorldState, fixture: Fixture, club: Club) {
+  const minutes = world.international?.live?.minutes
+  if (minutes) return { minutes, started: minutes === 90 }
+  return determineUserSelection(world, club, createRng(world.seed, 'selection', fixture.id))
+}
+
 export function prepareUserFixture(world: WorldState, fixture: Fixture): UserFixtureSetup {
+  world = internationalView(world)
   const user = world.players[world.playerId]
   const homeClub = world.clubs[fixture.homeId]
   const awayClub = world.clubs[fixture.awayId]
@@ -21,8 +29,7 @@ export function prepareUserFixture(world: WorldState, fixture: Fixture): UserFix
 
   const isHome = fixture.homeId === user.clubId
   const userClub = isHome ? homeClub : awayClub
-  const selectionRng = createRng(world.seed, 'selection', fixture.id)
-  const selection = determineUserSelection(world, userClub, selectionRng)
+  const selection = choosePlayers(world, fixture, userClub)
   const userPlayed = selection.minutes > 0
 
   const homeStrength = computeClubStrength(
@@ -87,6 +94,7 @@ export interface MatchContext {
 }
 
 export function contextFor(world: WorldState, report: MatchReport): MatchContext | null {
+  world = internationalView(world)
   const fixture = world.fixtures[report.fixtureId]
   const homeClub = world.clubs[report.homeId]
   const awayClub = world.clubs[report.awayId]

@@ -40,6 +40,12 @@ function titleFor(match: MatchReport | null, phase: LivePhase): string {
   return phase === 'awaiting' || phase === 'result' ? '比赛日 · 关键回合' : '比赛日 · 实时'
 }
 
+function InternationalLabel({ match }: { match: MatchReport | null }) {
+  if (match?.fixtureId.startsWith('national:')) return <p className="text-xs text-accent">国家队 · 国际比赛日</p>
+  if (match?.fixtureId.startsWith('continental:')) return <p className="text-xs text-accent">洲际杯</p>
+  return null
+}
+
 export function MatchdayScreen() {
   const world = useGameStore((state) => state.world)
   const playback = useGameStore((state) => state.livePlayback)
@@ -67,6 +73,7 @@ export function MatchdayScreen() {
   return (
     <div className="page-pad pb-6 sm:mx-auto sm:max-w-[var(--focus-max)]">
       <MatchdayHeader title={titleFor(match, playback.phase)} match={match} />
+      <InternationalLabel match={match} />
       {match && <CupResult world={world} fixture={world.fixtures[match.fixtureId]} />}
       {!match ? (
         <EmptyMatchday world={world} clubId={club.id} />

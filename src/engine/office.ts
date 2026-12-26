@@ -3,7 +3,8 @@ import type { CareerAction, WorldState } from '../domain'
 import { settleCash } from './cash'
 import { pushFinanceLedger } from './financeDaily'
 import { matchInProgress } from './dayContext'
-import { adjustRelationship, adjustRoleTrust } from './relationships'
+import { debrief, keepAppointment, reviewPromises, statement } from './socialStory'
+import { adjustRoleTrust } from './relationships'
 import { activity, retain, staffReview } from './life'
 import { returnLoan, transferAction } from './transfers'
 
@@ -63,11 +64,10 @@ function conversation(w: WorldState, action: Extract<CareerAction, { id: string 
   const p = w.players[w.playerId]
   let text: string
   if (action.type === 'visit' && person && person.id === action.id) {
-    adjustRelationship(person, 4, -2)
-    person.lastInteractionWeek = w.week
-    text = '与' + person.nameZh + '谈心，信任提升'
+    text = keepAppointment(w, person)
   } else if (action.type === 'interview' && ['bold', 'humble'].includes(action.id)) {
     const bold = action.id === 'bold'
+    if (!statement(w, bold)) return null
     p.reputation.media = clamp(p.reputation.media + (bold ? 4 : 1), 0, 100)
     p.reputation.fanbase = clamp(p.reputation.fanbase + (bold ? 2 : 1), 0, 100)
     adjustRoleTrust(w, 'teammate', bold ? -2 : 2)
@@ -79,6 +79,7 @@ function conversation(w: WorldState, action: Extract<CareerAction, { id: string 
 function apply(w: WorldState, action: CareerAction) {
   switch (action.type) {
     case 'charity': case 'camp': return activity(w, action.type === 'camp')
+    case 'debrief': return debrief(w, action.id)
     case 'retain': return retain(w, action.id)
     case 'buyCar': case 'sellCar': return asset(w, action.type === 'buyCar')
     case 'sponsor': case 'shoot': return sponsor(w, action.type === 'sponsor')
@@ -127,6 +128,7 @@ export function officeSunday(w: WorldState): void {
   }
   sponsorshipReview(w)
   staffReview(w)
+  reviewPromises(w)
 }
 
 export function officeDeadline(w: WorldState): boolean {
