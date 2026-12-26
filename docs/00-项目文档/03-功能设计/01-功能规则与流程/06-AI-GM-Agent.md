@@ -244,3 +244,7 @@ sequenceDiagram
 ## M5.3 角色提案校验
 
 动作定义由领域层维护。聊天模型只能选择已登记动作编号，不能提交关系数值。应用在本地生成独立效果副本并绑定人物和当前赛季周。引擎重新核对后执行，失败仅保留聊天文本。见 tests/llm/actions.test.ts 与 tests/engine/contacts.test.ts。
+
+## M5.5 周报时间
+
+周结后生成回顾。周报先写明已结束赛季周的周日截止日，再标注当前世界的赛季和日期。下一场、排名、合同、余额和个人统计均取结算后的世界。跨季时不得把新赛季开局统计写成上季成绩。回顾周决定叙事归属和动态短评匹配，当前世界决定实际可见的下一场。验证见 tests/llm/generate.test.ts 与 tests/store/offFieldSeason.test.ts。

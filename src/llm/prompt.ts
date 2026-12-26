@@ -1,4 +1,4 @@
-import { byFixtureDate, POSITION_LABELS, displayName, overall } from '../domain'
+import { DAYS_PER_WEEK, byFixtureDate, POSITION_LABELS, displayName, overall } from '../domain'
 import type { AiChatMessage, GameEvent, MatchReport, WorldState } from '../domain'
 import { computeLeagueTable } from '../domain'
 import { formatDayLabel, formatMoneyShort, formatRating } from '../lib'
@@ -139,12 +139,15 @@ export function buildWeekUserPrompt(
   world: WorldState,
   match: MatchReport | null,
   event: GameEvent | null,
+  review: WorldState = world,
 ): string {
   return [
-    '以下是本周的世界快照。请基于它写一段本周叙事，并在有引擎事件时改写事件文案。',
-    '',
+    '写一段本周回顾，有引擎事件时改写事件文案。比赛、事件和社交动态属于回顾周。',
+    '球员、财务、合同、排名和赛程为结算后状态。换季后不得将新赛季统计写成上季成绩。',
+    `【回顾截止】${review.season} 赛季 ${formatDayLabel(review.season, review.week, DAYS_PER_WEEK)}`,
+    `【结算后状态】${world.season} 赛季`,
     buildWeekSnapshot(world, match, event),
-    mediaLine(world),
+    mediaLine(review),
     '',
     '写作提示：',
     '- 如果本周有比赛，重点写你在场上的一个具体瞬间或赛后的身体感受，不要复述完整比分。',

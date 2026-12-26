@@ -81,7 +81,7 @@ export async function narrateWeek(options: {
     season: options.seasonPlayed,
     week: options.weekPlayed,
   }
-  const baseUser = buildWeekUserPrompt(playedWorld, match, event)
+  const baseUser = buildWeekUserPrompt(world, match, event, playedWorld)
   let user = baseUser
   let lastError: unknown = null
   let parsed: SubmitWeek | null = null

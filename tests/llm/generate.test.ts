@@ -209,3 +209,16 @@ it('周叙事只给对应动态改写标题，不改原文、声望或报价，�
   expect(w.office!.publicity).toEqual({ interest: 1, posts: [{ ...post, caption: '聚光灯下的谢意' }] })
   expect(w.office!.publicity!.posts[0].text).toBe('感谢队友')
 })
+
+it('周报把旧赛季最后一个周日与新赛季快照分开，保留真实下一场', async () => {
+  const { world, ...options } = weekOptions()
+  const old = world.season - 1
+  mockedCall.mockReset().mockResolvedValueOnce(weekResult({ headlineZh: '落幕', narrativeZh: '一个赛季结束了。' }))
+  const report = await narrateWeek({ ...options, world, seasonPlayed: old, weekPlayed: 38 })
+  const prompt = mockedCall.mock.calls[0][0].user
+  expect(prompt).toContain('【回顾截止】' + old + ' 赛季 第 38 周 · 周日')
+  expect(prompt).toContain('【结算后状态】' + world.season + ' 赛季')
+  expect(prompt).toContain('【时间】第 1 周 · 周一')
+  expect(prompt).not.toContain('【下一场】暂无')
+  expect(report.narrative).toMatchObject({ season: old, week: 38 })
+})
