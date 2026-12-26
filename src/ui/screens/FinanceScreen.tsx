@@ -5,6 +5,7 @@ import type { FinanceLedgerEntry } from '../../domain'
 import { formatDayLabel, formatMoney, formatMoneyShort } from '../../lib'
 import { useGameStore } from '../../store'
 import { Card, EmptyState, SectionTitle } from '../components/Card'
+import { PersonalAssets } from './finance/PersonalAssets'
 import { Statements } from '../components/Statements'
 import { PageHeader } from '../components/PageHeader'
 import { LEDGER_TYPE_LABEL } from '../labels'
@@ -79,6 +80,7 @@ export function FinanceScreen() {
   const holdings = finance.investments
   const total = holdingsValue(holdings)
   const gain = unrealizedGain(holdings)
+  const owned = (finance.personalAssets ?? []).reduce((sum, item) => sum + item.value, 0)
 
   return (
     <div className="page-pad pb-6 sm:mx-auto sm:max-w-[760px]">
@@ -116,10 +118,11 @@ export function FinanceScreen() {
         </Card>
       </section>
 
+      <PersonalAssets world={world} />
       <Statements world={world} />
 
       <section aria-label="最近账目" className="mb-3 min-w-0">
-        <SectionTitle right={<span className="chip">{finance.debt ? '净资产' : '总资产'} {formatMoneyShort(finance.balance + total + (world.office?.carValue ?? 0) - (finance.debt ?? 0))}</span>}>账本</SectionTitle>
+        <SectionTitle right={<span className="chip">{finance.debt ? '净资产' : '总资产'} {formatMoneyShort(finance.balance + total + owned + (world.office?.carValue ?? 0) - (finance.debt ?? 0))}</span>}>账本</SectionTitle>
         <LedgerPanel ledger={finance.ledger} />
       </section>
 

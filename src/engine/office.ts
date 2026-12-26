@@ -1,5 +1,6 @@
 import { CAR_COST, CAR_UPKEEP, clamp, offerDeadline, windowEnd } from '../domain'
 import type { CareerAction, WorldState } from '../domain'
+import { manageAsset, maintainAssets } from './personalAssets'
 import { paidMarket } from './paidMarket'
 import { settleCash } from './cash'
 import { pushFinanceLedger } from './financeDaily'
@@ -98,7 +99,8 @@ function apply(w: WorldState, action: CareerAction) {
 
 export function careerAction(w: WorldState, action: CareerAction): string | null {
   if (w.retired || matchInProgress(w) || !w.office) return null
-  const outcome = apply(w, action)
+  const outcome = action.type === 'buyAsset' || action.type === 'sellAsset'
+    ? manageAsset(w, action) : apply(w, action)
   if (!outcome) return null
   w.news.unshift({
     id: ['office', w.season, w.week, w.day, action.type, w.office.sequence++].join(':'),
@@ -134,6 +136,7 @@ export function officeSunday(w: WorldState): void {
     pushFinanceLedger(w, 'expense', -CAR_UPKEEP, '车辆养护')
     o.carValue = Math.round(o.carValue * 0.994)
   }
+  maintainAssets(w)
   paidMarket(w)
   sponsorshipReview(w)
   staffReview(w)

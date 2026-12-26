@@ -68,6 +68,7 @@ export type CareerAction =
   | { type: 'accept' | 'negotiate' | 'decline' | 'visit' | 'interview'; id: string }
   | { type: 'negotiateAbroad' | 'abroad' | 'retain' | 'debrief'; id: string }
   | { type: 'charity' | 'camp' }
+  | { type: 'buyAsset' | 'sellAsset'; id: string }
   | { type: 'recall' | 'renew' | 'sponsor' | 'shoot' | 'buyCar' | 'sellCar' }
 
 export const CAR_COST = 1200000

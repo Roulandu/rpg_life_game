@@ -1,4 +1,4 @@
-import type { WorldState } from '../domain'
+import { personalAssetTerms, type WorldState } from '../domain'
 
 /**
  * v10 的财务只会「周日一次算清」：既没有待入账，也没有投资账本。
@@ -26,4 +26,14 @@ export function migrateHoldings(w: WorldState) {
     }
     seen.add(item.id)
   }
+}
+export function migrateAssets(w: WorldState) {
+  const items: NonNullable<WorldState['finance']['personalAssets']> = []
+  w.finance.personalAssets = items
+  w.finance.assets = w.finance.assets.filter((name, index) => {
+    const kind = name === '一辆跑车' ? 'car' : name === '一套小公寓' ? 'apartment' : null
+    if (!kind) return true
+    items.push({ id: 'legacy:asset:' + index, kind, value: personalAssetTerms(kind)!.cost })
+    return false
+  })
 }

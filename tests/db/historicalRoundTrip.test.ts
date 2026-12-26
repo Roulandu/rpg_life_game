@@ -16,6 +16,15 @@ import { v12LiveWorld } from '../fixtures/saveV12'
 import { legacyCareer } from '../fixtures/saveV13'
 import { readyWorld } from '../fixtures/matchday'
 
+function prior31() {
+  const w = readyWorld(42)
+  w.version = 31
+  w.engineVersion = '0.41.0'
+  delete w.finance.personalAssets
+  w.finance.assets.push('一辆跑车', '一套小公寓', '一辆跑车')
+  return w
+}
+
 function prior30() {
   const w = readyWorld(42)
   w.version = 30
@@ -119,7 +128,7 @@ function verifyFields(version: number, migrated: WorldState) {
 const versions: (() => WorldState)[] = [
   legacyWorld, () => liveV2World().world, liveV3World, v4World, v5LiveWorld,
   v6BusySundayWorld, v7LiveWorld, v8LiveWorld, v9LiveWorld, v10LiveWorld, v11LiveWorld, v12LiveWorld,
-  () => legacyCareer(13), () => legacyCareer(14), () => prior(15), () => prior(16), () => prior(17), () => prior(18), () => prior(19), () => prior(20), () => prior(21), () => prior(22), prior23, prior24, prior25, prior26, prior27, prior28, prior29, prior30,
+  () => legacyCareer(13), () => legacyCareer(14), () => prior(15), () => prior(16), () => prior(17), () => prior(18), () => prior(19), () => prior(20), () => prior(21), () => prior(22), prior23, prior24, prior25, prior26, prior27, prior28, prior29, prior30, prior31,
 ]
 
 it.each(versions.map((make, i) => ({ version: i + 1, make })))('历史档 v$version 经文件迁移及再导出保持进度', ({ version, make }) => {
@@ -172,4 +181,20 @@ it('v30 重名持仓升级后保留两笔现值、日期与现金，新档拒绝
   expect(importWorld(exportWorld(w))).toEqual(w)
   b.id = a.id
   expect(() => importWorld(exportWorld(w))).toThrow(/持仓/)
+})
+
+it('v31 自有资产逐件迁移，租住不折现，新档拒绝重复编号和负估值', () => {
+  const source = prior31()
+  const w = importWorld(exportWorld(source))
+  expect(w.finance.assets).toEqual(['一间租来的公寓'])
+  const items = w.finance.personalAssets!
+  expect(items.map(item => item.value)).toEqual([500000, 300000, 500000])
+  expect(new Set(items.map(item => item.id)).size).toBe(3)
+  expect(w.finance.balance).toBe(source.finance.balance)
+  expect(importWorld(exportWorld(w))).toEqual(w)
+  items[0].value = -1
+  expect(() => importWorld(exportWorld(w))).toThrow()
+  items[0].value = 500000
+  items[0].id = items[1].id
+  expect(() => importWorld(exportWorld(w))).toThrow()
 })

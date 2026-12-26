@@ -1,5 +1,6 @@
 import type { GameEvent, WorldState } from '../domain'
 import { buildDraftContext, interpolate, resultTextFor } from './data/eventTemplates'
+import { acquireFromEvent } from './personalAssets'
 import { applyEffects } from './effects'
 import { eventNewsKindOf } from './eventNewsKind'
 
@@ -14,11 +15,8 @@ export function resolveEvent(
   const choice = event.choices.find((item) => item.id === choiceId)
   if (!choice) return null
 
+  if (event.templateId === 'lifestyle_purchase' && !acquireFromEvent(world, choice)) return null
   applyEffects(world, choice.effects, event.title)
-  if (event.templateId === 'lifestyle_purchase') {
-    if (choice.id === 'car') world.finance.assets.push('一辆跑车')
-    if (choice.id === 'apartment') world.finance.assets.push('一套小公寓')
-  }
 
   // 结果文案也走同一套插值：数据包里写 {coach}，落地时必须是真人的中文名。
   const resultText = interpolate(

@@ -258,3 +258,5 @@ export type { CupGame, CupTeam, ContinentalCup } from './international'
 export { leagueRules, promotionPlaces } from './leagueRules'
 
 export { migrateLoan, loanPay } from './loan'
+
+export { personalAssetTerms, type PersonalAsset } from './personalAssets'

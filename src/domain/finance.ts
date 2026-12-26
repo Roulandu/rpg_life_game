@@ -4,6 +4,7 @@
  * 依赖：不 import 任何其他 domain 模块，`types.ts` 反过来引它。
  */
 
+import type { PersonalAsset } from './personalAssets'
 import { z } from 'zod'
 import { absoluteDay, DAYS_PER_WEEK } from './calendar'
 
@@ -149,6 +150,7 @@ export interface Finance {
   investments: Investment[]
   ledger: FinanceLedgerEntry[]
   assets: string[]
+  personalAssets?: PersonalAsset[]
   sponsorships: { name: string; weekly: number; endSeason: number }[]
 }
 

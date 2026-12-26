@@ -156,6 +156,7 @@ export function createFinance(user: Player): Finance {
       },
     ],
     assets: ['一间租来的公寓'],
+    personalAssets: [],
     sponsorships: [],
   }
 }

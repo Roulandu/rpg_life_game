@@ -1,5 +1,6 @@
 import { archiveSchema, validArchives } from './leagueArchive'
 import { validInvestments } from '../finance'
+import { personalAssetsSchema } from '../personalAssets'
 import { validLoan } from '../loan'
 import { uniqueMatchDays } from '../competition'
 import { validInternational, validPyramid } from './internationalIntegrity'
@@ -152,6 +153,7 @@ export const worldSchema = z
         investments: z.array(z.unknown()).optional(),
         ledger: z.array(z.unknown()),
         assets: z.array(z.string()),
+        personalAssets: personalAssetsSchema.optional(),
         sponsorships: z.array(z.unknown()),
       })
       .passthrough(),
@@ -202,6 +204,7 @@ export const worldSchema = z
       .passthrough(),
   })
   .passthrough()
+  .refine(w => w.version < 32 || w.finance.personalAssets !== undefined, { message: '缺少生活资产' })
   .refine(w => w.version < 31 || validInvestments(
     w.finance.investments, w.season, w.totalWeeks, w.finance.investmentSequence,
   ), { message: '持仓编号、开仓日期或金额无效' })
