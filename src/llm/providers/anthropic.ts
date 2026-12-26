@@ -65,7 +65,7 @@ export const anthropicAdapter: ProviderAdapter = {
       throw new LlmError('invalid', '供应商返回了非 JSON 响应')
     }
 
-    const blocks = Array.isArray(data.content) ? data.content : []
+    const blocks = Array.isArray(data?.content) ? data.content.filter(Boolean) : []
     const toolBlock = blocks.find((block) => block.type === 'tool_use' && block.name === toolName)
     if (!toolBlock?.input || typeof toolBlock.input !== 'object') {
       throw new LlmError('invalid', '响应里没有 submit 工具调用')

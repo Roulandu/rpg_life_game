@@ -6,6 +6,7 @@ export interface HttpRequest {
   headers: Record<string, string>
   body: string
   timeoutMs?: number
+  signal?: AbortSignal
 }
 
 export interface HttpResponse {
@@ -13,7 +14,7 @@ export interface HttpResponse {
   bodyText: string
 }
 
-export type HttpErrorKind = 'timeout' | 'network' | 'config'
+export type HttpErrorKind = 'cancelled' | 'timeout' | 'network' | 'config'
 export type HttpMode = 'auto' | 'browser' | 'native'
 
 export class HttpError extends Error {
@@ -35,10 +36,38 @@ export interface HttpPort {
 
 const DEFAULT_TIMEOUT_MS = 45_000
 
+function cancelled() {
+  return new HttpError('cancelled', '请求已取消')
+}
+
+async function waitForNative<T>(pending: Promise<T>, signal?: AbortSignal) {
+  if (!signal) return pending
+  let abort!: () => void
+  const stopped = new Promise<never>((_, reject) => {
+    abort = () => reject(cancelled())
+    signal.addEventListener('abort', abort, { once: true })
+  })
+  try {
+    return await Promise.race([pending, stopped])
+  } finally {
+    signal.removeEventListener('abort', abort)
+  }
+}
+
+function browserFailure(error: unknown, signal: AbortSignal, timeoutMs: number) {
+  if (signal.aborted || (error instanceof Error && error.name === 'AbortError')) {
+    return new HttpError('timeout', `请求超过 ${Math.round(timeoutMs / 1000)} 秒`, true)
+  }
+  return new HttpError('network', '网络请求失败', true)
+}
+
 export const browserHttp: HttpPort = {
   kind: 'browser',
-  async send({ url, headers, body, timeoutMs = DEFAULT_TIMEOUT_MS }) {
+  async send({ url, headers, body, timeoutMs = DEFAULT_TIMEOUT_MS, signal }) {
+    if (signal?.aborted) throw cancelled()
     const controller = new AbortController()
+    const abort = () => controller.abort()
+    signal?.addEventListener('abort', abort, { once: true })
     const timer = setTimeout(() => controller.abort(), timeoutMs)
     try {
       const response = await fetch(url, {
@@ -47,21 +76,23 @@ export const browserHttp: HttpPort = {
         body,
         signal: controller.signal,
       })
-      return { status: response.status, bodyText: await response.text() }
+      const bodyText = await response.text()
+      if (signal?.aborted) throw cancelled()
+      return { status: response.status, bodyText }
     } catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') {
-        throw new HttpError('timeout', `请求超过 ${Math.round(timeoutMs / 1000)} 秒`, true)
-      }
-      throw new HttpError('network', '网络请求失败', true)
+      if (signal?.aborted) throw cancelled()
+      throw browserFailure(error, controller.signal, timeoutMs)
     } finally {
       clearTimeout(timer)
+      signal?.removeEventListener('abort', abort)
     }
   },
 }
 
 export const nativeHttp: HttpPort = {
   kind: 'native',
-  async send({ url, headers, body, timeoutMs = DEFAULT_TIMEOUT_MS }) {
+  async send({ url, headers, body, timeoutMs = DEFAULT_TIMEOUT_MS, signal }) {
+    if (signal?.aborted) throw cancelled()
     let data: unknown
     try {
       data = JSON.parse(body)
@@ -70,17 +101,18 @@ export const nativeHttp: HttpPort = {
     }
 
     try {
-      const response = await CapacitorHttp.post({
+      const response = await waitForNative(CapacitorHttp.post({
         url,
         headers,
         data,
         connectTimeout: 15_000,
         readTimeout: timeoutMs,
         responseType: 'json',
-      })
+      }), signal)
       const bodyText = typeof response.data === 'string' ? response.data : JSON.stringify(response.data)
       return { status: response.status, bodyText }
     } catch (error) {
+      if (signal?.aborted) throw cancelled()
       const message = error instanceof Error ? error.message : String(error)
       if (/timeout|timed out/i.test(message)) {
         throw new HttpError('timeout', message, true)

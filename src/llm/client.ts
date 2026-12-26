@@ -63,8 +63,19 @@ function errorFromResponse(response: HttpResponse): LlmError {
   })
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const abort = () => {
+      clearTimeout(timer)
+      reject(new LlmError('cancelled', '已取消重试'))
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', abort)
+      resolve()
+    }, ms)
+    if (signal?.aborted) abort()
+    else signal?.addEventListener('abort', abort, { once: true })
+  })
 }
 
 async function sendWithRetry(transport: LlmTransport, request: Parameters<LlmTransport['send']>[0]): Promise<HttpResponse> {
@@ -81,7 +92,7 @@ async function sendWithRetry(transport: LlmTransport, request: Parameters<LlmTra
       if (!error.retryable || attempt === 2) throw error
       lastError = error
     }
-    await sleep(RETRY_DELAYS_MS[attempt] ?? 1_400)
+    await sleep(RETRY_DELAYS_MS[attempt] ?? 1_400, request.signal)
   }
   throw lastError instanceof LlmError ? lastError : new LlmError('network', '请求失败')
 }
@@ -93,6 +104,7 @@ export interface CallToolOptions {
   user: string
   tool: ToolSpec
   maxTokens: number
+  signal?: AbortSignal
 }
 
 export async function callStructuredTool(options: CallToolOptions): Promise<StructuredResult> {
@@ -100,7 +112,7 @@ export async function callStructuredTool(options: CallToolOptions): Promise<Stru
   const adapter = adapterFor(options.config)
   const transport = createTransport(options.config.networkMode ?? 'auto')
   const request = adapter.buildToolRequest(options)
-  const response = await sendWithRetry(transport, request)
+  const response = await sendWithRetry(transport, { ...request, signal: options.signal })
   return adapter.parseToolResponse(response.bodyText, options.tool.name)
 }
 

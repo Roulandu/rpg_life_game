@@ -14,6 +14,11 @@ interface OpenAiMessage {
   function_call?: { name?: string; arguments?: string }
 }
 
+function matchingTool(message: OpenAiMessage | undefined, name: string) {
+  if (!Array.isArray(message?.tool_calls)) return undefined
+  return message.tool_calls.find(item => item?.function?.name === name)
+}
+
 function endpoint(config: LlmConfig): string {
   let base = (config.baseUrl?.trim() || 'https://api.openai.com/v1').replace(/\/+$/, '')
   if (base.endsWith('/chat/completions')) base = base.slice(0, -'/chat/completions'.length)
@@ -71,10 +76,10 @@ export const openAiAdapter: ProviderAdapter = {
       throw new LlmError('invalid', '供应商返回了非 JSON 响应')
     }
 
-    const message = data.choices?.[0]?.message
+    const message = data?.choices?.[0]?.message
     let rawArguments: string | undefined
 
-    const call = message?.tool_calls?.find((item) => item.function?.name === toolName)
+    const call = matchingTool(message, toolName)
     if (call?.function?.arguments) {
       rawArguments = call.function.arguments
     } else if (message?.function_call?.name === toolName) {

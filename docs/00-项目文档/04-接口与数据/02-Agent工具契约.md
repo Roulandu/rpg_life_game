@@ -212,3 +212,7 @@ submit_action 的模型输入仍为文本与动作编号。preparedAction 在本
 ## 周报跨周与跨季
 
 submit_week 请求区分回顾截止和结算后状态。前者由 seasonPlayed、weekPlayed 及周日推导，后者使用引擎世界当前赛季、周、日和数值。比赛和事件仍取本次结算结果。工具字段、费用口径和提案权限均不变。
+
+## X02 解析与取消
+
+narrateWeek、generateChatReply、callStructuredTool 的选项接受 signal?: AbortSignal。信号只在本地使用，发送前、等待响应中、传输退避期均可取消，返回不可重试的 cancelled。单次传输仍最多尝试三次。结构化响应无法解析与工具参数非法共享两次生成机会，带 HTTP 状态的不可重试错误不进入校验重试。仅已解析的用量进入统计，不推断供应商账单。

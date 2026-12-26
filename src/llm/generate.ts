@@ -1,5 +1,5 @@
 import type { AiNarrative, GameEvent, MatchReport, WorldState } from '../domain'
-import { callStructuredTool } from './client'
+import { callStructuredTool, type CallToolOptions } from './client'
 import { addUsage, estimateCostUsd } from './cost'
 import {
   buildChatSystemPrompt,
@@ -61,6 +61,15 @@ function validateWeek(input: unknown, event: GameEvent | null): SubmitWeek {
   return parsed.data
 }
 
+async function structuredAttempt(options: CallToolOptions) {
+  try {
+    return await callStructuredTool(options)
+  } catch (error) {
+    if (error instanceof LlmError && error.kind === 'invalid' && error.status === undefined) return null
+    throw error
+  }
+}
+
 export async function narrateWeek(options: {
   world: WorldState
   match: MatchReport | null
@@ -69,6 +78,7 @@ export async function narrateWeek(options: {
   weekPlayed: number
   apiKey: string
   settings: LlmSettingsLike
+  signal?: AbortSignal
   onUsage?: (model: string | null, usage: LlmUsage) => void
 }): Promise<WeekNarration> {
   const { world, match, event, apiKey, settings } = options
@@ -88,7 +98,8 @@ export async function narrateWeek(options: {
   let result: StructuredResult | null = null
 
   for (let attempt = 0; attempt < 2 && !parsed; attempt += 1) {
-    result = await callStructuredTool({
+    result = await structuredAttempt({
+      signal: options.signal,
       config,
       apiKey,
       system,
@@ -96,6 +107,10 @@ export async function narrateWeek(options: {
       tool: SUBMIT_WEEK_TOOL,
       maxTokens: maxTokensForDensity(settings.narrativeDensity),
     })
+    if (!result) {
+      user = baseUser + '\n请按指定工具返回有效 JSON。'
+      continue
+    }
     options.onUsage?.(result.model, result.usage)
     try {
       parsed = validateWeek(result.input, event)
@@ -168,6 +183,7 @@ export async function generateChatReply(options: {
   playerMessage: string
   apiKey: string
   settings: LlmSettingsLike
+  signal?: AbortSignal
   onUsage?: (model: string | null, usage: LlmUsage) => void
 }): Promise<ChatReply> {
   const { world, playerMessage, apiKey, settings } = options
@@ -183,7 +199,8 @@ export async function generateChatReply(options: {
   let lastError: unknown = null
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    const result = await callStructuredTool({
+    const result = await structuredAttempt({
+      signal: options.signal,
       config,
       apiKey,
       system,
@@ -191,6 +208,10 @@ export async function generateChatReply(options: {
       tool: SUBMIT_ACTION_TOOL,
       maxTokens: 500,
     })
+    if (!result) {
+      user = baseUser + '\n请按指定工具返回有效 JSON。'
+      continue
+    }
     options.onUsage?.(result.model, result.usage)
     const parsed = SUBMIT_ACTION_SCHEMA.safeParse(result.input)
     if (!parsed.success) {

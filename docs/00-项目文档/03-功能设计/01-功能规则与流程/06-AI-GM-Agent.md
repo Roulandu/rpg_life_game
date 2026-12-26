@@ -248,3 +248,7 @@ sequenceDiagram
 ## M5.5 周报时间
 
 周结后生成回顾。周报先写明已结束赛季周的周日截止日，再标注当前世界的赛季和日期。下一场、排名、合同、余额和个人统计均取结算后的世界。跨季时不得把新赛季开局统计写成上季成绩。回顾周决定叙事归属和动态短评匹配，当前世界决定实际可见的下一场。验证见 tests/llm/generate.test.ts 与 tests/store/offFieldSeason.test.ts。
+
+## X02 故障与回退
+
+周报和聊天共用可选 signal。取消后不重试，不把迟到响应作为本轮结果。非法 JSON、缺失工具、字段超长和模板不符共享一次校验重试。HTTP 限流按传输策略处理。周报失败保留模板，对话动作仍需白名单校验。测试见 tests/llm/msw.test.ts 和 tests/platform/http.test.ts。
