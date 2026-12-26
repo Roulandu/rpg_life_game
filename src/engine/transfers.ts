@@ -1,6 +1,7 @@
 import { clamp, computeClubStrength, offerDeadline, offerId, overall, windowEnd } from '../domain'
 import type { CareerAction, Club, WorldState } from '../domain'
 import { createRng } from '../lib'
+import { contractTerms, transferPrice } from './contractTerms'
 import { affordable, recruitment } from './recruitment'
 import { changeContacts } from './clubContacts'
 import { settleCash } from './cash'
@@ -11,21 +12,28 @@ function freeWindow(w: WorldState) {
   return w.week > w.totalWeeks - 4 && w.players[w.playerId].contract.endSeason === w.season
 }
 
+function transferKind(free: boolean, loan: boolean) {
+  return free ? 'free' : loan ? 'loan' : 'transfer'
+}
+
 function terms(w: WorldState, club: Club, index: number, nextRound = false) {
   const p = w.players[w.playerId]
   const free = freeWindow(w)
   const loan = !free && index === 1
-  const base = [w.season, windowEnd(w.week), club.id, free ? 'free' : loan ? 'loan' : 'transfer'].join(':')
+  const kind = transferKind(free, loan)
+  const base = [w.season, windowEnd(w.week), club.id, kind].join(':')
   const id = offerId(base, w.week)
   const rounds = (w.office?.counter[id] ?? 0) + Number(nextRound)
   const wage = loan ? p.contract.wageWeekly : Math.round(p.contract.wageWeekly * (1.08 + rounds * 0.06))
-  const fee = loan || free ? 0 : Math.min(club.budget, Math.round(p.value * 0.7))
+  const permanent = !loan && !free
+  const price = transferPrice(p, permanent ? club.budget : 0)
   const promise = overall(p) >= club.strength.overall ? '主力竞争' : '轮换培养'
-  return { id, clubId: club.id, wage, loan, fee, promise, rounds, bonus: loan ? 0 : wage * 3 }
+  return { id, clubId: club.id, wage, loan, ...price, promise, rounds, bonus: loan ? 0 : wage * 3,
+    ...contractTerms(loan ? 0 : wage) }
 }
 
 function canBid(w: WorldState, club: Club, offer: Offer) {
-  return affordable(w, club, offer) && (offer.loan || freeWindow(w) || offer.fee >= offer.wage)
+  return affordable(w, club, offer) && (offer.loan || freeWindow(w) || offer.buyout || offer.fee >= offer.wage)
 }
 
 function canRaise(w: WorldState, club: Club, offer: Offer) {
@@ -93,7 +101,7 @@ export function sign(w: WorldState, offer: Offer): string {
     old.budget += offer.fee
     next.budget -= offer.fee
     p.contract = { clubId: next.id, wageWeekly: offer.wage, startSeason: w.season,
-      endSeason: w.season + 2, signingBonus: offer.bonus, releaseClause: offer.fee * 2 }
+      endSeason: w.season + 2, signingBonus: offer.bonus, releaseClause: offer.releaseClause, appearanceBonus: offer.appearanceBonus }
     const commission = Math.round(offer.bonus * 0.05)
     settleCash(w.finance, offer.bonus - commission)
     pushFinanceLedger(w, 'transfer', offer.bonus, '签字费')
@@ -128,8 +136,8 @@ export function transferAction(w: WorldState, action: CareerAction): string | nu
   return action.type === 'negotiate' ? negotiate(w, offer) : null
 }
 
-function negotiate(w: WorldState, offer: Offer): string | null {
-  if (!canRaise(w, w.clubs[offer.clubId], offer)) return null
+export function negotiate(w: WorldState, offer: { id: string; rounds: number; canNegotiate: boolean }): string | null {
+  if (!offer.canNegotiate) return null
   const office = w.office!
   const agent = getRelationshipByRole(w, 'agent')?.trust ?? 50
   if (offer.rounds && createRng(w.seed, 'counter', offer.id).chance(clamp(0.8 - agent / 150, 0.1, 0.8))) {
@@ -153,7 +161,10 @@ export function joinOnExpiry(w: WorldState): void {
   if (!deal) return
   delete w.office!.precontract
   if (w.retired) return
-  const title = sign(w, { ...deal, id: 'free:' + w.season, loan: false, rounds: 0, fee: 0, bonus: deal.wage * 3 })
+  const title = sign(w, {
+    ...deal, ...contractTerms(deal.wage), buyout: false, id: 'free:' + w.season,
+    loan: false, rounds: 0, fee: 0, bonus: deal.wage * 3,
+  })
   w.news.unshift({ id: 'arrival:' + w.season, season: w.season, week: 1, day: 1,
     title, body: '合同期满，免签报到。签字费和佣金已计入新赛季账本。', kind: 'club' })
 }

@@ -12,6 +12,7 @@ export interface Contract {
   endSeason: number
   releaseClause?: number
   signingBonus?: number
+  appearanceBonus?: number
 }
 
 export interface Reputation {

@@ -64,3 +64,10 @@ it('本轮报价与关窗分开倒计时，截止日仍可接受', () => {
   expect(screen.getAllByText(/本轮报价今日截止/).length).toBeGreaterThan(3)
   expect(screen.getAllByRole('button', { name: '接受报价' })[0]).toBeEnabled()
 })
+
+it('国内和海外均可查看履约条款并发起议价', () => {
+  useGameStore.setState({ world: readyWorld(42), saveId: 'clauses' })
+  render(<MemoryRouter><OfficeScreen /></MemoryRouter>)
+  expect(screen.getAllByText(/联赛出场奖.*解约金/).length).toBeGreaterThan(2)
+  expect(screen.getAllByRole('button', { name: '协商海外周薪' })).toHaveLength(2)
+})

@@ -6,7 +6,8 @@ import { matchInProgress } from './dayContext'
 import { debrief, keepAppointment, reviewPromises, statement } from './socialStory'
 import { adjustRoleTrust } from './relationships'
 import { activity, retain, staffReview } from './life'
-import { returnLoan, transferAction } from './transfers'
+import { foreignOffers } from './abroad'
+import { negotiate, returnLoan, transferAction } from './transfers'
 
 function asset(w: WorldState, buy: boolean): string | null {
   const o = w.office!
@@ -76,8 +77,14 @@ function conversation(w: WorldState, action: Extract<CareerAction, { id: string 
   return text
 }
 
+function negotiateAbroad(w: WorldState, id: string) {
+  const offer = foreignOffers(w).find(o => o.id === id)
+  return offer ? negotiate(w, offer) : null
+}
+
 function apply(w: WorldState, action: CareerAction) {
   switch (action.type) {
+    case 'negotiateAbroad': return negotiateAbroad(w, action.id)
     case 'charity': case 'camp': return activity(w, action.type === 'camp')
     case 'debrief': return debrief(w, action.id)
     case 'retain': return retain(w, action.id)

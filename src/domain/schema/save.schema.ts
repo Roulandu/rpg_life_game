@@ -40,6 +40,9 @@ const playerSchema = z
       .object({
         clubId: z.string(),
         wageWeekly: z.number(),
+        appearanceBonus: z.number().int().nonnegative().optional(),
+        releaseClause: z.number().int().nonnegative().optional(),
+        signingBonus: z.number().int().nonnegative().optional(),
         startSeason: z.number().int(),
         endSeason: z.number().int(),
       })

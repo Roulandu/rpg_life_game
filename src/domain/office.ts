@@ -35,7 +35,7 @@ export function newOffice(): CareerOffice {
 
 export type CareerAction =
   | { type: 'accept' | 'negotiate' | 'decline' | 'visit' | 'interview'; id: string }
-  | { type: 'abroad' | 'retain' | 'debrief'; id: string }
+  | { type: 'negotiateAbroad' | 'abroad' | 'retain' | 'debrief'; id: string }
   | { type: 'charity' | 'camp' }
   | { type: 'recall' | 'renew' | 'sponsor' | 'shoot' | 'buyCar' | 'sellCar' }
 

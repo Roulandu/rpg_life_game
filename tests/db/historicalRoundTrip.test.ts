@@ -16,6 +16,15 @@ import { v12LiveWorld } from '../fixtures/saveV12'
 import { legacyCareer } from '../fixtures/saveV13'
 import { readyWorld } from '../fixtures/matchday'
 
+function prior24() {
+  const w = readyWorld()
+  w.version = 24
+  const deal = w.players[w.playerId].contract
+  deal.releaseClause = 2500000
+  delete deal.appearanceBonus
+  return w
+}
+
 function prior23() {
   const w = readyWorld()
   w.version = 23
@@ -50,7 +59,7 @@ function verifyFields(version: number, migrated: WorldState) {
 const versions: (() => WorldState)[] = [
   legacyWorld, () => liveV2World().world, liveV3World, v4World, v5LiveWorld,
   v6BusySundayWorld, v7LiveWorld, v8LiveWorld, v9LiveWorld, v10LiveWorld, v11LiveWorld, v12LiveWorld,
-  () => legacyCareer(13), () => legacyCareer(14), () => prior(15), () => prior(16), () => prior(17), () => prior(18), () => prior(19), () => prior(20), () => prior(21), () => prior(22), prior23,
+  () => legacyCareer(13), () => legacyCareer(14), () => prior(15), () => prior(16), () => prior(17), () => prior(18), () => prior(19), () => prior(20), () => prior(21), () => prior(22), prior23, prior24,
 ]
 
 it.each(versions.map((make, i) => ({ version: i + 1, make })))('历史档 v$version 经文件迁移及再导出保持进度', ({ version, make }) => {
@@ -60,6 +69,11 @@ it.each(versions.map((make, i) => ({ version: i + 1, make })))('历史档 v$vers
   const migrated = importWorld(JSON.stringify(envelope))
   expect(migrated.version).toBe(CURRENT_SAVE_VERSION)
   verifyFields(version, migrated)
+  if (version === 24) {
+    const contract = migrated.players[migrated.playerId].contract
+    expect(contract.appearanceBonus).toBeUndefined()
+    expect(contract.releaseClause).toBe(2500000)
+  }
   expect(migrated.season).toBe(source.season)
   if (source.lastMatch?.status === 'live') {
     const { currentMinute, homeGoals, awayGoals } = source.lastMatch
@@ -67,4 +81,13 @@ it.each(versions.map((make, i) => ({ version: i + 1, make })))('历史档 v$vers
     expect(migrated.lastMatch?.keyMoments?.map(m => m.outcome)).toEqual(source.lastMatch.keyMoments?.map(m => m.outcome))
   }
   expect(importWorld(exportWorld(migrated))).toEqual(migrated)
+})
+
+it('v24 不采信未定义的出场奖，迁移后再次加载不重写合同', () => {
+  const w = prior24()
+  w.players[w.playerId].contract.appearanceBonus = 999999
+  const loaded = importWorld(JSON.stringify({ ...buildEnvelope(w), saveVersion: 24 }))
+  expect(loaded.players[loaded.playerId].contract.appearanceBonus).toBeUndefined()
+  expect(loaded.finance.balance).toBe(w.finance.balance)
+  expect(importWorld(exportWorld(loaded))).toEqual(loaded)
 })

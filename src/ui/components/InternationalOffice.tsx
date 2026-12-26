@@ -2,6 +2,7 @@ import { competitionStage, competitionWeeks, leagueRules } from '../../domain'
 import type { CupGame, WorldState } from '../../domain'
 import { formatMoney } from '../../lib'
 import { foreignOffers, useGameStore } from '../../store'
+import { ContractTerms } from './ContractTerms'
 import { OfferFit } from './OfferFit'
 import { Card, SectionTitle } from './Card'
 
@@ -18,8 +19,13 @@ export function InternationalOffers({ world }: Props) {
         <Card key={o.id} className="mb-3 space-y-2 text-xs leading-relaxed">
           <h3 className="text-sm font-semibold">{o.country} · {o.name}</h3>
           <OfferFit fit={o.fit} world={world} expiresWeek={o.expiresWeek} />
-          <p>{o.promise} · 周薪 {formatMoney(o.wage)} · 签字费 {formatMoney(o.bonus)}（佣金 5%）</p>
+          <ContractTerms terms={o} />
+          <p>转会费 {formatMoney(o.fee)} · {o.promise} · 周薪 {formatMoney(o.wage)} · 签字费 {formatMoney(o.bonus)}（佣金 5%）</p>
           <p className="text-muted">签约后保留已完成的赛果，切换至当地联赛，至 {world.season + 2} 赛季。本窗口不能再次签约。</p>
+          {o.canNegotiate && <button type="button" className="btn-secondary mr-2 min-h-11 px-3"
+            onClick={() => void act({ type: 'negotiateAbroad', id: o.id })}>
+            {o.rounds ? '海外再谈 · 可能撤回' : '协商海外周薪'}
+          </button>}
           <button type="button" className="btn-secondary min-h-11 px-3" onClick={() => void act({ type: 'abroad', id: o.id })}>
             跨国签约 · {o.name}
           </button>

@@ -6,6 +6,7 @@ import { buildMediaReaction } from './keyMomentNarrative'
 import { internationalView } from './guestSquad'
 import { creditMatchStarters } from './backgroundStats'
 import { appendEvent, appendFulltime, pickManOfTheMatch } from './matchReport'
+import { payAppearance } from './contractTerms'
 import { grantMoveDrops } from './moveDrops'
 import { computeUserRating, rollUserMatchEvents, updateUserAfterMatch } from './matchUser'
 
@@ -184,5 +185,6 @@ export function finalizeLiveMatch(world: WorldState): MatchReport | null {
   const separate = fixture.competitionId.startsWith('cup:') || world.international?.live?.fixtureId === fixture.id
   const injured = separate ? settleCupUser(ctx) : settleUser(ctx)
   closeReport(ctx, injured)
+  if (fixture.competitionId.startsWith('league:') && report.userPlayed) payAppearance(world)
   return report
 }
