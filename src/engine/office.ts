@@ -1,6 +1,7 @@
 import { CAR_COST, CAR_UPKEEP, clamp, offerDeadline, windowEnd } from '../domain'
 import type { CareerAction, WorldState } from '../domain'
 import { manageAsset, maintainAssets } from './personalAssets'
+import { sponsorAction, sponsorshipReview } from './sponsorship'
 import { paidMarket } from './paidMarket'
 import { settleCash } from './cash'
 import { pushFinanceLedger } from './financeDaily'
@@ -22,29 +23,7 @@ function asset(w: WorldState, buy: boolean): string | null {
   return label
 }
 
-export function sponsorOffer(w: WorldState) {
-  const rep = w.players[w.playerId].reputation
-  const score = (rep.national + rep.fanbase) / 2
-  if (score >= 65) return { name: '国际品牌 · 极昼', weekly: 80000 }
-  if (score >= 35) return { name: '全国品牌 · 驰风', weekly: 35000 }
-  return { name: '本地品牌 · 球场边', weekly: 9000 }
-}
-
-function sponsor(w: WorldState, sign: boolean): string | null {
-  const o = w.office!
-  if (sign) {
-    if (o.sponsor) return null
-    const deal = sponsorOffer(w)
-    o.sponsor = { ...deal, due: Math.min(w.totalWeeks, w.week + 3), misses: 0, fulfilled: false }
-    w.finance.sponsorships.push({ ...deal, endSeason: w.season })
-    return '已签约' + deal.name
-  }
-  const user = w.players[w.playerId]
-  if (!o.sponsor || o.sponsor.fulfilled || user.fitness < 15) return null
-  user.fitness -= 8
-  o.sponsor.fulfilled = true
-  return '已完成本期广告拍摄，体能减少 8'
-}
+export { sponsorOffer } from './sponsorship'
 
 function socialize(w: WorldState, action: CareerAction): string | null {
   const o = w.office!
@@ -90,17 +69,21 @@ function apply(w: WorldState, action: CareerAction) {
     case 'charity': case 'camp': return activity(w, action.type === 'camp')
     case 'debrief': return debrief(w, action.id)
     case 'retain': return retain(w, action.id)
-    case 'buyCar': case 'sellCar': return asset(w, action.type === 'buyCar')
-    case 'sponsor': case 'shoot': return sponsor(w, action.type === 'sponsor')
+    case 'sponsor': case 'shoot': case 'brandVisit': case 'renewSponsor': return sponsorAction(w, action.type)
     case 'visit': case 'interview': return socialize(w, action)
     default: return transferAction(w, action)
   }
 }
 
+function dispatch(w: WorldState, action: CareerAction) {
+  if (action.type === 'buyCar' || action.type === 'sellCar') return asset(w, action.type === 'buyCar')
+  if (action.type === 'buyAsset' || action.type === 'sellAsset') return manageAsset(w, action)
+  return apply(w, action)
+}
+
 export function careerAction(w: WorldState, action: CareerAction): string | null {
   if (w.retired || matchInProgress(w) || !w.office) return null
-  const outcome = action.type === 'buyAsset' || action.type === 'sellAsset'
-    ? manageAsset(w, action) : apply(w, action)
+  const outcome = dispatch(w, action)
   if (!outcome) return null
   w.news.unshift({
     id: ['office', w.season, w.week, w.day, action.type, w.office.sequence++].join(':'),
@@ -108,24 +91,6 @@ export function careerAction(w: WorldState, action: CareerAction): string | null
   })
   w.news = w.news.slice(0, 80)
   return outcome
-}
-
-function sponsorshipReview(w: WorldState): void {
-  const o = w.office!
-  const deal = o.sponsor
-  if (!deal || deal.due !== w.week) return
-  if (!deal.fulfilled) {
-    deal.misses++
-    settleCash(w.finance, -deal.weekly)
-    pushFinanceLedger(w, 'expense', -deal.weekly, '代言违约金')
-  }
-  if (deal.misses >= 2 || w.week === w.totalWeeks) {
-    w.finance.sponsorships = w.finance.sponsorships.filter(d => d.name !== deal.name)
-    delete o.sponsor
-    return
-  }
-  deal.fulfilled = false
-  deal.due = Math.min(w.totalWeeks, w.week + 4)
 }
 
 export function officeSunday(w: WorldState): void {

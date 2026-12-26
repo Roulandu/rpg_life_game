@@ -1,10 +1,11 @@
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, BriefcaseBusiness, Camera, CarFront, Users } from 'lucide-react'
+import { ArrowLeft, BriefcaseBusiness, CarFront, Users } from 'lucide-react'
 import { CAR_COST, CAR_UPKEEP, STYLE_LABELS, STYLE_TRAINING_BONUS, TRAINING_LABELS, windowEnd } from '../../domain'
 import type { WorldState } from '../../domain'
 import { formatDayLabel, formatMoney } from '../../lib'
-import { careerOffers, selectionAdvice, sponsorOffer, useGameStore } from '../../store'
+import { careerOffers, selectionAdvice, useGameStore } from '../../store'
 import { Card, SectionTitle } from '../components/Card'
+import { SponsorCard } from '../components/SponsorCard'
 import { LoanOption, LoanTerms } from '../components/LoanTerms'
 import { AgentAdvice } from '../components/AgentAdvice'
 import { PlayingTime, PromiseTerms } from '../components/PlayingTime'
@@ -139,21 +140,11 @@ function Market({ world }: Props) {
 
 function Commercial({ world }: Props) {
   const act = useGameStore(s => s.actOnCareer)
-  const active = world.office?.sponsor
-  const deal = active ?? sponsorOffer(world)
   const car = world.office?.carValue ?? 0
   return (
     <section>
       <SectionTitle>商业与生活</SectionTitle>
-      <Card className="mb-3 space-y-2 text-xs">
-        <h3 className="flex items-center gap-2 text-sm font-semibold"><Camera size={16} />{deal.name}</h3>
-        <p>每周 {formatMoney(deal.weekly)} · 合约至季末</p>
-        <p className="leading-relaxed text-muted">每四周拍摄一次，消耗 8 点体能。缺席扣一周代言费，累计两次解约。</p>
-        {active && <p>第 {active.due} 周日截止 · 已违约 {active.misses} 次</p>}
-        <button className={actionClass} disabled={active?.fulfilled} onClick={() => void act({ type: active ? 'shoot' : 'sponsor' })}>
-          {active ? active.fulfilled ? '本期已履约' : '参加拍摄' : '签署代言'}
-        </button>
-      </Card>
+      <SponsorCard world={world} />
       <Card className="mb-3 space-y-2 text-xs">
         <h3 className="flex items-center gap-2 text-sm font-semibold"><CarFront size={16} />代步车</h3>
         <p className="text-muted">每周养护 {formatMoney(CAR_UPKEEP)}，折旧 0.6%。</p>

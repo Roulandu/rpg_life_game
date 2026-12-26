@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { WorldState } from './types'
 
 export const PROMISE_GAMES = 6
 
@@ -69,7 +70,7 @@ export type CareerAction =
   | { type: 'negotiateAbroad' | 'abroad' | 'retain' | 'debrief'; id: string }
   | { type: 'charity' | 'camp' }
   | { type: 'buyAsset' | 'sellAsset'; id: string }
-  | { type: 'recall' | 'renew' | 'sponsor' | 'shoot' | 'buyCar' | 'sellCar' }
+  | { type: 'recall' | 'renew' | 'sponsor' | 'shoot' | 'brandVisit' | 'renewSponsor' | 'buyCar' | 'sellCar' }
 
 export const CAR_COST = 1200000
 export const CAR_UPKEEP = 3500
@@ -89,4 +90,23 @@ export function offerDeadline(week: number) {
 export function offerId(base: string, week: number) {
   const end = windowEnd(week)
   return end && offerDeadline(week) === end ? base + ':late' : base
+}
+
+export const brands = [
+  { name: '本地品牌 · 球场边', weekly: 9000 },
+  { name: '全国品牌 · 驰风', weekly: 35000 },
+  { name: '国际品牌 · 极昼', weekly: 80000 },
+] as const
+
+export function sponsorRenewal(w: WorldState) {
+  const deal = w.office?.sponsor
+  if (!deal) return null
+  const base = brands.find(b => b.name === deal.name)
+  const entries = w.finance.sponsorships.filter(p => p.name === deal.name)
+  if (!base || entries.length !== 1 || entries[0].weekly !== deal.weekly) return null
+  const payment = entries[0]
+  const renewed = payment.endSeason === w.season + 1
+  const available = payment.endSeason === w.season && deal.due === w.totalWeeks && deal.fulfilled && !deal.misses
+  const nextWeekly = Math.min(Math.round(deal.weekly * 1.1), base.weekly * 1.5)
+  return { renewed, available, nextWeekly }
 }
