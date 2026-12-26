@@ -88,6 +88,17 @@ jobs:
         id: verify
         run: npm run verify -- --full --base "$QUALITY_BASE"
 
+      - name: Browser career regression
+        id: browser
+        shell: bash
+        run: |
+          if command -v google-chrome >/dev/null 2>&1; then
+            export CHROMIUM_PATH="$(command -v google-chrome)"
+          else
+            npx playwright install --only-shell chromium
+          fi
+          npm run test:e2e
+
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -114,6 +125,7 @@ jobs:
             echo "| event | \`${EVENT_NAME:-unknown}\` |"
             echo "| base | \`${{ steps.base.outputs.resolved }}\` |"
             echo "| verify | \`${{ steps.verify.outcome }}\` |"
+            echo "| browser | \`${{ steps.browser.outcome }}\` |"
             echo "| artifact | \`verify-$GITHUB_SHA-${{ github.run_attempt }}\` |"
             echo "| run | $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID |"
             echo

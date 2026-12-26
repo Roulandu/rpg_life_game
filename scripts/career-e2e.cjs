@@ -1,8 +1,9 @@
-/** 需要本机 Playwright，使用全新浏览器上下文，不接触玩家真实存档。 */
+/** 全新浏览器上下文，不接触玩家真实存档。 */
+const { journey } = require('./career-journey.cjs')
 const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
 const path = require('node:path')
-const base = process.env.GAME_URL || 'http://127.0.0.1:5183/'
+const target = process.env.GAME_URL
 
 function smallTargets() {
   const selector = 'button, a[href], input, [role=button], select, summary, textarea'
@@ -34,7 +35,7 @@ async function inspect(page, width, route) {
   }
 }
 
-async function walk(browser, width) {
+async function walk(browser, width, base) {
   const page = await browser.newPage({ viewport: { width, height: width > 1000 ? 900 : 844 } })
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
@@ -86,11 +87,18 @@ async function walk(browser, width) {
 }
 
 async function run() {
-  const browser = await chromium.launch({ channel: 'chromium', executablePath: process.env.CHROMIUM_PATH })
+  const server = target ? null : await (await import('vite')).preview({
+    preview: { host: '127.0.0.1', port: 0, open: false },
+  })
+  let browser
   try {
-    for (const width of [360, 390, 768, 1440]) await walk(browser, width)
+    const base = new URL(target || server.resolvedUrls.local[0]).href
+    browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH })
+    for (const width of [360, 390, 768, 1440]) await walk(browser, width, base)
+    for (const width of [360, 1440]) await journey(browser, base, width)
   } finally {
-    await browser.close()
+    await browser?.close()
+    await server?.close()
   }
 }
 
