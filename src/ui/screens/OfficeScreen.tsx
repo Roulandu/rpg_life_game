@@ -128,7 +128,7 @@ function Market({ world }: Props) {
   if (!market?.length) return null
   return (
     <details className="mb-3 text-xs">
-      <summary className="min-h-11 cursor-pointer py-3 font-semibold">本季免签动态 · {market.length} 条</summary>
+      <summary className="min-h-11 cursor-pointer py-3 font-semibold">本季转会动态 · {market.length} 条</summary>
       {market.map((text, i) => <p key={i} className="mb-2">{text}</p>)}
     </details>
   )

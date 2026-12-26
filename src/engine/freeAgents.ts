@@ -1,5 +1,6 @@
 import { overall, round1 } from '../domain'
 import type { Club, Player, WorldState } from '../domain'
+import { affordable } from './recruitment'
 import { createRng } from '../lib'
 
 /** 同位置的到期球员同时进入市场，按目的队实力匹配。无人接手的球员由原队续约。 */
@@ -17,36 +18,65 @@ function candidates(w: WorldState) {
   return groups
 }
 
-function switchClub(w: WorldState, player: Player, next: Club) {
+function wage(w: WorldState, p: Player, next: Club) {
+  const factor = 1.04 + (next.reputation - w.clubs[p.clubId].reputation) / 200
+  return Math.max(100, Math.round(p.contract.wageWeekly * factor / 100) * 100)
+}
+
+function switchClub(w: WorldState, player: Player, next: Club, paid: boolean) {
   const old = w.clubs[player.clubId]
   const stats = player.seasonStats
+  const note = paid ? '永久转会至' + next.nameZh : '合同到期免签离队'
   player.history.push({
-    season: w.season, age: player.age - 1, clubId: old.id, clubName: old.nameZh, tier: old.tier,
+    season: w.season, age: paid ? player.age : player.age - 1, clubId: old.id, clubName: old.nameZh, tier: old.tier,
     appearances: stats.appearances, goals: stats.goals, assists: stats.assists,
-    averageRating: round1(stats.ratingSum / Math.max(1, stats.ratingCount)), note: '合同到期免签离队',
+    averageRating: round1(stats.ratingSum / Math.max(1, stats.ratingCount)), note,
   })
-  player.clubId = next.id
-  const factor = 1.04 + (next.reputation - old.reputation) / 200
-  const wageWeekly = Math.max(100, Math.round(player.contract.wageWeekly * factor / 100) * 100)
-  player.contract = { clubId: next.id, wageWeekly, startSeason: w.season + 1, endSeason: w.season + 2 }
+  const wageWeekly = wage(w, player, next)
+  const startSeason = paid ? w.season : w.season + 1
+  player.clubId = stats.clubId = next.id
+  player.contract = { clubId: next.id, wageWeekly, startSeason, endSeason: w.season + 2 }
   const contact = w.relationships['rel:teammate:' + player.id]
-  if (contact) contact.summary = player.nameZh + ' 已免签加盟' + next.nameZh + '，曾与你并肩作战。'
-  const label = player.nameZh + ' · ' + old.nameZh + ' → ' + next.nameZh
+  if (contact) contact.summary = player.nameZh + ' 已加盟' + next.nameZh + '，曾与你并肩作战。'
+  if (paid) return
+  const label = '免签 · ' + player.nameZh + ' · ' + old.nameZh + ' → ' + next.nameZh
   if (old.id === w.clubId || next.id === w.clubId) w.office!.market!.unshift(label)
   else w.office!.market!.push(label)
 }
 
+/** 同位置互补。双边均能注册才落笔，免签不划拨转会费。 */
+export function exchange(w: WorldState, outgoing: Player, target: Player, fee: number) {
+  const buyer = w.clubs[outgoing.clubId]
+  const seller = w.clubs[target.clubId]
+  if (buyer === seller || outgoing.position !== target.position) return false
+  const a = buyer.squadIds.indexOf(outgoing.id)
+  const b = seller.squadIds.indexOf(target.id)
+  if (a < 0 || b < 0) return false
+  if (!affordable(w, buyer, { wage: wage(w, target, buyer), bonus: 0, fee })) return false
+  if (!affordable(w, seller, { wage: wage(w, outgoing, seller), bonus: 0, fee: 0 })) return false
+  buyer.budget -= fee
+  seller.budget += fee
+  buyer.squadIds[a] = target.id
+  seller.squadIds[b] = outgoing.id
+  switchClub(w, outgoing, seller, fee > 0)
+  switchClub(w, target, buyer, fee > 0)
+  return true
+}
+
 function placePlayers(w: WorldState, pool: Player[]) {
-  const slots = pool.map(p => {
-    const club = w.clubs[p.clubId]
-    return { club, index: club.squadIds.indexOf(p.id) }
-  }).sort((a, b) => b.club.reputation - a.club.reputation)
+  const slots = [...pool].sort((a, b) => w.clubs[b.clubId].reputation - w.clubs[a.clubId].reputation)
   pool.sort((a, b) => overall(b) - overall(a))
-  slots.forEach(({ club, index }, i) => {
-    const player = pool[i]
-    if (player.clubId !== club.id) switchClub(w, player, club)
-    club.squadIds[index] = player.id
-  })
+  const signed = new Set<Player>()
+  for (const outgoing of slots) {
+    if (signed.has(outgoing)) continue
+    for (const target of pool) {
+      if (target === outgoing) break
+      if (signed.has(target) || !exchange(w, outgoing, target, 0)) continue
+      signed.add(target)
+      break
+    }
+    signed.add(outgoing)
+  }
 }
 
 export function clearFreeMarket(w: WorldState): void {

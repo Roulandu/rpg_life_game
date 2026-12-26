@@ -22,3 +22,13 @@ it('职业中心说明免签生效时间，签定后不再显示续约按钮', (
   expect(screen.getByText(/下赛季免签加盟/)).toHaveTextContent(world.clubs[offer.clubId].nameZh)
   expect(screen.queryByRole('button', { name: /续约两年/ })).toBeNull()
 })
+
+it('职业中心市场动态同时展示永久交易和免签', () => {
+  const world = readyWorld()
+  world.office!.market = ['永久转会 · 甲队向乙队补差 £300', '免签 · 小林加盟甲队']
+  useGameStore.setState({ world })
+  render(<MemoryRouter><OfficeScreen /></MemoryRouter>)
+  expect(screen.getByText('本季转会动态 · 2 条')).toBeInTheDocument()
+  expect(screen.getByText(/永久转会 · 甲队/)).toBeInTheDocument()
+  expect(screen.getByText(/免签 · 小林/)).toBeInTheDocument()
+})

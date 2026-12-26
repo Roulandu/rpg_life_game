@@ -1,5 +1,6 @@
 import { CAR_COST, CAR_UPKEEP, clamp, offerDeadline, windowEnd } from '../domain'
 import type { CareerAction, WorldState } from '../domain'
+import { paidMarket } from './paidMarket'
 import { settleCash } from './cash'
 import { pushFinanceLedger } from './financeDaily'
 import { matchInProgress } from './dayContext'
@@ -133,6 +134,7 @@ export function officeSunday(w: WorldState): void {
     pushFinanceLedger(w, 'expense', -CAR_UPKEEP, '车辆养护')
     o.carValue = Math.round(o.carValue * 0.994)
   }
+  paidMarket(w)
   sponsorshipReview(w)
   staffReview(w)
   reviewPromises(w)
