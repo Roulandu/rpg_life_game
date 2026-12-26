@@ -54,7 +54,7 @@ export function paySeasonBonuses(world: WorldState, summary: {
       label: part.label,
     })
   }
-  if (total > 0) accountFor(world, total, 0)
+  if (total > 0) accountFor(world, { bonus: total })
   settleCash(world.finance, total)
   world.finance.ledger = world.finance.ledger.slice(0, 120)
   return total

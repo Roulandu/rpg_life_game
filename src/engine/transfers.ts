@@ -108,7 +108,7 @@ export function sign(w: WorldState, offer: Offer, arrival = false): string {
     const { commission, net } = signingPayment(offer.bonus)
     settleCash(w.finance, net)
     pushFinanceLedger(w, 'transfer', offer.bonus, '签字费')
-    pushFinanceLedger(w, 'expense', -commission, '经纪人佣金')
+    pushFinanceLedger(w, 'expense', -commission, '经纪人佣金', 'commission')
     w.finance.weeklyWage = offer.wage
   }
   recordDeal(w, offer, arrival ? '免签报到' : offer.loan ? '租借' : '签约')

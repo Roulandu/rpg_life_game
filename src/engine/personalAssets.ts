@@ -43,7 +43,7 @@ export function maintainAssets(w: WorldState) {
   for (const item of w.finance.personalAssets ?? []) {
     const terms = personalAssetTerms(item.kind)!
     settleCash(w.finance, -terms.upkeep)
-    pushFinanceLedger(w, 'expense', -terms.upkeep, terms.name + '养护')
+    pushFinanceLedger(w, 'expense', -terms.upkeep, terms.name + '养护', 'maintenance')
     item.value = Math.max(1, Math.round(item.value * (1 + terms.change)))
   }
 }

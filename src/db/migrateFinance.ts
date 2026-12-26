@@ -37,3 +37,15 @@ export function migrateAssets(w: WorldState) {
     return false
   })
 }
+
+/** 旧流水被截断过，只有原始总额和税额可以可靠确认。 */
+export function migrateCashFlow(w: WorldState) {
+  const f = w.finance
+  for (const row of f.statements ?? []) {
+    row.details = { priorIncome: row.income, priorExpense: row.expense - row.tax, tax: row.tax }
+  }
+  if (f.pendingIncome || f.pendingExpenses) {
+    f.pendingSplit = { staff: 0, sponsorship: 0, priorIncome: f.pendingIncome,
+      priorExpense: Math.max(0, f.pendingExpenses - (f.pendingTax ?? 0)) }
+  }
+}

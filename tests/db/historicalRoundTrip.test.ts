@@ -16,6 +16,17 @@ import { v12LiveWorld } from '../fixtures/saveV12'
 import { legacyCareer } from '../fixtures/saveV13'
 import { readyWorld } from '../fixtures/matchday'
 
+function prior32() {
+  const w = readyWorld(42)
+  w.version = 32
+  w.engineVersion = '0.43.0'
+  w.finance.statements = [{ season: w.season, year: w.season, month: 8, income: 5000, expense: 3000, tax: 700 }]
+  w.finance.pendingIncome = 125.25
+  w.finance.pendingExpenses = 75.5
+  w.finance.pendingTax = 8
+  return w
+}
+
 function prior31() {
   const w = readyWorld(42)
   w.version = 31
@@ -128,7 +139,7 @@ function verifyFields(version: number, migrated: WorldState) {
 const versions: (() => WorldState)[] = [
   legacyWorld, () => liveV2World().world, liveV3World, v4World, v5LiveWorld,
   v6BusySundayWorld, v7LiveWorld, v8LiveWorld, v9LiveWorld, v10LiveWorld, v11LiveWorld, v12LiveWorld,
-  () => legacyCareer(13), () => legacyCareer(14), () => prior(15), () => prior(16), () => prior(17), () => prior(18), () => prior(19), () => prior(20), () => prior(21), () => prior(22), prior23, prior24, prior25, prior26, prior27, prior28, prior29, prior30, prior31,
+  () => legacyCareer(13), () => legacyCareer(14), () => prior(15), () => prior(16), () => prior(17), () => prior(18), () => prior(19), () => prior(20), () => prior(21), () => prior(22), prior23, prior24, prior25, prior26, prior27, prior28, prior29, prior30, prior31, prior32,
 ]
 
 it.each(versions.map((make, i) => ({ version: i + 1, make })))('历史档 v$version 经文件迁移及再导出保持进度', ({ version, make }) => {
@@ -196,5 +207,18 @@ it('v31 自有资产逐件迁移，租住不折现，新档拒绝重复编号和
   expect(() => importWorld(exportWorld(w))).toThrow()
   items[0].value = 500000
   items[0].id = items[1].id
+  expect(() => importWorld(exportWorld(w))).toThrow()
+})
+
+it('v32 留下经核实的税费与旧合计，拒绝跨项伪造或重复月份', () => {
+  const w = importWorld(exportWorld(prior32()))
+  const rows = w.finance.statements!
+  expect(rows[0].details).toEqual({ priorIncome: 5000, priorExpense: 2300, tax: 700 })
+  expect(w.finance.pendingSplit).toMatchObject({ priorIncome: 125.25, priorExpense: 67.5 })
+  expect(importWorld(exportWorld(w))).toEqual(w)
+  rows.push(structuredClone(rows[0]))
+  expect(() => importWorld(exportWorld(w))).toThrow()
+  rows.pop()
+  rows[0].details!.tax = 1
   expect(() => importWorld(exportWorld(w))).toThrow()
 })

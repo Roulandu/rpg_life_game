@@ -1,7 +1,8 @@
 import { dateForSeasonWeekDay } from '../lib'
 import { settleCash } from './cash'
 import { loanPay, DAYS_PER_WEEK, absoluteDay, clamp, round1, staffWeeklyTotal } from '../domain'
-import type { FinanceLedgerEntry, WorldState } from '../domain'
+import { entryCategory, sumFlows, summarizeFlows, weeklyFlows } from '../domain'
+import type { CashFlow, FlowKey, FinanceLedgerEntry, WorldState } from '../domain'
 
 export interface WeeklyFinanceResult {
   income: number
@@ -57,15 +58,20 @@ export function accrueDailyFinance(world: WorldState): void {
     loan.days = (loan.days ?? 0) + 1
     Object.assign(loan, loanPay(world.finance.weeklyWage, loan.days))
   }
-  const income = world.finance.weeklyWage + weeklySponsorshipIncome(world)
+  const sponsors = weeklySponsorshipIncome(world)
+  const staff = staffWeeklyTotal(world.staff)
+  const split = world.finance.pendingSplit ??= { sponsorship: 0, staff: 0, priorIncome: 0, priorExpense: 0 }
+  split.sponsorship += sponsors / DAYS_PER_WEEK
+  split.staff += staff / DAYS_PER_WEEK
+  const income = world.finance.weeklyWage + sponsors
   // 原有 18% 比例中，12% 为游戏税费，6% 为浮动生活费，另加固定开支。
   world.finance.pendingTax = (world.finance.pendingTax ?? 0) + world.finance.weeklyWage * 0.12 / DAYS_PER_WEEK
   world.finance.pendingIncome += income / DAYS_PER_WEEK
-  world.finance.pendingExpenses += (world.finance.weeklyExpenses + staffWeeklyTotal(world.staff)) / DAYS_PER_WEEK
+  world.finance.pendingExpenses += (world.finance.weeklyExpenses + staff) / DAYS_PER_WEEK
   applyDebtPenalty(world)
 }
 
-export function accountFor(world: WorldState, income: number, expense: number, tax = 0): void {
+export function accountFor(world: WorldState, parts: CashFlow): void {
   const rows = world.finance.statements ??= []
   const { season, totalWeeks } = world
   const final = world.week > totalWeeks
@@ -75,9 +81,8 @@ export function accountFor(world: WorldState, income: number, expense: number, t
     row = { season, year, month, income: 0, expense: 0, tax: 0 }
     rows.unshift(row)
   }
-  row.income += income
-  row.expense += expense
-  row.tax += tax
+  row.details = sumFlows([row.details ?? {}, parts])
+  Object.assign(row, summarizeFlows(row.details))
 }
 
 /** 财务落笔的唯一口：写一行流水并截断，保证余额与流水的增减总能对上账。 */
@@ -86,17 +91,18 @@ export function pushFinanceLedger(
   type: FinanceLedgerEntry['type'],
   amount: number,
   label: string,
+  category: FlowKey = entryCategory(type, amount >= 0),
 ): void {
-  if (type !== 'wage') accountFor(world, Math.max(0, amount), Math.max(0, -amount))
+  if (type !== 'wage') accountFor(world, { [category]: Math.abs(amount) })
   world.finance.ledger.unshift({ week: world.week, season: world.season, type, amount, label })
   world.finance.ledger = world.finance.ledger.slice(0, LEDGER_KEEP)
 }
 
 /** 周日流水的标签只列真的发生过的口径：没赞助就不提赞助，没雇人就不提团队。 */
-function weeklyLedgerLabel(world: WorldState): string {
+function weeklyLedgerLabel(flow: CashFlow): string {
   const parts = ['周薪']
-  if (weeklySponsorshipIncome(world) > 0) parts.push('赞助')
-  if (world.staff.length > 0) parts.push('团队薪酬')
+  if (flow.sponsorship) parts.push('赞助')
+  if (flow.staff) parts.push('团队薪酬')
   return `${parts.join('、')}与开销`
 }
 
@@ -107,11 +113,13 @@ export function postWeeklyLedger(world: WorldState): WeeklyFinanceResult {
   const expenses = Math.round(finance.pendingExpenses)
   const net = income - expenses
 
-  accountFor(world, income, expenses, Math.round(finance.pendingTax ?? 0))
+  const flow = weeklyFlows(finance)
+  accountFor(world, flow)
+  delete finance.pendingSplit
   finance.pendingTax = 0
   settleCash(finance, net)
   finance.pendingIncome = 0
   finance.pendingExpenses = 0
-  pushFinanceLedger(world, 'wage', net, weeklyLedgerLabel(world))
+  pushFinanceLedger(world, 'wage', net, weeklyLedgerLabel(flow))
   return { income, expenses, net }
 }

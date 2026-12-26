@@ -57,7 +57,7 @@ export function releaseStaff(world: WorldState, staffId: string): boolean {
   const cost = Math.min(2, leaving.contractWeeks ?? 0) * leaving.weeklyCost
   if (cost) {
     settleCash(world.finance, -cost)
-    pushFinanceLedger(world, 'expense', -cost, leaving.nameZh + ' 解约补偿')
+    pushFinanceLedger(world, 'expense', -cost, leaving.nameZh + ' 解约补偿', 'staffContract')
   }
   return true
 }

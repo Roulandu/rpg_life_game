@@ -51,7 +51,7 @@ function miss(w: WorldState) {
   const deal = w.office!.sponsor!
   deal.misses++
   settleCash(w.finance, -deal.weekly)
-  pushFinanceLedger(w, 'expense', -deal.weekly, '代言违约金')
+  pushFinanceLedger(w, 'expense', -deal.weekly, '代言违约金', 'penalty')
   const rep = w.players[w.playerId].reputation
   rep.media = clamp(rep.media - 3, 0, 100)
   rep.fanbase = clamp(rep.fanbase - 1, 0, 100)

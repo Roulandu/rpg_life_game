@@ -7,11 +7,11 @@ import { applyMoveEffect } from './moveMentor'
 import { adjustRelationship, adjustRoleTrust, getRelationshipByRole } from './relationships'
 
 /** 现金类效果直接改余额并留一条流水，单位是便士。 */
-function applyMoneyEffect(world: WorldState, effect: Effect, label: string): void {
+function applyMoneyEffect(world: WorldState, effect: Effect, label: string, type: 'purchase' | 'other'): void {
   const cents = Math.round(effect.delta * 100)
   if (cents === 0) return
   settleCash(world.finance, cents)
-  pushFinanceLedger(world, 'other', cents, label)
+  pushFinanceLedger(world, type, cents, label)
 }
 
 /** 伤停只调整已有的伤，事件不能凭空让人受伤。 */
@@ -62,13 +62,13 @@ function applyStatusEffect(world: WorldState, user: Player, effect: Effect): voi
   }
 }
 
-export function applyEffects(world: WorldState, effects: Effect[], label = '事件结果'): void {
+export function applyEffects(world: WorldState, effects: Effect[], label = '事件结果', type: 'purchase' | 'other' = 'other'): void {
   const user = world.players[world.playerId]
   if (!user) return
 
   for (const effect of effects) {
     if (effect.op === 'money') {
-      applyMoneyEffect(world, effect, label)
+      applyMoneyEffect(world, effect, label, type)
       continue
     }
     if (effect.op === 'injuryDays') {

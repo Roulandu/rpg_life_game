@@ -98,7 +98,7 @@ export function officeSunday(w: WorldState): void {
   if (!o) return
   if (o.carValue) {
     settleCash(w.finance, -CAR_UPKEEP)
-    pushFinanceLedger(w, 'expense', -CAR_UPKEEP, '车辆养护')
+    pushFinanceLedger(w, 'expense', -CAR_UPKEEP, '车辆养护', 'maintenance')
     o.carValue = Math.round(o.carValue * 0.994)
   }
   maintainAssets(w)

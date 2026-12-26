@@ -1,6 +1,7 @@
 import { archiveSchema, validArchives } from './leagueArchive'
 import { validInvestments } from '../finance'
 import { personalAssetsSchema } from '../personalAssets'
+import { flowSchema, pendingSchema, validStatements } from '../cashFlow'
 import { validLoan } from '../loan'
 import { uniqueMatchDays } from '../competition'
 import { validInternational, validPyramid } from './internationalIntegrity'
@@ -138,7 +139,9 @@ export const worldSchema = z
     finance: z
       .object({
         balance: z.number(),
+        pendingSplit: pendingSchema.optional(),
         statements: z.array(z.object({
+          details: flowSchema.optional(),
           season: z.number().int(), year: z.number().int(), month: z.number().int().min(1).max(12),
           income: z.number().nonnegative(), expense: z.number().nonnegative(), tax: z.number().nonnegative(),
         })).optional(),
@@ -204,6 +207,7 @@ export const worldSchema = z
       .passthrough(),
   })
   .passthrough()
+  .refine(w => w.version < 33 || validStatements(w.finance.statements ?? []), { message: '报表分类不平或月份重复' })
   .refine(w => w.version < 32 || w.finance.personalAssets !== undefined, { message: '缺少生活资产' })
   .refine(w => w.version < 31 || validInvestments(
     w.finance.investments, w.season, w.totalWeeks, w.finance.investmentSequence,

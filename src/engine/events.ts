@@ -16,7 +16,8 @@ export function resolveEvent(
   if (!choice) return null
 
   if (event.templateId === 'lifestyle_purchase' && !acquireFromEvent(world, choice)) return null
-  applyEffects(world, choice.effects, event.title)
+  const category = event.templateId === 'lifestyle_purchase' ? 'purchase' : 'other'
+  applyEffects(world, choice.effects, event.title, category)
 
   // 结果文案也走同一套插值：数据包里写 {coach}，落地时必须是真人的中文名。
   const resultText = interpolate(

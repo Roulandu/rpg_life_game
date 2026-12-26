@@ -260,3 +260,6 @@ export { leagueRules, promotionPlaces } from './leagueRules'
 export { migrateLoan, loanPay } from './loan'
 
 export { personalAssetTerms, type PersonalAsset } from './personalAssets'
+
+export { entryCategory, flowKeys, flowLabels, sumFlows, summarizeFlows, weeklyFlows } from './cashFlow'
+export type { CashFlow, FlowKey } from './cashFlow'

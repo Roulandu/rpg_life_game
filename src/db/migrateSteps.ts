@@ -1,4 +1,4 @@
-import { migrateAssets, migrateFinance, migrateHoldings } from './migrateFinance'
+import { migrateCashFlow, migrateAssets, migrateFinance, migrateHoldings } from './migrateFinance'
 import {
   DAYS_PER_WEEK,
   DEFAULT_WEEK_PLAN,
@@ -288,5 +288,6 @@ export const MIGRATION_STEPS: MigrationStep[] = [
   { from: 30, run: w => { if (w.international) delete w.international.pool } },
   { from: 31, run: migrateHoldings },
   { from: 32, run: migrateAssets },
+  { from: 33, run: migrateCashFlow },
   { from: 2, run: clearPendingPlan },
 ]

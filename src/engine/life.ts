@@ -5,9 +5,9 @@ import { grantExp } from './growth'
 import { adjustRoleTrust } from './relationships'
 import { pushFinanceLedger } from './financeDaily'
 
-function pay(w: WorldState, cost: number, label: string): void {
+function pay(w: WorldState, cost: number, label: string, category: 'staffContract' | 'activity' = 'activity'): void {
   settleCash(w.finance, -cost)
-  pushFinanceLedger(w, 'expense', -cost, label)
+  pushFinanceLedger(w, 'expense', -cost, label, category)
 }
 
 export function activity(w: WorldState, camp: boolean): string | null {
@@ -29,7 +29,7 @@ export function activity(w: WorldState, camp: boolean): string | null {
 export function retain(w: WorldState, id: string): string | null {
   const member = w.staff.find(m => m.id === id)
   if (!member?.approached || w.finance.balance < member.weeklyCost) return null
-  pay(w, member.weeklyCost, '员工留任奖金')
+  pay(w, member.weeklyCost, '员工留任奖金', 'staffContract')
   delete member.approached
   member.contractWeeks = 12
   return member.nameZh + ' 接受留任，续约 12 周'

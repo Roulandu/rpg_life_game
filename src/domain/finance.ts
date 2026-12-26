@@ -4,6 +4,7 @@
  * 依赖：不 import 任何其他 domain 模块，`types.ts` 反过来引它。
  */
 
+import type { CashFlow, PendingSplit } from './cashFlow'
 import type { PersonalAsset } from './personalAssets'
 import { z } from 'zod'
 import { absoluteDay, DAYS_PER_WEEK } from './calendar'
@@ -127,6 +128,7 @@ export function unrealizedGain(investments: Investment[]): number {
 }
 
 export interface Statement {
+  details?: CashFlow
   season: number
   year: number
   month: number
@@ -138,6 +140,7 @@ export interface Statement {
 export interface Finance {
   statements?: Statement[]
   pendingTax?: number
+  pendingSplit?: PendingSplit
   balance: number
   debt?: number
   weeklyWage: number
