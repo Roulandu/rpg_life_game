@@ -12,8 +12,8 @@ export interface GoalContext {
   userPlayed: boolean
 }
 
-export function expectedGoals(attack: number, defense: number, home: boolean): number {
-  const base = home ? 1.3 : 1.1
+export function expectedGoals(attack: number, defense: number, home: boolean | null): number {
+  const base = home === null ? 1.29 : home ? 1.3 : 1.1
   const advantage = home ? 0.18 : 0
   return clamp(base + (attack - defense) * 0.055 + advantage, 0.15, 4.2)
 }

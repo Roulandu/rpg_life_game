@@ -21,8 +21,8 @@ export function simulateBackgroundFixture(world: WorldState, fixture: Fixture): 
   const awayClub = world.clubs[fixture.awayId]
   if (!homeClub || !awayClub) return
   const rng = createRng(world.seed, 'background', fixture.id)
-  const homeXg = expectedGoals(homeClub.strength.attack, awayClub.strength.defense, true)
-  const awayXg = expectedGoals(awayClub.strength.attack, homeClub.strength.defense, false)
+  const homeXg = expectedGoals(homeClub.strength.attack, awayClub.strength.defense, fixture.neutral ? null : true)
+  const awayXg = expectedGoals(awayClub.strength.attack, homeClub.strength.defense, fixture.neutral ? null : false)
   fixture.homeGoals = rng.poisson(homeXg)
   fixture.awayGoals = rng.poisson(awayXg)
   fixture.status = 'played'

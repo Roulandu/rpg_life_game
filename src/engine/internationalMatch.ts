@@ -1,4 +1,4 @@
-import { clamp } from '../domain'
+import { clamp, competitionWeeks } from '../domain'
 import type { CupGame, Fixture, MatchReport, WorldState } from '../domain'
 import { decide } from './domesticCup'
 import { addOpponent } from './guestSquad'
@@ -9,6 +9,7 @@ export function scheduleInternational(w: WorldState, live: Live, home: boolean, 
   addOpponent(w, live.opponent, live.tier)
   w.international!.live = live
   w.fixtures[live.fixtureId] = {
+    ...(!live.tier && round === competitionWeeks.continental.length ? { neutral: true } : {}),
     id: live.fixtureId, competitionId: live.tier ? 'national' : 'continental',
     season: w.season, week: w.week, day: w.day, round, status: 'scheduled', report: null,
     homeId: home ? w.clubId : live.opponent.id, awayId: home ? live.opponent.id : w.clubId,
@@ -29,6 +30,7 @@ function recordNational(w: WorldState, live: Live, report: MatchReport) {
 function recordCup(w: WorldState, live: Live, fixture: Fixture, report: MatchReport) {
   const cup = w.international!.cup!
   const game: CupGame = {
+    ...(fixture.neutral ? { neutral: true } : {}),
     home: report.homeId, away: report.awayId, week: w.week, a: report.homeGoals, b: report.awayGoals,
     minutes: report.userMinutes, goals: report.userGoals,
   }
@@ -39,9 +41,9 @@ function recordCup(w: WorldState, live: Live, fixture: Fixture, report: MatchRep
     if (result.penalties) game.penalties = result.penalties
   }
   cup.games.splice(live.slot, 0, game)
-  if (fixture.round === 9) cup.champion = game.winner
+  if (fixture.round === competitionWeeks.continental.length) cup.champion = game.winner
   const p = w.players[w.playerId]
-  if (game.away === w.clubId) p.fitness = clamp(p.fitness - 5, 0, 100)
+  if (game.neutral || game.away === w.clubId) p.fitness = clamp(p.fitness - 5, 0, 100)
 }
 
 function recap(w: WorldState, live: Live, report: MatchReport) {

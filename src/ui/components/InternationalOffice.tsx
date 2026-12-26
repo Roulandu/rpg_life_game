@@ -1,3 +1,4 @@
+import { competitionStage, competitionWeeks } from '../../domain'
 import type { CupGame, WorldState } from '../../domain'
 import { formatMoney } from '../../lib'
 import { foreignOffers, useGameStore } from '../../store'
@@ -26,10 +27,21 @@ export function InternationalOffers({ world }: Props) {
   )
 }
 
-function GameLine({ game, names }: { game: CupGame; names: Map<string, string> }) {
+function playoffStage(game: CupGame) {
+  if (game.legs) return '半决赛'
+  return game.neutral ? '决赛' : '升级附加赛'
+}
+
+function GameLine({ game, names, playoff }: { game: CupGame; names: Map<string, string>; playoff?: boolean }) {
+  const round = competitionWeeks.continental.indexOf(game.week) + 1
+  const stage = playoff ? playoffStage(game) : competitionStage('continental', round)
   const note = game.winner && game.a === game.b ? ' · 决胜 ' + names.get(game.winner) : ''
   return <p className="border-t border-line-soft py-2">
+    <span className="block text-muted">{stage}{game.neutral && ' · 中立场'}</span>
     {names.get(game.home)} {game.a}–{game.b} {names.get(game.away)}{note}
+    {game.legs && <span className="block text-muted">
+      首回合 {game.legs[0][1]}–{game.legs[0][0]} · 次回合 {game.legs[1].join('–')} · 总比分 {game.a}–{game.b}
+    </span>}
     {game.extra && <span className="block text-muted">加时进球 {game.extra.join('–')}{game.penalties && ' · 点球 ' + game.penalties.join('–')}</span>}
     {game.minutes !== undefined && <span className="block text-muted">第 {game.week} 周 · 出场 {game.minutes} 分钟 · {game.goals} 球</span>}
   </p>
@@ -58,7 +70,7 @@ export function TournamentRecord({ world }: Props) {
         </details>}
         {playoffs && <details>
           <summary className="min-h-11 cursor-pointer py-3">上季升级附加赛</summary>
-          {playoffs.map(g => <GameLine key={g.home + g.away} game={g} names={clubs} />)}
+          {playoffs.map(g => <GameLine key={g.home + g.away} game={g} names={clubs} playoff />)}
         </details>}
       </Card>
     </section>

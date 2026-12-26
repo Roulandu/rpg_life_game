@@ -20,6 +20,10 @@ function choosePlayers(world: WorldState, fixture: Fixture, club: Club) {
   return determineUserSelection(world, club, createRng(world.seed, 'selection', fixture.id))
 }
 
+function venue(fixture: Fixture, home: boolean) {
+  return fixture.neutral ? null : home
+}
+
 export function prepareUserFixture(world: WorldState, fixture: Fixture): UserFixtureSetup {
   world = internationalView(world)
   const user = world.players[world.playerId]
@@ -53,12 +57,12 @@ export function prepareUserFixture(world: WorldState, fixture: Fixture): UserFix
   const homeXg = expectedGoals(
     homeStrength.attack + styleModifier(homeClub),
     awayStrength.defense,
-    true,
+    venue(fixture, true),
   )
   const awayXg = expectedGoals(
     awayStrength.attack + styleModifier(awayClub),
     homeStrength.defense,
-    false,
+    venue(fixture, false),
   )
   const lineups = buildMatchLineups(world, {
     homeId: fixture.homeId,
@@ -127,8 +131,8 @@ export function contextFor(world: WorldState, report: MatchReport): MatchContext
     userSide: isHome ? 'home' : 'away',
     homeStrength,
     awayStrength,
-    homeXg: expectedGoals(homeStrength.attack + styleModifier(homeClub), awayStrength.defense, true),
-    awayXg: expectedGoals(awayStrength.attack + styleModifier(awayClub), homeStrength.defense, false),
+    homeXg: expectedGoals(homeStrength.attack + styleModifier(homeClub), awayStrength.defense, venue(fixture, true)),
+    awayXg: expectedGoals(awayStrength.attack + styleModifier(awayClub), homeStrength.defense, venue(fixture, false)),
     lineups: report.lineups ?? buildMatchLineups(world, report),
   }
 }

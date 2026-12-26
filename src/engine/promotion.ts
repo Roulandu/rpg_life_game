@@ -1,6 +1,16 @@
 import { computeLeagueTable } from '../domain'
-import type { League, WorldState } from '../domain'
-import { aggregate, participant } from './continental'
+import type { CupTeam, League, WorldState } from '../domain'
+import { aggregate, participant, resolveTie } from './continental'
+
+function semiFinal(w: WorldState, higher: CupTeam, lower: CupTeam) {
+  const first = aggregate(w, lower, higher, false)
+  const second = aggregate(w, higher, lower, false)
+  return resolveTie(w, {
+    week: w.week, home: higher.id, away: lower.id,
+    a: first.b + second.a, b: first.a + second.b,
+    legs: [[first.a, first.b], [second.a, second.b]],
+  }, 'playoff')
+}
 
 /** 常规赛后单独结算附加赛，评估与换季读同一组胜者。 */
 function promotedClubs(w: WorldState, league: League): string[] {
@@ -9,9 +19,9 @@ function promotedClubs(w: WorldState, league: League): string[] {
   const record = w.international
   if (!record || w.season < record.start || !n || ids.length < n + 3) return ids.slice(0, n)
   const [a, b, c, d] = ids.slice(n - 1, n + 3).map(id => participant(w, id))
-  const left = aggregate(w, a, d, true)
-  const right = aggregate(w, b, c, true)
-  const final = aggregate(w, participant(w, left.winner!), participant(w, right.winner!), true)
+  const left = semiFinal(w, a, d)
+  const right = semiFinal(w, b, c)
+  const final = aggregate(w, participant(w, left.winner!), participant(w, right.winner!), true, true)
   record.playoffs = [left, right, final]
   return [...ids.slice(0, n - 1), final.winner!]
 }

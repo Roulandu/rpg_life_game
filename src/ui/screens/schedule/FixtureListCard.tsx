@@ -47,7 +47,7 @@ function FixtureRow({ world, club, fixture }: { world: WorldState; club: Club; f
         <span className="block">{formatDateShort(world.season, fixture.week, day)}</span>
       </span>
       <span className={clsx('w-8 shrink-0 text-[10px]', isHome ? 'text-teal' : 'text-dim')}>
-        {isHome ? '主' : '客'}
+        {fixture.neutral ? '中立' : isHome ? '主' : '客'}
       </span>
       <span className="min-w-0 flex-1 text-text">{opponent?.nameZh ?? '未知球队'}<CupResult world={world} fixture={fixture} /></span>
       <FixtureOutcome fixture={fixture} isHome={isHome} current={current} />

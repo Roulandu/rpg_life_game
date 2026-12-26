@@ -1,9 +1,10 @@
-import { foreignDivision, nations } from '../domain'
+import { decide } from './domesticCup'
+import { competitionWeeks, foreignDivision, nations } from '../domain'
 import type { ContinentalCup, CupGame, CupTeam, WorldState } from '../domain'
 import { createRng } from '../lib'
 import { scheduleInternational } from './internationalMatch'
 
-const dates = [3, 8, 13, 18, 24, 29, 33, 36, 37]
+const dates = competitionWeeks.continental
 const pairs = [[0, 3, 1, 2], [2, 0, 3, 1], [0, 1, 2, 3]]
 
 /** 已完成的赛季使用真实积分榜冠军，初始年份才估算上届成绩。 */
@@ -38,14 +39,26 @@ function entrants(w: WorldState): CupTeam[] {
   return teams
 }
 
-export function aggregate(w: WorldState, home: CupTeam, away: CupTeam, knockout: boolean): CupGame {
+export function resolveTie(w: WorldState, game: CupGame, competition: string) {
+  const result = decide(w, {
+    id: [competition, w.season, w.week, game.home, game.away].join(':'),
+    homeId: game.home, awayId: game.away, homeGoals: game.a, awayGoals: game.b, neutral: game.neutral,
+  })
+  game.winner = result.winnerId
+  if (result.extra) game.extra = result.extra
+  if (result.penalties) game.penalties = result.penalties
+  return game
+}
+
+export function aggregate(w: WorldState, home: CupTeam, away: CupTeam, knockout: boolean, neutral = false): CupGame {
   const rng = createRng(w.seed, 'knockout', w.season, w.week, home.id, away.id)
   const delta = (home.strength - away.strength) / 30
-  const a = rng.poisson(Math.max(0.3, 1.49 + delta))
-  const b = rng.poisson(Math.max(0.3, 1.23 - delta))
+  const a = rng.poisson(Math.max(0.3, (neutral ? 1.36 : 1.49) + delta))
+  const b = rng.poisson(Math.max(0.3, (neutral ? 1.36 : 1.23) - delta))
   const game: CupGame = { week: w.week, home: home.id, away: away.id, a, b }
+  if (neutral) game.neutral = true
+  if (knockout) return resolveTie(w, game, 'continental')
   if (a !== b) game.winner = a > b ? home.id : away.id
-  else if (knockout) game.winner = rng.chance(0.5) ? home.id : away.id
   return game
 }
 
@@ -85,7 +98,7 @@ function knockoutRound(w: WorldState, cup: ContinentalCup, round: number): CupGa
     draw = cup.games.slice(round === 7 ? -4 : -2).map(g => cup.teams.find(t => t.id === g.winner)!)
   }
   const games: CupGame[] = []
-  for (let i = 0; i < draw.length; i += 2) games.push(aggregate(w, draw[i], draw[i + 1], true))
+  for (let i = 0; i < draw.length; i += 2) games.push(aggregate(w, draw[i], draw[i + 1], true, draw.length === 2))
   return games
 }
 

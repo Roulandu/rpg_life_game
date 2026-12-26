@@ -289,5 +289,8 @@ export const MIGRATION_STEPS: MigrationStep[] = [
   { from: 21, run: w => { if (w.international) w.international.recent = [] } },
   { from: 22, run: w => { if (w.international) w.international.pyramid = {} } },
   { from: 23, run: w => { if (w.office) w.office.connections = {} } },
+  { from: 24, run: w => {
+    for (const game of w.international?.playoffs ?? []) game.neutral ??= false
+  } },
   { from: 2, run: clearPendingPlan },
 ]

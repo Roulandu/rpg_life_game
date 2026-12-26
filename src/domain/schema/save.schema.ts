@@ -1,3 +1,4 @@
+import { uniqueMatchDays } from '../competition'
 import { validInternational, validPyramid } from './internationalIntegrity'
 import { internationalSchema } from '../international'
 import { officeSchema } from '../office'
@@ -89,6 +90,7 @@ const fixtureSchema = z
   .object({
     id: z.string().min(1),
     competitionId: z.string(),
+    neutral: z.boolean().optional(),
     decider: z.object({
       winnerId: z.string(),
       extra: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]).optional(),
@@ -198,6 +200,7 @@ export const worldSchema = z
   .refine(w => w.version < 23 || w.office?.connections !== undefined, { message: '缺少人物记忆' })
   .refine(w => w.version < 22 || w.international?.pyramid !== undefined, { message: '缺少海外联赛记录' })
   .refine(w => w.version < 21 || w.international?.recent !== undefined, { message: '缺少国际赛事战报' })
+  .refine(w => w.version < 24 || uniqueMatchDays((w as unknown as WorldState).fixtures), { message: '球队同日重复比赛' })
   .refine(w => validInternational(w as unknown as WorldState), { message: '国际比赛现场无效' })
   .refine(w => validPyramid(w as unknown as WorldState), { message: '海外联赛成员无效' })
   .refine(w => w.version < 20 || w.office?.market !== undefined, { message: '缺少免签记录' })

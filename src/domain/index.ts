@@ -246,6 +246,7 @@ export {
 } from './staff'
 export type { StaffCandidate, StaffFactors, StaffMember, StaffRole, StaffRoleSpec } from './staff'
 
+export { competitionWeeks, competitionStage } from './competition'
 export { nations, nationOf, nationalPools, internationalWeeks, tiers as nationalTiers } from './international'
 
 export { foreignDivision, regionalIdentity } from './international'

@@ -1,3 +1,4 @@
+import { competitionWeeks } from './competition'
 import { z } from 'zod'
 import england from '../../data/countries/england.json'
 import catalog from '../../data/countries/regions.json'
@@ -9,18 +10,29 @@ export function nationOf(code: string): string {
   return nations.find(n => n.code === code)?.nameZh ?? '英格兰'
 }
 
-export const internationalWeeks = [6, 12, 23, 32]
+export const internationalWeeks = competitionWeeks.international
 export const tiers = ['U17', 'U19', 'U21', '成年队'] as const
 const count = z.number().int().nonnegative()
 const matchSchema = z.object({
   season: count, week: count.min(1).max(38), tier: z.enum(tiers), opponent: z.string().min(1),
   scored: count, conceded: count, goals: count, assists: count, minutes: count.min(1).max(90),
 }).refine(m => m.goals + m.assists <= m.scored)
+const score = z.tuple([count, count])
 const game = z.object({
+  neutral: z.boolean().optional(), legs: z.tuple([score, score]).optional(),
   week: count, home: z.string(), away: z.string(), a: count, b: count,
   extra: z.tuple([count, count]).optional(), penalties: z.tuple([count, count]).optional(),
   winner: z.string().optional(), minutes: count.max(90).optional(), goals: count.optional(),
-})
+}).refine(g => {
+  if (!g.legs) return true
+  const [first, second] = g.legs
+  if (g.neutral || first[1] + second[0] !== g.a || first[0] + second[1] !== g.b) return false
+  if ((g.a === g.b) !== !!g.extra) return false
+  const diff = g.a - g.b + (g.extra ? g.extra[0] - g.extra[1] : 0)
+  if ((diff === 0) !== !!g.penalties) return false
+  const result = g.penalties ? g.penalties[0] - g.penalties[1] : diff
+  return result !== 0 && g.winner === (result > 0 ? g.home : g.away)
+}, { message: '两回合总比分或晋级队无效' })
 const team = z.object({ id: z.string(), name: z.string(), strength: z.number() })
 const tournament = z.object({
   season: count, teams: z.array(team).length(16), games: z.array(game).max(55),

@@ -1,10 +1,10 @@
 import type { Fixture, WorldState } from '../domain'
-import { clamp } from '../domain'
+import { clamp, competitionWeeks } from '../domain'
 import { createRng, type Rng } from '../lib'
 import { settleCash } from './cash'
 import { pushFinanceLedger } from './financeDaily'
 
-const WEEKS = [4, 9, 14, 19, 26, 34]
+const WEEKS = competitionWeeks.domestic
 function cupId(world: WorldState) {
   return 'cup:' + world.clubs[world.clubId].countryCode
 }
@@ -18,6 +18,7 @@ function enterRound(world: WorldState, round: number, clubs: string[]): void {
     const b = world.clubs[order[i + 1]]
     const [home, away] = a.tier < b.tier ? [b, a] : [a, b]
     world.fixtures[id] = {
+      ...(round === WEEKS.length ? { neutral: true } : {}),
       id, competitionId: cupId(world), season: world.season, week, round, day: 3,
       homeId: home.id, awayId: away.id, status: 'scheduled', report: null,
     }
@@ -46,12 +47,13 @@ function suddenDeath(rng: Rng, home: number, away: number): [number, number] {
 }
 
 /** 常规时间的比分和进球明细不变，加时、点球分开记。 */
-export function decide(world: WorldState, f: Fixture): NonNullable<Fixture['decider']> {
+type Tie = Pick<Fixture, 'id' | 'homeId' | 'awayId' | 'homeGoals' | 'awayGoals' | 'neutral'>
+export function decide(world: WorldState, f: Tie): NonNullable<Fixture['decider']> {
   const home = f.homeGoals!
   const away = f.awayGoals!
   if (home !== away) return { winnerId: home > away ? f.homeId : f.awayId }
   const rng = createRng(world.seed, 'cup-extra', f.id)
-  const extra: [number, number] = [rng.poisson(0.43), rng.poisson(0.38)]
+  const extra: [number, number] = [rng.poisson(f.neutral ? 0.405 : 0.43), rng.poisson(f.neutral ? 0.405 : 0.38)]
   const penalties = extra[0] === extra[1] ? shootout(rng) : undefined
   const [a, b] = penalties ?? extra
   return { winnerId: a > b ? f.homeId : f.awayId, extra, penalties }
