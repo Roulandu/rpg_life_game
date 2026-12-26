@@ -1,6 +1,28 @@
+import { leagueRules, promotionPlaces } from '../../../domain'
 import type { League, LeagueTableRow, WorldState } from '../../../domain'
 import { Card, SectionTitle } from '../../components/Card'
 import clsx from 'clsx'
+
+function ruleText(world: WorldState, league: League) {
+  if (league.tier === 1) {
+    const { continental } = leagueRules(league.countryCode)
+    return `前 ${continental} 名与国内杯冠军晋级洲际杯，末 ${league.relegationSlots} 名降级。`
+  }
+  const { direct, contenders } = promotionPlaces(world, league)
+  const playoff = contenders ? `，第 ${direct + 1}–${direct + contenders} 名争夺最后一席` : ''
+  return `前 ${direct} 名直升${playoff}。`
+}
+
+function zone(world: WorldState, league: League, index: number) {
+  if (league.tier === 1) {
+    if (index < leagueRules(league.countryCode).continental) return ['洲际杯区', 'bg-accent']
+    if (index >= league.clubIds.length - league.relegationSlots) return ['降级区', 'bg-danger']
+    return
+  }
+  const { direct, contenders } = promotionPlaces(world, league)
+  if (index < direct) return ['直升区', 'bg-accent']
+  if (index < direct + contenders) return ['附加赛区', 'bg-amber-400']
+}
 
 export function LeagueTableCard({
   world,
@@ -39,7 +61,7 @@ export function LeagueTableCard({
         </div>
       </Card>
       <p className="mt-2 px-1 text-[10px] text-dim">
-        {league.tier === 1 ? `末 ${league.relegationSlots} 名降级。` : `前 ${league.promotionSlots} 名升级。`}
+        {ruleText(world, league)}
         胜 3 分，平 1 分。
       </p>
     </>
@@ -61,8 +83,7 @@ function TableRow({
 }) {
   const tableClub = world.clubs[row.clubId]
   const isUser = row.clubId === clubId
-  const isPromotion = league.tier === 2 && index < league.promotionSlots
-  const isRelegation = league.tier === 1 && index >= league.clubIds.length - league.relegationSlots
+  const mark = zone(world, league, index)
 
   return (
     <div
@@ -72,8 +93,7 @@ function TableRow({
       )}
     >
       <span className="flex items-center justify-end gap-1">
-        {isPromotion ? <span className="size-1.5 rounded-full bg-accent" aria-label="升级区" /> : null}
-        {isRelegation ? <span className="size-1.5 rounded-full bg-danger" aria-label="降级区" /> : null}
+        {mark && <span className={clsx('size-1.5 shrink-0 rounded-full', mark[1])} aria-label={mark[0]} title={mark[0]} />}
         <span className={clsx('font-mono text-[10px]', isUser ? 'text-accent' : 'text-dim')}>{index + 1}</span>
       </span>
       <span className={clsx('truncate', isUser ? 'font-medium text-accent' : 'text-text')}>

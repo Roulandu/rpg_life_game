@@ -1,10 +1,11 @@
-import { computeLeagueTable, fixtureDayOf, foreignDivision, generateFixtures, nationOf } from '../domain'
+import { computeLeagueTable, fixtureDayOf, foreignDivision, generateFixtures, leagueRules, nationOf } from '../domain'
 import type { CupTeam, Fixture, League, WorldState } from '../domain'
 import { createRng } from '../lib'
 
 type CountryState = NonNullable<NonNullable<WorldState['international']>['pyramid']>[string]
 
 export function divisions(w: WorldState, code: string) {
+  const { movement } = leagueRules(code)
   const catalog = [...foreignDivision(code), ...foreignDivision(code, 2)]
   const teams = new Map(catalog.map(team => [team.id, team]))
   const prior = w.international?.pyramid?.[code]
@@ -15,7 +16,7 @@ export function divisions(w: WorldState, code: string) {
     const id = 'league:' + code + ':' + tier
     const clubIds = tier === 1 ? state.top : state.lower
     leagues[id] = { id, tier, clubIds, countryCode: code, nameZh: nationOf(code), reputation: 60,
-      promotionSlots: tier === 2 ? 3 : 0, relegationSlots: tier === 1 ? 3 : 0 }
+      promotionSlots: tier === 2 ? movement : 0, relegationSlots: tier === 1 ? movement : 0 }
   }
   return { leagues, teams, state }
 }

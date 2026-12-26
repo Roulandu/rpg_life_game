@@ -1,4 +1,4 @@
-import { competitionStage, competitionWeeks } from '../../domain'
+import { competitionStage, competitionWeeks, leagueRules } from '../../domain'
 import type { CupGame, WorldState } from '../../domain'
 import { formatMoney } from '../../lib'
 import { foreignOffers, useGameStore } from '../../store'
@@ -48,6 +48,7 @@ function GameLine({ game, names, playoff }: { game: CupGame; names: Map<string, 
 }
 
 export function TournamentRecord({ world }: Props) {
+  const { continental } = leagueRules(world.clubs[world.clubId].countryCode)
   const cup = world.international?.cup
   const games = cup?.games.filter(g => [g.home, g.away].includes(world.clubId)) ?? []
   const names = new Map(cup?.teams.map(t => [t.id, t.name]))
@@ -57,7 +58,7 @@ export function TournamentRecord({ world }: Props) {
     <section className="mt-4">
       <SectionTitle>洲际杯</SectionTitle>
       <Card className="space-y-2 text-xs leading-relaxed">
-        <p>顶级联赛前四名晋级下届比赛。16 队分四组，主客场双循环，前两名晋级八强。客场额外消耗 5 点体能。</p>
+        <p>顶级联赛前 {continental} 名与国内杯冠军晋级下届比赛，资格重合只占一席。16 队分四组，主客场双循环，前两名晋级八强。客场额外消耗 5 点体能。</p>
         {cup && <p className="font-semibold text-accent">{cup.season} 赛季 · {names.has(world.clubId) ? '已入围' : '本队未入围'}</p>}
         {cup?.champion && <p>冠军 · {names.get(cup.champion)}</p>}
         {games.map(g => <GameLine key={g.week} game={g} names={names} />)}

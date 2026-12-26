@@ -1,4 +1,4 @@
-import { regionalIdentity } from '../domain'
+import { leagueRules, regionalIdentity } from '../domain'
 import catalog from '../../data/countries/regions.json'
 import type { ClubSeed, CountryPack, LeagueSeed, NamePool } from './datapack'
 
@@ -19,11 +19,12 @@ function regionalClub(p: Profile, i: number): ClubSeed {
 }
 
 function division(p: Profile, tier: 1 | 2): LeagueSeed {
+  const { movement } = leagueRules(p.code)
   return {
     id: 'league:' + p.code + ':' + tier, tier,
     nameZh: p.nameZh + (tier === 1 ? '星耀联赛' : '挑战联赛'),
     reputation: p.reputation - (tier === 1 ? 0 : 18),
-    promotionSlots: tier === 1 ? 0 : 3, relegationSlots: tier === 1 ? 3 : 0,
+    promotionSlots: tier === 1 ? 0 : movement, relegationSlots: tier === 1 ? movement : 0,
   }
 }
 

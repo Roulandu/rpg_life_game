@@ -251,3 +251,5 @@ export { nations, nationOf, nationalPools, internationalWeeks, tiers as national
 
 export { foreignDivision, regionalIdentity } from './international'
 export type { CupGame, CupTeam, ContinentalCup } from './international'
+
+export { leagueRules, promotionPlaces } from './leagueRules'

@@ -1,5 +1,5 @@
 import { decide } from './domesticCup'
-import { competitionWeeks, foreignDivision, nations } from '../domain'
+import { competitionWeeks, foreignDivision, leagueRules, nations } from '../domain'
 import type { ContinentalCup, CupGame, CupTeam, WorldState } from '../domain'
 import { createRng } from '../lib'
 import { scheduleInternational } from './internationalMatch'
@@ -33,9 +33,15 @@ function entrants(w: WorldState): CupTeam[] {
   const foreign = nations.filter(n => n.code !== country).map(n => champion(w, n.code))
   const first = Object.values(w.clubs).filter(c => c.tier === 1)
     .sort((a, b) => b.reputation - a.reputation).map(c => c.id)
-  const seeds = w.international?.qualified ?? first.slice(0, 4)
-  const teams = rng.shuffle(foreign).slice(0, 12)
-  for (const id of rng.shuffle(seeds)) teams.splice((teams.length - 12) * 4, 0, participant(w, id))
+  const prior = w.international?.qualified ?? []
+  const seeds = [...new Set(prior.filter(id => w.clubs[id]))].slice(0, 5)
+  const slots = prior.length ? Math.max(2, seeds.length) : leagueRules(country).continental
+  for (const id of first) {
+    if (seeds.length >= slots) break
+    if (!seeds.includes(id)) seeds.push(id)
+  }
+  const teams = rng.shuffle(foreign).slice(0, 16 - seeds.length)
+  rng.shuffle(seeds).forEach((id, index) => teams.splice(index * 4, 0, participant(w, id)))
   return teams
 }
 

@@ -1,0 +1,17 @@
+{
+  "ENG": { "movement": 3, "playoff": true, "continental": 4 },
+  "ESP": { "movement": 3, "playoff": true, "continental": 4 },
+  "GER": { "movement": 3, "playoff": true, "continental": 4 },
+  "ITA": { "movement": 3, "playoff": true, "continental": 4 },
+  "FRA": { "movement": 3, "playoff": true, "continental": 4 },
+  "POR": { "movement": 3, "playoff": true, "continental": 3 },
+  "NED": { "movement": 3, "playoff": true, "continental": 3 },
+  "BEL": { "movement": 3, "playoff": true, "continental": 3 },
+  "CHN": { "movement": 2, "playoff": true, "continental": 2 },
+  "JPN": { "movement": 3, "playoff": true, "continental": 3 },
+  "KOR": { "movement": 2, "playoff": true, "continental": 2 },
+  "BRA": { "movement": 3, "playoff": false, "continental": 3 },
+  "ARG": { "movement": 3, "playoff": false, "continental": 3 },
+  "MEX": { "movement": 3, "playoff": false, "continental": 3 },
+  "NGA": { "movement": 2, "playoff": false, "continental": 2 }
+}
