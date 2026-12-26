@@ -3,12 +3,25 @@ import type {
   Effect,
   EffectOp,
   ExtraAction,
+  FinanceLedgerEntry,
   KeyMomentKind,
   MoveFamily,
   MoveUnlockPath,
   Player,
 } from '../domain'
 import { formatMoneyShort } from '../lib'
+
+/** 账本流水类型的中文标签：筛选按钮与类型文案的唯一出口，玩家不该读到裸英文码。 */
+export const LEDGER_TYPE_LABEL: Record<FinanceLedgerEntry['type'], string> = {
+  wage: '工资',
+  bonus: '奖金',
+  expense: '开销',
+  sponsor: '赞助',
+  transfer: '转会',
+  purchase: '生活消费',
+  investment: '投资',
+  other: '其他',
+}
 
 /** 新闻 chip 的口径：说清这条消息是谁发来的，事件新闻按 sender 归类。 */
 export const NEWS_KIND_LABEL: Record<string, string> = {

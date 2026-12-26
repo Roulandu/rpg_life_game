@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import type { Investment, WorldState } from '../../src/domain'
 import { useGameStore } from '../../src/store/gameStore'
 import { FinanceScreen } from '../../src/ui/screens/FinanceScreen'
@@ -169,5 +169,52 @@ describe('财务页的持仓合计', () => {
     const totals = within(screen.getByRole('group', { name: '现值合计' }))
     expect(totals.getByText('£37,000')).toBeInTheDocument()
     expect(totals.getByText('-£3,000')).toBeInTheDocument()
+  })
+})
+
+describe('财务页账本按流水类型筛选', () => {
+  function loadMixedLedger() {
+    const world = loadWorld([])
+    world.finance.ledger = [
+      { season: world.season, week: 3, type: 'wage', amount: 132000, label: '周薪与开销' },
+      { season: world.season, week: 2, type: 'investment', amount: -1000000, label: '开仓 城市公寓' },
+      { season: world.season, week: 1, type: 'bonus', amount: 50000, label: '夺冠奖金' },
+    ]
+    useGameStore.setState({ world: { ...world } })
+    return world
+  }
+
+  it('默认展示全部类型，并给每类一个中文筛选按钮，不暴露裸英文码', () => {
+    loadMixedLedger()
+    renderFinance()
+
+    const region = screen.getByRole('region', { name: '最近账目' })
+    const group = within(region).getByRole('group', { name: '流水类型筛选' })
+    expect(within(group).getByRole('button', { name: '全部' })).toBeInTheDocument()
+    expect(within(group).getByRole('button', { name: '工资' })).toBeInTheDocument()
+    expect(within(group).getByRole('button', { name: '投资' })).toBeInTheDocument()
+    expect(within(group).getByRole('button', { name: '奖金' })).toBeInTheDocument()
+    // 界面上不得出现 wage / investment / bonus 这种引擎字段名。
+    expect(within(region).queryByText('wage')).toBeNull()
+    expect(within(region).queryByText('investment')).toBeNull()
+
+    expect(within(region).getAllByRole('listitem')).toHaveLength(3)
+  })
+
+  it('选中「投资」后只留投资类流水，切回「全部」恢复完整列表', () => {
+    loadMixedLedger()
+    renderFinance()
+
+    const region = screen.getByRole('region', { name: '最近账目' })
+    fireEvent.click(within(region).getByRole('button', { name: '投资' }))
+
+    const rows = within(region).getAllByRole('listitem')
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toHaveTextContent('开仓 城市公寓')
+    expect(within(region).queryByText('周薪与开销')).toBeNull()
+    expect(within(region).queryByText('夺冠奖金')).toBeNull()
+
+    fireEvent.click(within(region).getByRole('button', { name: '全部' }))
+    expect(within(region).getAllByRole('listitem')).toHaveLength(3)
   })
 })
