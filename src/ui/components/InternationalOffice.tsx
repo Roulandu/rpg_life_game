@@ -2,6 +2,7 @@ import { continentalPrize, competitionStage, competitionWeeks, leagueRules } fro
 import type { CupGame, WorldState } from '../../domain'
 import { formatMoney } from '../../lib'
 import { foreignOffers, useGameStore } from '../../store'
+import { SquadScout } from './SquadScout'
 import { LoanOption } from './LoanTerms'
 import { AgentAdvice } from './AgentAdvice'
 import { PromiseTerms } from './PlayingTime'
@@ -22,6 +23,7 @@ export function InternationalOffers({ world }: Props) {
         <Card key={o.id} className="mb-3 space-y-2 text-xs leading-relaxed">
           <h3 className="text-sm font-semibold">{o.country} · {o.name}</h3>
           <OfferFit fit={o.fit} world={world} expiresWeek={o.expiresWeek} />
+          <SquadScout world={world} id={o.clubId} name={o.name} />
           <ContractTerms terms={o} />
           <PromiseTerms role={o.promise} />
           <p>转会费 {formatMoney(o.fee)} · {o.promise} · 周薪 {formatMoney(o.wage)}</p>
@@ -85,7 +87,12 @@ export function TournamentRecord({ world }: Props) {
         {cup && <details>
           <summary className="min-h-11 cursor-pointer py-3">查看分组和淘汰赛</summary>
           {['A', 'B', 'C', 'D'].map((group, i) => (
-            <p key={group} className="py-1">{group} 组 · {cup.teams.slice(i * 4, i * 4 + 4).map(t => t.name).join('、')}</p>
+            <div key={group} className="border-t border-line-soft py-1">
+              <p className="font-semibold">{group} 组</p>
+              {cup.teams.slice(i * 4, i * 4 + 4).map(t => (
+                <SquadScout key={t.id} world={world} id={t.id} name={t.name} />
+              ))}
+            </div>
           ))}
           {cup.games.slice(48).map(g => <GameLine key={g.week + g.home} game={g} names={names} />)}
         </details>}

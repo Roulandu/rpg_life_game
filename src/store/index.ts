@@ -19,3 +19,5 @@ export {
   selectStartingClubs,
 } from './selectors'
 export type { GameStore, StoreGet, StoreSet, StoreSlice } from './types'
+
+export { clubSummary, scoutClub } from './scoutClub'

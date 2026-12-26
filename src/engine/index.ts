@@ -52,3 +52,5 @@ export {
   momentState,
 } from './liveSpell'
 export type { SpellInput, SpellResult, SpellShot } from './liveSpell'
+
+export { previewRoster } from './leagueArchive'

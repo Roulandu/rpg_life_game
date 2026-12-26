@@ -59,3 +59,20 @@ export function restoreLeague(w: WorldState, dest: Destination, code: string) {
   delete w.departed![code]
   return a.season === w.season
 }
+/** 只在临时球队中应用离境名单。复用正式回归的退役补位，隔离所有可写引用。 */
+export function previewRoster(w: WorldState, club: WorldState['clubs'][string], players: WorldState['players']) {
+  const code = club.countryCode
+  const a = w.departed?.[code]
+  const snapshot = a?.clubs[club.id]
+  if (!snapshot || !a) return club.squadIds.map(id => players[id])
+  const saved = structuredClone(snapshot)
+  const retained: WorldState['players'] = {}
+  for (const id of saved.squadIds) {
+    if (a.players[id]) retained[id] = structuredClone(a.players[id])
+  }
+  const archive = { ...a, clubs: { [club.id]: saved }, players: retained }
+  const view = { ...w, departed: { [code]: archive }, relationships: {}, retiredPlayers: {} }
+  const dest = { clubs: { [club.id]: club }, leagues: {}, players }
+  restoreLeague(view, dest, code)
+  return club.squadIds.map(id => dest.players[id])
+}
