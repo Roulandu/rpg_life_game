@@ -240,3 +240,7 @@ sequenceDiagram
 ## M5.2 动态短评
 
 周叙事快照附本周最新一条社交动态原文。可选 mediaTitleZh 经清洗并核对最新动态编号和赛季周后，显示为 AI 短评。引擎原文与反馈始终保留，离线、过期或请求失败时沿用原文。沿用现有提交工具和用量统计。验证见 tests/llm/generate.test.ts。
+
+## M5.3 角色提案校验
+
+动作定义由领域层维护。聊天模型只能选择已登记动作编号，不能提交关系数值。应用在本地生成独立效果副本并绑定人物和当前赛季周。引擎重新核对后执行，失败仅保留聊天文本。见 tests/llm/actions.test.ts 与 tests/engine/contacts.test.ts。

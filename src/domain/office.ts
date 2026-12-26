@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { contactSchema } from './contactMemory'
 import type { WorldState } from './types'
 
 export const PROMISE_GAMES = 6
@@ -54,9 +55,8 @@ export const officeSchema = z.object({
   promise: z.string().optional(),
   playingTime: playingTime.optional(),
   socialWeek: z.string().optional(),
-  connections: z.record(z.string(), z.object({
-    name: z.string(), entries: z.array(z.string()).max(6), due: z.number().int().nonnegative().optional(),
-  })).optional(),
+  connections: z.record(z.string(), contactSchema).optional(),
+  memoryClock: z.object({ weeks: z.number().int().min(0).max(3), last: z.number().int().optional() }).optional(),
   statement: z.object({ bold: z.boolean(), provocative: z.literal(true).optional(), club: z.string(), expires: z.number().int() })
     .refine(s => !s.bold || !s.provocative).optional(),
   press: z.object({
@@ -73,11 +73,11 @@ export const officeSchema = z.object({
 export type CareerOffice = z.infer<typeof officeSchema>
 
 export function newOffice(): CareerOffice {
-  return { publicity: { interest: 0, posts: [] }, connections: {}, market: [], transfers: [], sequence: 0, counter: {}, refused: [], memories: [], carValue: 0 }
+  return { memoryClock: { weeks: 0 }, publicity: { interest: 0, posts: [] }, connections: {}, market: [], transfers: [], sequence: 0, counter: {}, refused: [], memories: [], carValue: 0 }
 }
 
 export type CareerAction =
-  | { type: 'accept' | 'negotiate' | 'decline' | 'visit' | 'interview'; id: string }
+  | { type: 'accept' | 'negotiate' | 'decline' | 'visit' | 'listen' | 'interview'; id: string }
   | { type: 'negotiateAbroad' | 'abroad' | 'retain' | 'debrief'; id: string }
   | { type: 'charity' | 'camp' }
   | { type: 'buyAsset' | 'sellAsset'; id: string }

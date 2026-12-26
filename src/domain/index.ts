@@ -63,6 +63,9 @@ export {
 } from './calendar'
 export type { WeekDayRoles } from './calendar'
 export type { ChatActionProposal } from './chatAction'
+export { preparedAction, chatLabel } from './chatAction'
+export { contactTitle, contactKey, validContact } from './contactMemory'
+export type { MemoryFact } from './contactMemory'
 export type { AiChatMessage, AiNarrative, AiUsage } from './aiTypes'
 export {
   STYLE_ATTRS,

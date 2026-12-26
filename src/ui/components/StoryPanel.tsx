@@ -1,4 +1,4 @@
-import type { Relationship, WorldState } from '../../domain'
+import { contactKey, contactTitle, type Relationship, type WorldState } from '../../domain'
 import { useGameStore } from '../../store'
 import { Card, SectionTitle } from './Card'
 
@@ -31,23 +31,46 @@ export function StoryPanel({ world }: { world: WorldState }) {
   )
 }
 
+function relationshipValue(value: number) {
+  return Math.round(value * 10) / 10
+}
+
 export function ContactRow({ world, person, used }: { world: WorldState; person: Relationship; used: boolean }) {
   const act = useGameStore(s => s.actOnCareer)
-  const memory = world.office?.connections?.[person.id + ':' + person.nameZh]
+  const memory = world.office?.connections?.[contactKey(person, world.clubId)]
   const due = memory?.due
+  const locked = used || world.players[world.playerId].fitness < 10
+  const button = 'btn-secondary min-h-11 px-3 text-xs'
   return (
-    <div className="border-t border-line-soft pt-2">
-      <div className="flex items-center justify-between gap-2">
-        <div><p>{person.nameZh}</p><p className="mt-1 text-muted">信任 {person.trust} · 紧张 {person.tension}</p></div>
-        <button className="btn-secondary min-h-11 px-3 text-xs" aria-label={(due ? '兑现约定 · ' : '联系') + person.nameZh}
-          disabled={used} onClick={() => void act({ type: 'visit', id: person.id })}>{due ? '兑现约定' : '谈心'}</button>
+    <div className="border-t border-line-soft pt-3">
+      <p className="font-semibold">{person.nameZh} · {contactTitle(world, person)}</p>
+      <p className="mt-1 text-muted">信任 {relationshipValue(person.trust)} · 紧张 {relationshipValue(person.tension)}</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button className={button} aria-label={(due ? '兑现约定 · ' : '联系') + person.nameZh}
+          disabled={locked} onClick={() => void act({ type: 'visit', id: person.id })}>{due ? '兑现约定' : '谈心约见'}</button>
+        <button className={button} aria-label={'听听' + person.nameZh + '的建议'} disabled={locked}
+          onClick={() => void act({ type: 'listen', id: person.id })}>听取建议 · 缓解紧张</button>
       </div>
-      {due && <p className="mt-1 text-warn">第 {due % world.totalWeeks || world.totalWeeks} 周结束前赴约 · 失约信任 −3</p>}
-      {memory && <details>
-        <summary className="min-h-11 cursor-pointer py-3 text-muted">共同回忆 · {memory.entries.length}</summary>
-        {memory.entries.map((entry, i) => <p key={i} className="pb-2 leading-relaxed">{entry}</p>)}
-      </details>}
+      {due && <p className="mt-1 text-warn">第 {due % world.totalWeeks || world.totalWeeks} 周结束前赴约 · 失约最多扣 3 点信任</p>}
+      {memory && <Thread memory={memory} person={person} />}
     </div>
+  )
+}
+
+type Memory = NonNullable<NonNullable<WorldState['office']>['connections']>[string]
+
+function Thread({ memory, person }: { memory: Memory; person: Relationship }) {
+  return (
+      <details>
+        <summary className="min-h-11 cursor-pointer py-3 text-muted">对话与共同回忆</summary>
+        {memory.facts?.map((fact, i) => <div key={i} className="mb-2 leading-relaxed">
+          <p className="text-muted">{fact.season} 第 {fact.week} 周第 {fact.day} 天 · {fact.kind} · 重要度 {fact.weight}</p>
+          <p>{fact.text}</p>
+          {fact.reply && <p className="text-accent">{person.nameZh}说“{fact.reply}”</p>}
+        </div>)}
+        {memory.digests?.map((d, i) => <p key={i} className="pb-2">四周回顾 · {d}</p>)}
+        {memory.legacy?.map((entry, i) => <p key={i} className="pb-2">旧记录 · {entry}</p>)}
+      </details>
   )
 }
 

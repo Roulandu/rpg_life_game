@@ -1,4 +1,5 @@
-import { CAR_COST, CAR_UPKEEP, offerDeadline, windowEnd } from '../domain'
+import { listen } from './contactMemory'
+import { validContact, CAR_COST, CAR_UPKEEP, offerDeadline, windowEnd } from '../domain'
 import type { CareerAction, WorldState } from '../domain'
 import { manageAsset, maintainAssets } from './personalAssets'
 import { sponsorAction, sponsorshipReview } from './sponsorship'
@@ -35,16 +36,17 @@ function socialize(w: WorldState, action: CareerAction): string | null {
   if (!text) return null
   p.fitness -= 3
   o.socialWeek = key
-  const person = action.type === 'visit' ? action.id : 'media'
+  const person = action.type === 'interview' ? 'media' : action.id
   o.memories.unshift({ person, text, season: w.season, week: w.week })
   o.memories = o.memories.slice(0, 40)
   return text
 }
 
 function conversation(w: WorldState, action: Extract<CareerAction, { id: string }>): string | null {
+  if (action.type === 'interview') return interview(w, action.id)
   const person = w.relationships[action.id]
-  if (action.type === 'visit' && person && person.id === action.id) return keepAppointment(w, person)
-  return action.type === 'interview' ? interview(w, action.id) : null
+  if (!person || person.id !== action.id || !validContact(person) || ['media', 'fan'].includes(person.role)) return null
+  return action.type === 'listen' ? listen(w, person) : keepAppointment(w, person)
 }
 
 function negotiateAbroad(w: WorldState, id: string) {
@@ -59,13 +61,13 @@ function apply(w: WorldState, action: CareerAction) {
     case 'debrief': return debrief(w, action.id)
     case 'retain': return retain(w, action.id)
     case 'sponsor': case 'shoot': case 'brandVisit': case 'renewSponsor': return sponsorAction(w, action.type)
-    case 'visit': case 'interview': return socialize(w, action)
     default: return transferAction(w, action)
   }
 }
 
 function dispatch(w: WorldState, action: CareerAction) {
   if (action.type === 'buyCar' || action.type === 'sellCar') return asset(w, action.type === 'buyCar')
+  if (action.type === 'visit' || action.type === 'listen' || action.type === 'interview') return socialize(w, action)
   if (action.type === 'buyAsset' || action.type === 'sellAsset') return manageAsset(w, action)
   return apply(w, action)
 }

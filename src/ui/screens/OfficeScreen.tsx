@@ -165,8 +165,8 @@ function People({ world }: Props) {
     <section>
       <SectionTitle>人际关系与采访</SectionTitle>
       <Card className="space-y-3 text-xs">
-        <p className="flex items-center gap-2 text-muted"><Users size={16} />每周一项 · 谈心和采访消耗 3 点体能{used && ' · 本周已用'}</p>
-        <p className="text-muted">{world.office?.statement ? '赛前表态已记录，等待下一场俱乐部比赛。' : '赛前采访将在下一场俱乐部比赛后收到回应。谈心会约定下周再见。'}</p>
+        <p className="flex items-center gap-2 text-muted"><Users size={16} />每周一项 · 谈心、听建议或采访需至少 10 体能，消耗 3 点{used && ' · 本周已用'}</p>
+        <p className="text-muted">{world.office?.statement ? '赛前表态已记录，等待下一场俱乐部比赛。' : '赛前采访将在下一场俱乐部比赛后收到回应。谈心约在下周，听建议可以缓解紧张。每四周整理一次回忆。'}</p>
         <div className="flex flex-wrap gap-2">
           <button className={actionClass} disabled={pressLocked} onClick={() => void act({ type: 'interview', id: 'humble' })}>谦逊 · 感谢队友，增进信任</button>
           <button className={actionClass} disabled={pressLocked} onClick={() => void act({ type: 'interview', id: 'bold' })}>自信 · 争取主力，接受首发考验</button>

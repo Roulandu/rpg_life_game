@@ -24,7 +24,7 @@ export function adjustRelationship(
   trustDelta = 0,
   tensionDelta = 0,
 ): void {
-  if (!relationship) return
+  if (!relationship || !Number.isFinite(trustDelta) || !Number.isFinite(tensionDelta)) return
   relationship.trust = clamp(relationship.trust + trustDelta, 0, 100)
   relationship.tension = clamp(relationship.tension + tensionDelta, 0, 100)
 }

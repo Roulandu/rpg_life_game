@@ -1,3 +1,4 @@
+import { cancelAppointment } from './contactMemory'
 import { overall } from '../domain'
 import type { Club, Relationship, WorldState } from '../domain'
 
@@ -11,7 +12,10 @@ export function changeContacts(w: WorldState, old: Club, next: Club): void {
   const former = w.international.former ??= {}
   const team = Object.values(w.relationships).filter(clubMember)
   former[old.id] = team
-  for (const r of team) delete w.relationships[r.id]
+  for (const r of team) {
+    cancelAppointment(w, r, old.id)
+    delete w.relationships[r.id]
+  }
   const previous = former[next.id] ?? []
   delete former[next.id]
   const coach = next.coach

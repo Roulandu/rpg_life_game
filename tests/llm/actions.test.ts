@@ -30,3 +30,14 @@ describe('resolveChatAction 纯性', () => {
     expect(resolveChatAction(world, 'talk_coach')).toBeNull()
   })
 })
+
+it('提案不暴露共享效果数组，未知动作和不存在的教练均拒绝', () => {
+  const w = generateWorld(testOptions(), TEST_NOW)
+  const result = resolveChatAction(w, 'talk_coach')!
+  expect(result.targetId).toBe(Object.values(w.relationships).find(r => r.role === 'coach')!.id)
+  result.effects[0].delta = 200
+  expect(resolveChatAction(w, 'talk_coach')!.effects[0].delta).toBe(2)
+  expect(resolveChatAction(w, 'constructor' as 'rest')).toBeNull()
+  delete w.relationships[result.targetId!]
+  expect(resolveChatAction(w, 'talk_coach')).toBeNull()
+})
