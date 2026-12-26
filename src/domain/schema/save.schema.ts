@@ -220,6 +220,7 @@ export const worldSchema = z
   .refine(w => w.version < 19 || w.finance.statements !== undefined, { message: '缺少账单' })
   .refine(w => w.version < 18 || w.international !== undefined, { message: '缺少国际比赛记录' })
   .refine(w => w.version < 17 || w.office !== undefined, { message: '存档缺少职业记录' })
+  .refine(w => w.version < 34 || Boolean(w.office?.publicity), { message: '缺少社交动态' })
   .refine(w => w.version < 23 || w.office?.connections !== undefined, { message: '缺少人物记忆' })
   .refine(w => w.version < 22 || w.international?.pyramid !== undefined, { message: '缺少海外联赛记录' })
   .refine(w => w.version < 21 || w.international?.recent !== undefined, { message: '缺少国际赛事战报' })

@@ -25,7 +25,17 @@ const transfer = z.object({
   .refine(t => t.kind === '加薪' ? t.previous !== undefined && t.previous < t.wage : t.previous === undefined)
   .refine(t => t.kind === '签约' || (t.fee === 0 && (t.kind === '免签报到' || t.bonus === 0)))
 
+const post = z.object({
+  id: identity, season: z.number().int().positive(), week: z.number().int().min(1).max(38),
+  day: z.number().int().min(1).max(7), text: z.string().min(1).max(640), feedback: identity,
+  caption: z.string().min(1).max(24).optional(),
+})
+
 export const officeSchema = z.object({
+  publicity: z.object({
+    interest: z.number().int().min(-10).max(10),
+    posts: z.array(post).max(12).refine(rows => new Set(rows.map(row => row.id)).size === rows.length),
+  }).optional(),
   transfers: z.array(transfer).max(280).optional(),
   sequence: z.number().int().nonnegative(),
   signed: z.string().optional(),
@@ -47,7 +57,8 @@ export const officeSchema = z.object({
   connections: z.record(z.string(), z.object({
     name: z.string(), entries: z.array(z.string()).max(6), due: z.number().int().nonnegative().optional(),
   })).optional(),
-  statement: z.object({ bold: z.boolean(), club: z.string(), expires: z.number().int() }).optional(),
+  statement: z.object({ bold: z.boolean(), provocative: z.literal(true).optional(), club: z.string(), expires: z.number().int() })
+    .refine(s => !s.bold || !s.provocative).optional(),
   press: z.object({
     fixture: z.string(), text: z.string(), fan: z.string(), room: z.string(), response: z.string().optional(),
   }).optional(),
@@ -62,7 +73,7 @@ export const officeSchema = z.object({
 export type CareerOffice = z.infer<typeof officeSchema>
 
 export function newOffice(): CareerOffice {
-  return { connections: {}, market: [], transfers: [], sequence: 0, counter: {}, refused: [], memories: [], carValue: 0 }
+  return { publicity: { interest: 0, posts: [] }, connections: {}, market: [], transfers: [], sequence: 0, counter: {}, refused: [], memories: [], carValue: 0 }
 }
 
 export type CareerAction =

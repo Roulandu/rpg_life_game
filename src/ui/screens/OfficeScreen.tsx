@@ -13,7 +13,7 @@ import { ContractOwner, TransferHistory } from '../components/TransferLog'
 import { ContractTerms } from '../components/ContractTerms'
 import { OfferFit } from '../components/OfferFit'
 import { InternationalOffers, TournamentRecord } from '../components/InternationalOffice'
-import { ContactRow, StoryPanel } from '../components/StoryPanel'
+import { ContactRow, MediaFeed, StoryPanel } from '../components/StoryPanel'
 import { WorldTables } from '../components/WorldTables'
 import { NationalRecord } from '../components/NationalRecord'
 import { PageHeader } from '../components/PageHeader'
@@ -160,7 +160,7 @@ function Commercial({ world }: Props) {
 function People({ world }: Props) {
   const act = useGameStore(s => s.actOnCareer)
   const used = world.office?.socialWeek === world.season + ':' + world.week
-  const pressLocked = used || Boolean(world.office?.statement)
+  const pressLocked = used || world.players[world.playerId].fitness < 10 || Boolean(world.office?.statement)
   return (
     <section>
       <SectionTitle>人际关系与采访</SectionTitle>
@@ -168,8 +168,9 @@ function People({ world }: Props) {
         <p className="flex items-center gap-2 text-muted"><Users size={16} />每周一项 · 谈心和采访消耗 3 点体能{used && ' · 本周已用'}</p>
         <p className="text-muted">{world.office?.statement ? '赛前表态已记录，等待下一场俱乐部比赛。' : '赛前采访将在下一场俱乐部比赛后收到回应。谈心会约定下周再见。'}</p>
         <div className="flex flex-wrap gap-2">
-          <button className={actionClass} disabled={pressLocked} onClick={() => void act({ type: 'interview', id: 'humble' })}>感谢队友 · 增进信任</button>
-          <button className={actionClass} disabled={pressLocked} onClick={() => void act({ type: 'interview', id: 'bold' })}>争取主力 · 引发争议</button>
+          <button className={actionClass} disabled={pressLocked} onClick={() => void act({ type: 'interview', id: 'humble' })}>谦逊 · 感谢队友，增进信任</button>
+          <button className={actionClass} disabled={pressLocked} onClick={() => void act({ type: 'interview', id: 'bold' })}>自信 · 争取主力，接受首发考验</button>
+          <button className={actionClass} disabled={pressLocked} onClick={() => void act({ type: 'interview', id: 'provocative' })}>争议 · 放话决定比赛，失手会失去赞助兴趣</button>
         </div>
         <div className="grid gap-2">
           <button className={actionClass} disabled={used || world.finance.balance < 15000}
@@ -206,7 +207,7 @@ export function OfficeScreen() {
           <TournamentRecord world={world} />
           <WorldTables world={world} />
         </div>
-        <div className="min-w-0"><Commercial world={world} /><StoryPanel world={world} /><People world={world} /></div>
+        <div className="min-w-0"><Commercial world={world} /><StoryPanel world={world} /><MediaFeed world={world} /><People world={world} /></div>
       </fieldset>
     </div>
   )

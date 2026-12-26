@@ -1,4 +1,4 @@
-import { CAR_COST, CAR_UPKEEP, clamp, offerDeadline, windowEnd } from '../domain'
+import { CAR_COST, CAR_UPKEEP, offerDeadline, windowEnd } from '../domain'
 import type { CareerAction, WorldState } from '../domain'
 import { manageAsset, maintainAssets } from './personalAssets'
 import { sponsorAction, sponsorshipReview } from './sponsorship'
@@ -6,8 +6,8 @@ import { paidMarket } from './paidMarket'
 import { settleCash } from './cash'
 import { pushFinanceLedger } from './financeDaily'
 import { matchInProgress } from './dayContext'
-import { debrief, keepAppointment, reviewPromises, statement } from './socialStory'
-import { adjustRoleTrust } from './relationships'
+import { debrief, keepAppointment, reviewPromises } from './socialStory'
+import { interview } from './media'
 import { activity, retain, staffReview } from './life'
 import { foreignOffers } from './abroad'
 import { negotiate, returnLoan, transferAction } from './transfers'
@@ -43,19 +43,8 @@ function socialize(w: WorldState, action: CareerAction): string | null {
 
 function conversation(w: WorldState, action: Extract<CareerAction, { id: string }>): string | null {
   const person = w.relationships[action.id]
-  const p = w.players[w.playerId]
-  let text: string
-  if (action.type === 'visit' && person && person.id === action.id) {
-    text = keepAppointment(w, person)
-  } else if (action.type === 'interview' && ['bold', 'humble'].includes(action.id)) {
-    const bold = action.id === 'bold'
-    if (!statement(w, bold)) return null
-    p.reputation.media = clamp(p.reputation.media + (bold ? 4 : 1), 0, 100)
-    p.reputation.fanbase = clamp(p.reputation.fanbase + (bold ? 2 : 1), 0, 100)
-    adjustRoleTrust(w, 'teammate', bold ? -2 : 2)
-    text = bold ? '公开争取主力，媒体热度提升，队友信任下降' : '把功劳归给团队，队友信任提升'
-  } else return null
-  return text
+  if (action.type === 'visit' && person && person.id === action.id) return keepAppointment(w, person)
+  return action.type === 'interview' ? interview(w, action.id) : null
 }
 
 function negotiateAbroad(w: WorldState, id: string) {
@@ -85,9 +74,11 @@ export function careerAction(w: WorldState, action: CareerAction): string | null
   if (w.retired || matchInProgress(w) || !w.office) return null
   const outcome = dispatch(w, action)
   if (!outcome) return null
+  const media = action.type === 'interview' || action.type === 'debrief'
   w.news.unshift({
     id: ['office', w.season, w.week, w.day, action.type, w.office.sequence++].join(':'),
-    season: w.season, week: w.week, day: w.day, title: outcome, body: outcome, kind: 'club',
+    season: w.season, week: w.week, day: w.day, title: media ? outcome.split('。')[0] : outcome,
+    body: outcome, kind: media ? 'media' : 'club',
   })
   w.news = w.news.slice(0, 80)
   return outcome

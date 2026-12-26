@@ -1,6 +1,7 @@
 import { clamp } from '../domain'
-import type { MatchReport, Relationship, WorldState } from '../domain'
-import { adjustRelationship, adjustRoleTrust } from './relationships'
+import type { Relationship, WorldState } from '../domain'
+import { adjustRelationship } from './relationships'
+import { answerPress } from './media'
 
 function weekIndex(w: WorldState) {
   return w.season * w.totalWeeks + w.week
@@ -59,58 +60,13 @@ export function reviewPromises(w: WorldState) {
   }
 }
 
-export function statement(w: WorldState, bold: boolean) {
-  if (w.office!.statement) return false
-  w.office!.statement = { club: w.clubId, expires: weekIndex(w) + 1, bold }
-  return true
-}
-
-function reactionText(report: MatchReport, bold?: boolean) {
-  if (bold === undefined) return report.mediaReaction || '赛后采访开放，可回应本场表现。'
-  if (!bold) return '赛前你感谢了全队，更衣室认可这份支持。'
-  return report.userStarted ? '赛前争取主力后，你在本场获得首发。' : '赛前争取主力后，本场未能首发。'
-}
-
-function reactions(report: MatchReport, bold?: boolean) {
-  const text = reactionText(report, bold)
-  const good = (report.userRating ?? 0) >= 7 || report.userGoals + report.userAssists > 0
-  const fan = !report.userPlayed ? '球迷期待你获得机会。' : good ? '看台上响起了你的名字。' : '球迷希望下场表现更好。'
-  const room = bold && !report.userStarted ? '队友对赛前表态有些不满。' : '队友准备一起复盘。'
-  return { text, fan, room }
-}
-
-function consumeStatement(w: WorldState) {
-  const promise = w.office!.statement
-  delete w.office!.statement
-  if (promise?.club === w.clubId && promise.expires >= weekIndex(w)) return promise.bold
-  return undefined
-}
-
-export function postMatchReaction(w: WorldState, report: MatchReport) {
-  const o = w.office
-  if (!o || report.status !== 'final' || report.fixtureId.startsWith('national:')) return
-  if (o.press?.fixture === report.fixtureId) return
-  const bold = consumeStatement(w)
-  const { text, fan, room } = reactions(report, bold)
-  o.press = { fixture: report.fixtureId, text, fan, room }
-  if (bold !== undefined) {
-    adjustRoleTrust(w, 'teammate', bold && !report.userStarted ? -2 : 1)
-    w.news.unshift({ id: 'reaction:' + report.fixtureId, kind: 'media', title: '赛前表态有了回应',
-      season: w.season, week: w.week, day: w.day, body: text + fan + room })
-  }
-}
+export { postMatchReaction } from './media'
 
 export function debrief(w: WorldState, id: string) {
-  const press = w.office!.press
-  if (!press || press.response || !['credit', 'pressure'].includes(id)) return null
-  const credit = id === 'credit'
-  const player = w.players[w.playerId]
-  adjustRoleTrust(w, 'teammate', credit ? 2 : -1)
-  adjustRoleTrust(w, 'fan', credit ? 1 : 3)
-  player.reputation.media = clamp(player.reputation.media + (credit ? 1 : 3), 0, 100)
-  press.response = credit ? '感谢队友，队友信任 +2、球迷信任 +1' : '主动承担压力，球迷信任 +3、队友信任 −1'
+  const text = answerPress(w, id)
+  if (!text) return null
   for (const person of Object.values(w.relationships)) {
-    if (['teammate', 'fan', 'media'].includes(person.role)) remember(w, person, press.response)
+    if (['teammate', 'fan', 'media'].includes(person.role)) remember(w, person, text)
   }
-  return press.response
+  return text
 }

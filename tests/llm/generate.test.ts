@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GameEvent, WorldState } from '../../src/domain/types'
-import { generateChatReply, narrateWeek } from '../../src/llm/generate'
+import { applyWeekNarrative, generateChatReply, narrateWeek } from '../../src/llm/generate'
 import { LlmError } from '../../src/llm/types'
 import { generateWorld } from '../../src/world/generator'
 import { TEST_NOW, testOptions } from '../fixtures/career'
@@ -190,4 +190,22 @@ describe('generateChatReply', () => {
     expect(mockedCall).toHaveBeenCalledTimes(2)
     expect(mockedCall.mock.calls[1]![0].user).toContain('未通过校验')
   })
+})
+
+it('周叙事只给对应动态改写标题，不改原文、声望或报价，过期回复无效', async () => {
+  const options = weekOptions()
+  const w = options.world
+  const post = { id: 'media:01', season: 1, week: 1, day: 1, text: '感谢队友', feedback: '品牌认可' }
+  w.office!.publicity = { interest: 1, posts: [post] }
+  mockedCall.mockResolvedValueOnce(weekResult({ headlineZh: '复盘', narrativeZh: '你回到场边。',
+    mediaTitleZh: '<b>聚光灯下的谢意</b>' }))
+  const response = await narrateWeek(options)
+  expect(mockedCall.mock.calls.at(-1)![0].user).toContain('感谢队友')
+  const late = structuredClone(w)
+  late.office!.publicity!.posts[0].id = 'media:02'
+  applyWeekNarrative(late, null, response)
+  expect(late.office!.publicity!.posts[0].caption).toBeUndefined()
+  applyWeekNarrative(w, null, response)
+  expect(w.office!.publicity).toEqual({ interest: 1, posts: [{ ...post, caption: '聚光灯下的谢意' }] })
+  expect(w.office!.publicity!.posts[0].text).toBe('感谢队友')
 })

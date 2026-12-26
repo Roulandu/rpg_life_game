@@ -129,6 +129,12 @@ export function buildWeekSystemPrompt(density: Exclude<Density, 'off'>): string 
   ].join('\n')
 }
 
+function mediaLine(world: WorldState) {
+  const post = world.office?.publicity?.posts[0]
+  if (post?.season !== world.season || post.week !== world.week) return ''
+  return '【本周社交动态】' + post.text + '。可用 mediaTitleZh 另拟短标题，不得新增事实。'
+}
+
 export function buildWeekUserPrompt(
   world: WorldState,
   match: MatchReport | null,
@@ -138,6 +144,7 @@ export function buildWeekUserPrompt(
     '以下是本周的世界快照。请基于它写一段本周叙事，并在有引擎事件时改写事件文案。',
     '',
     buildWeekSnapshot(world, match, event),
+    mediaLine(world),
     '',
     '写作提示：',
     '- 如果本周有比赛，重点写你在场上的一个具体瞬间或赛后的身体感受，不要复述完整比分。',

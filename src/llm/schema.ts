@@ -3,6 +3,7 @@ import { z } from 'zod'
 export const SUBMIT_WEEK_SCHEMA = z.object({
   headlineZh: z.string().trim().min(1).max(24),
   narrativeZh: z.string().trim().min(1).max(800),
+  mediaTitleZh: z.string().trim().max(24).nullish(),
   npcNoteZh: z.string().trim().max(60).optional(),
   suggestedActionZh: z.string().trim().max(30).optional(),
   event: z

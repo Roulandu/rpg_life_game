@@ -16,6 +16,15 @@ import { v12LiveWorld } from '../fixtures/saveV12'
 import { legacyCareer } from '../fixtures/saveV13'
 import { readyWorld } from '../fixtures/matchday'
 
+function prior33() {
+  const w = readyWorld(42)
+  w.version = 33
+  w.engineVersion = '0.44.0'
+  delete w.office!.publicity
+  w.office!.statement = { club: w.clubId, expires: w.season * w.totalWeeks + 2, bold: true }
+  return w
+}
+
 function prior32() {
   const w = readyWorld(42)
   w.version = 32
@@ -139,7 +148,7 @@ function verifyFields(version: number, migrated: WorldState) {
 const versions: (() => WorldState)[] = [
   legacyWorld, () => liveV2World().world, liveV3World, v4World, v5LiveWorld,
   v6BusySundayWorld, v7LiveWorld, v8LiveWorld, v9LiveWorld, v10LiveWorld, v11LiveWorld, v12LiveWorld,
-  () => legacyCareer(13), () => legacyCareer(14), () => prior(15), () => prior(16), () => prior(17), () => prior(18), () => prior(19), () => prior(20), () => prior(21), () => prior(22), prior23, prior24, prior25, prior26, prior27, prior28, prior29, prior30, prior31, prior32,
+  () => legacyCareer(13), () => legacyCareer(14), () => prior(15), () => prior(16), () => prior(17), () => prior(18), () => prior(19), () => prior(20), () => prior(21), () => prior(22), prior23, prior24, prior25, prior26, prior27, prior28, prior29, prior30, prior31, prior32, prior33,
 ]
 
 it.each(versions.map((make, i) => ({ version: i + 1, make })))('历史档 v$version 经文件迁移及再导出保持进度', ({ version, make }) => {
@@ -220,5 +229,19 @@ it('v32 留下经核实的税费与旧合计，拒绝跨项伪造或重复月份
   expect(() => importWorld(exportWorld(w))).toThrow()
   rows.pop()
   rows[0].details!.tax = 1
+  expect(() => importWorld(exportWorld(w))).toThrow()
+})
+
+it('v33 保留未兑现赛前发言，兴趣归零，拒绝越界值和重复动态', () => {
+  const w = importWorld(exportWorld(prior33()))
+  expect(w.office!.statement?.bold).toBe(true)
+  expect(w.office!.publicity).toEqual({ interest: 0, posts: [] })
+  expect(importWorld(exportWorld(w))).toEqual(w)
+  const media = w.office!.publicity!
+  media.interest = 11
+  expect(() => importWorld(exportWorld(w))).toThrow()
+  media.interest = 0
+  const post = { id: 'post', text: '赛后', feedback: '回应', day: 1, week: 1, season: w.season }
+  media.posts.push(post, post)
   expect(() => importWorld(exportWorld(w))).toThrow()
 })

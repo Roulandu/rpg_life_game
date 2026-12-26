@@ -41,6 +41,7 @@ export function configFromSettings(settings: LlmSettingsLike): LlmConfig {
 
 export interface WeekNarration {
   narrative: AiNarrative
+  mediaPatch?: { id: string; caption: string }
   eventPatch: { templateId: string; title: string; body: string } | null
   usage: LlmUsage
   model: string | null
@@ -110,7 +111,16 @@ export async function narrateWeek(options: {
     throw lastError instanceof LlmError ? lastError : new LlmError('invalid', '叙事输出无法通过校验')
   }
 
-  return formatWeek(options, parsed, result)
+  return withMediaTitle(playedWorld, parsed, formatWeek(options, parsed, result))
+}
+
+function withMediaTitle(playedWorld: WorldState, parsed: SubmitWeek, narration: WeekNarration) {
+  const post = playedWorld.office?.publicity?.posts[0]
+  const caption = sanitizeText(parsed.mediaTitleZh ?? '', 24)
+  if (post?.season === playedWorld.season && post.week === playedWorld.week && /^[\p{Script=Han}，。！？、]{2,24}$/u.test(caption)) {
+    narration.mediaPatch = { id: post.id, caption }
+  }
+  return narration
 }
 
 function formatWeek(
@@ -218,7 +228,16 @@ export function applyWeekNarrative(
     event.body = narration.eventPatch.body
     event.source = 'llm'
   }
+  applyMediaTitle(world, narration)
   world.aiNarrative = narration.narrative
+}
+
+function applyMediaTitle(world: WorldState, narration: WeekNarration) {
+  const post = world.office?.publicity?.posts[0]
+  const patch = narration.mediaPatch
+  if (patch && post?.id === patch.id && post.season === narration.narrative.season && post.week === narration.narrative.week) {
+    post.caption = patch.caption
+  }
 }
 
 export function accumulateUsage(world: WorldState, model: string | null, usage: LlmUsage): void {

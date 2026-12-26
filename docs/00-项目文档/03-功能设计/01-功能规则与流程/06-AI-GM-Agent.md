@@ -236,3 +236,7 @@ sequenceDiagram
 ## 2026-12-26 规则更新
 
 **异步隔离**（CHG-20261226-001）。切档、新建和导入令之前的请求失效，旧结果不得覆盖当前进度。快照按真实开球日期选下一场，并区分国内杯和联赛、现金和欠款。无模型时本地确定性结算照常执行。回归见 tests/llm/cupSnapshot.test.ts 与 tests/store/writeOrdering.test.ts。
+
+## M5.2 动态短评
+
+周叙事快照附本周最新一条社交动态原文。可选 mediaTitleZh 经清洗并核对最新动态编号和赛季周后，显示为 AI 短评。引擎原文与反馈始终保留，离线、过期或请求失败时沿用原文。沿用现有提交工具和用量统计。验证见 tests/llm/generate.test.ts。

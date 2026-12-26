@@ -17,6 +17,10 @@ export const SUBMIT_WEEK_TOOL: ToolSpec = {
         type: 'string',
         description: '本周叙事，第二人称，克制、具体，不要编造事实。',
       },
+      mediaTitleZh: {
+        type: ['string', 'null'], maxLength: 24,
+        description: '可选。只改写本周最新社交动态的短标题，不加数字、赛果或新事实。无动态留空。',
+      },
       event: {
         type: ['object', 'null'],
         description: '若引擎本周生成了事件，可改写其标题与正文；templateId 必须原样返回。',

@@ -289,5 +289,6 @@ export const MIGRATION_STEPS: MigrationStep[] = [
   { from: 31, run: migrateHoldings },
   { from: 32, run: migrateAssets },
   { from: 33, run: migrateCashFlow },
+  { from: 34, run: w => { if (w.office) w.office.publicity = { interest: 0, posts: [] } } },
   { from: 2, run: clearPendingPlan },
 ]

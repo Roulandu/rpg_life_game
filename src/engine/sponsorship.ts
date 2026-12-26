@@ -4,7 +4,7 @@ import { pushFinanceLedger } from './financeDaily'
 
 export function sponsorOffer(w: WorldState) {
   const rep = w.players[w.playerId].reputation
-  const score = (rep.national + rep.fanbase) / 2
+  const score = (rep.national + rep.fanbase) / 2 + (w.office?.publicity?.interest ?? 0)
   return { ...brands[score >= 65 ? 2 : score >= 35 ? 1 : 0] }
 }
 
