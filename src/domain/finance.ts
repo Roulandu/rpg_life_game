@@ -4,6 +4,9 @@
  * 依赖：不 import 任何其他 domain 模块，`types.ts` 反过来引它。
  */
 
+import { z } from 'zod'
+import { absoluteDay, DAYS_PER_WEEK } from './calendar'
+
 export interface FinanceLedgerEntry {
   week: number
   season: number
@@ -28,6 +31,7 @@ export interface Investment {
   rateBps: number
   /** 开仓那一天的绝对日序。 */
   openedDay: number
+  openedSeason?: number
   /** 锁定期天数；v10 及更早的存档没写这项，读出来按「活期」处理。 */
   termDays?: number
   /** 提前赎回按现值收取的罚金比例（小数），同样可能来自没有这个字段的旧档。 */
@@ -141,8 +145,38 @@ export interface Finance {
   pendingIncome: number
   /** 本周已花但尚未入账的钱，周日结算时清零。 */
   pendingExpenses: number
+  investmentSequence?: number
   investments: Investment[]
   ledger: FinanceLedgerEntry[]
   assets: string[]
   sponsorships: { name: string; weekly: number; endSeason: number }[]
+}
+
+type Clock = { season: number; week: number; day: number; totalWeeks: number }
+
+export function investmentDaysLeft(item: Investment, clock: Clock): number {
+  const seasons = clock.season - (item.openedSeason ?? clock.season)
+  const held = seasons * clock.totalWeeks * DAYS_PER_WEEK + absoluteDay(clock.week, clock.day) - item.openedDay
+  return Math.max(0, termDaysOf(item) - Math.max(0, held))
+}
+
+const amount = z.number().int().positive()
+const holding = z.object({
+  id: z.string().min(1), kind: z.enum(['deposit', 'bond', 'property', 'business']), name: z.string().min(1),
+  principal: amount, value: amount.optional(), openedSeason: amount, openedDay: amount,
+  rateBps: z.number().int().min(0).max(10000), risk: z.number().min(0).max(1),
+  termDays: z.number().int().nonnegative().optional(), earlyExitFee: z.number().min(0).max(1).optional(),
+})
+
+export function validInvestments(items: unknown, season: number, weeks: number, sequence = 0) {
+  const result = z.array(holding).safeParse(items)
+  if (!result.success) return false
+  const ids = new Set<string>()
+  for (const item of result.data) {
+    if (item.openedSeason > season || item.openedDay > weeks * DAYS_PER_WEEK || ids.has(item.id)) return false
+    const lot = /:lot:(\d+)$/.exec(item.id)
+    if (lot && Number(lot[1]) > sequence) return false
+    ids.add(item.id)
+  }
+  return true
 }

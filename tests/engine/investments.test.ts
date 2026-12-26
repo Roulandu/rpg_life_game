@@ -249,3 +249,33 @@ describe('价值漫步可重放', () => {
     expect(restored.finance).toEqual(continuous.finance)
   })
 })
+
+it('同日两笔债券按指定持仓赎回，重买不能被旧编号再次赎走', () => {
+  const w = cashWorld()
+  const first = openInvestment(w, 'bond', 400000).investment!
+  const second = openInvestment(w, 'bond', 700000).investment!
+  expect(second.id).not.toBe(first.id)
+  expect(closeInvestment(w, first.id).proceeds).toBe(392000)
+  expect(w.finance.investments).toEqual([second])
+  const third = openInvestment(w, 'bond', 400000).investment!
+  expect(third.id).not.toBe(first.id)
+  expect(closeInvestment(w, first.id).ok).toBe(false)
+  expect(w.finance.balance).toBe(expectedBalance(w))
+})
+
+it('跨季持有 168 天整的债券不再付提前赎回罚金', () => {
+  const w = cashWorld()
+  w.week = 38
+  const holding = openInvestment(w, 'bond', 400000).investment!
+  w.season++
+  w.week = 24
+  expect(closeInvestment(w, holding.id).proceeds).toBe(400000)
+})
+
+it('非有限数值与原型属性不能开仓或污染余额', () => {
+  const w = cashWorld()
+  const before = structuredClone(w.finance)
+  expect(openInvestment(w, 'bond', NaN).ok).toBe(false)
+  expect(openInvestment(w, 'constructor' as InvestmentKind, 400000).ok).toBe(false)
+  expect(w.finance).toEqual(before)
+})

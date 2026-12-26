@@ -1,4 +1,5 @@
 import { archiveSchema, validArchives } from './leagueArchive'
+import { validInvestments } from '../finance'
 import { validLoan } from '../loan'
 import { uniqueMatchDays } from '../competition'
 import { validInternational, validPyramid } from './internationalIntegrity'
@@ -147,6 +148,7 @@ export const worldSchema = z
         // v10 之前没有日粒度累计与投资账本：旧档缺字段时放行，由迁移补成零待入账与空账本。
         pendingIncome: z.number().optional(),
         pendingExpenses: z.number().optional(),
+        investmentSequence: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER - 1).optional(),
         investments: z.array(z.unknown()).optional(),
         ledger: z.array(z.unknown()),
         assets: z.array(z.string()),
@@ -200,6 +202,9 @@ export const worldSchema = z
       .passthrough(),
   })
   .passthrough()
+  .refine(w => w.version < 31 || validInvestments(
+    w.finance.investments, w.season, w.totalWeeks, w.finance.investmentSequence,
+  ), { message: '持仓编号、开仓日期或金额无效' })
   .refine(w => w.version < 14 || w.retiredPlayers !== undefined, { message: '存档缺少退役名册' })
   .refine(w => w.version < 15 || (w.finance.balance >= 0 && w.finance.debt !== undefined), {
     message: '现金或欠款无效',

@@ -1,5 +1,7 @@
-import type { Investment } from '../../../domain'
+import { investmentDaysLeft, type Investment, type WorldState } from '../../../domain'
 import { formatMoney } from '../../../lib'
+
+type Clock = Pick<WorldState, 'season' | 'week' | 'day' | 'totalWeeks'>
 
 interface RowCopy {
   current: number
@@ -10,10 +12,10 @@ interface RowCopy {
 }
 
 /** 把「这行该念什么」先算成字符串，组件里就只剩渲染，不再叠三层三元。 */
-function rowCopy(investment: Investment, today: number): RowCopy {
+function rowCopy(investment: Investment, clock: Clock): RowCopy {
   const term = investment.termDays ?? 0
   const fee = investment.earlyExitFee ?? 0
-  const left = Math.max(0, term - (today - investment.openedDay))
+  const left = investmentDaysLeft(investment, clock)
   const locked = term > 0 && left > 0
 
   return {
@@ -31,14 +33,14 @@ function rowCopy(investment: Investment, today: number): RowCopy {
 
 export function HoldingRow({
   investment,
-  today,
+  clock,
   onRedeem,
 }: {
   investment: Investment
-  today: number
+  clock: Clock
   onRedeem: (investmentId: string) => void
 }) {
-  const copy = rowCopy(investment, today)
+  const copy = rowCopy(investment, clock)
   const rate = `年化 ${(investment.rateBps / 100).toFixed(1)}%`
 
   return (

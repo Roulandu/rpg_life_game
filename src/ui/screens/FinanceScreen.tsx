@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Wallet } from 'lucide-react'
-import { absoluteDay, holdingsValue, unrealizedGain } from '../../domain'
+import { holdingsValue, unrealizedGain } from '../../domain'
 import type { FinanceLedgerEntry } from '../../domain'
 import { formatDayLabel, formatMoney, formatMoneyShort } from '../../lib'
 import { useGameStore } from '../../store'
@@ -79,7 +79,6 @@ export function FinanceScreen() {
   const holdings = finance.investments
   const total = holdingsValue(holdings)
   const gain = unrealizedGain(holdings)
-  const today = absoluteDay(world.week, world.day)
 
   return (
     <div className="page-pad pb-6 sm:mx-auto sm:max-w-[760px]">
@@ -110,7 +109,7 @@ export function FinanceScreen() {
               investments={holdings}
               total={total}
               gain={gain}
-              today={today}
+              clock={world}
               onRedeem={(investmentId) => void redeemInvestment(investmentId)}
             />
           )}

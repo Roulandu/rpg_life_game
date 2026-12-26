@@ -1,4 +1,4 @@
-import type { Investment } from '../../../domain'
+import type { Investment, WorldState } from '../../../domain'
 import { formatMoney } from '../../../lib'
 import { HoldingRow } from './HoldingRow'
 
@@ -11,20 +11,20 @@ export function HoldingsList({
   investments,
   total,
   gain,
-  today,
+  clock,
   onRedeem,
 }: {
   investments: Investment[]
   total: number
   gain: number
-  today: number
+  clock: Pick<WorldState, 'season' | 'week' | 'day' | 'totalWeeks'>
   onRedeem: (investmentId: string) => void
 }) {
   return (
     <>
       <ul className="divide-y divide-line">
         {investments.map((investment) => (
-          <HoldingRow key={investment.id} investment={investment} today={today} onRedeem={onRedeem} />
+          <HoldingRow key={investment.id} investment={investment} clock={clock} onRedeem={onRedeem} />
         ))}
       </ul>
       <div

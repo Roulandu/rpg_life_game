@@ -1,3 +1,4 @@
+import { investmentDaysLeft } from '../../src/domain/finance'
 import { describe, expect, it } from 'vitest'
 import type { Investment } from '../../src/domain'
 import { INVESTMENT_KINDS, INVESTMENT_KIND_ORDER, holdingsValue, unrealizedGain } from '../../src/domain'
@@ -64,4 +65,11 @@ describe('资金去处条款表', () => {
     expect(holdingsValue([])).toBe(0)
     expect(unrealizedGain([])).toBe(0)
   })
+})
+
+it('上一季末开仓的房产按累计比赛日倒计时，跨两季后保持到期', () => {
+  const lot = { ...holding(3000000), openedSeason: 2026, openedDay: 266, termDays: 252 }
+  const clock = { season: 2027, week: 1, day: 1, totalWeeks: 38 }
+  expect(investmentDaysLeft(lot, clock)).toBe(251)
+  expect(investmentDaysLeft(lot, { ...clock, season: 2028 })).toBe(0)
 })

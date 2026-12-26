@@ -157,6 +157,7 @@ export {
   exitFeeOf,
   holdingsValue,
   termDaysOf,
+  investmentDaysLeft,
   unrealizedGain,
 } from './finance'
 export { CURRENT_SAVE_VERSION } from './version'

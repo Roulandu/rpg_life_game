@@ -1,3 +1,4 @@
+import { migrateFinance, migrateHoldings } from './migrateFinance'
 import {
   DAYS_PER_WEEK,
   DEFAULT_WEEK_PLAN,
@@ -227,17 +228,6 @@ function migrateLegend(world: WorldState): void {
 }
 
 /**
- * v10 的财务只会「周日一次算清」：既没有待入账，也没有投资账本。
- * 补成零待入账 + 空账本，不折现、不动余额——旧档这一周还没累计过的开销，本来就还没发生。
- */
-function migrateFinance(world: WorldState): void {
-  const finance = world.finance
-  finance.pendingIncome ??= 0
-  finance.pendingExpenses ??= 0
-  finance.investments ??= []
-}
-
-/**
  * v11 还没有个人团队：世界顶层连 `staff` 都不存在，雇过谁、每周付多少都没地方记。
  * 只补一张空名册——招聘池是按种子与赛季推导出来的，不进存档，所以旧档不用重建市场。
  */
@@ -296,5 +286,6 @@ export const MIGRATION_STEPS: MigrationStep[] = [
   { from: 28, run: w => { if (w.office) w.office.transfers = [] } },
   { from: 29, run: w => { delete w.departed } },
   { from: 30, run: w => { if (w.international) delete w.international.pool } },
+  { from: 31, run: migrateHoldings },
   { from: 2, run: clearPendingPlan },
 ]

@@ -16,6 +16,18 @@ import { v12LiveWorld } from '../fixtures/saveV12'
 import { legacyCareer } from '../fixtures/saveV13'
 import { readyWorld } from '../fixtures/matchday'
 
+function prior30() {
+  const w = readyWorld(42)
+  w.version = 30
+  w.engineVersion = '0.40.0'
+  w.season++
+  w.finance.investments = [700000, 400000].map(principal => ({
+    id: 'inv:2026:38:7:bond', kind: 'bond', name: '俱乐部债券', openedDay: 266,
+    principal, value: principal, termDays: 168, earlyExitFee: 0.02, risk: 0.012, rateBps: 430,
+  }))
+  return w
+}
+
 function prior29() {
   const w = readyWorld(42)
   w.version = 29
@@ -107,7 +119,7 @@ function verifyFields(version: number, migrated: WorldState) {
 const versions: (() => WorldState)[] = [
   legacyWorld, () => liveV2World().world, liveV3World, v4World, v5LiveWorld,
   v6BusySundayWorld, v7LiveWorld, v8LiveWorld, v9LiveWorld, v10LiveWorld, v11LiveWorld, v12LiveWorld,
-  () => legacyCareer(13), () => legacyCareer(14), () => prior(15), () => prior(16), () => prior(17), () => prior(18), () => prior(19), () => prior(20), () => prior(21), () => prior(22), prior23, prior24, prior25, prior26, prior27, prior28, prior29,
+  () => legacyCareer(13), () => legacyCareer(14), () => prior(15), () => prior(16), () => prior(17), () => prior(18), () => prior(19), () => prior(20), () => prior(21), () => prior(22), prior23, prior24, prior25, prior26, prior27, prior28, prior29, prior30,
 ]
 
 it.each(versions.map((make, i) => ({ version: i + 1, make })))('历史档 v$version 经文件迁移及再导出保持进度', ({ version, make }) => {
@@ -147,4 +159,17 @@ it('v24 不采信未定义的出场奖，迁移后再次加载不重写合同', 
   expect(loaded.players[loaded.playerId].contract.appearanceBonus).toBeUndefined()
   expect(loaded.finance.balance).toBe(w.finance.balance)
   expect(importWorld(exportWorld(loaded))).toEqual(loaded)
+})
+
+it('v30 重名持仓升级后保留两笔现值、日期与现金，新档拒绝再次重复', () => {
+  const source = prior30()
+  const w = importWorld(exportWorld(source))
+  const [a, b] = w.finance.investments
+  expect(a.id).not.toBe(b.id)
+  expect([a.openedSeason, b.openedSeason]).toEqual([2026, 2026])
+  expect([a.value, b.value]).toEqual([700000, 400000])
+  expect(w.finance.balance).toBe(source.finance.balance)
+  expect(importWorld(exportWorld(w))).toEqual(w)
+  b.id = a.id
+  expect(() => importWorld(exportWorld(w))).toThrow(/持仓/)
 })

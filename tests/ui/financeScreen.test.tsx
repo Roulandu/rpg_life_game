@@ -218,3 +218,11 @@ describe('财务页账本按流水类型筛选', () => {
     expect(within(region).getAllByRole('listitem')).toHaveLength(3)
   })
 })
+
+it('跨季资金页只显示真正剩余的天数，已到期的持仓可以免罚取出', () => {
+  const lot = holding({ kind: 'bond', name: '跨季债券', openedDay: 266, openedSeason: 2025, termDays: 168, earlyExitFee: 0.02 })
+  loadWorld([lot, { ...lot, id: 'inv:old', name: '已到期债券', openedSeason: 2024 }])
+  renderWithRouter(<FinanceScreen />)
+  expect(screen.getByText('锁定期还剩 165 天')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '取出 已到期债券' })).toBeInTheDocument()
+})

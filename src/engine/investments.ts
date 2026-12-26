@@ -1,5 +1,5 @@
 import { settleCash } from './cash'
-import { INVESTMENT_KINDS, absoluteDay, exitFeeOf, termDaysOf } from '../domain'
+import { INVESTMENT_KINDS, absoluteDay, exitFeeOf, investmentDaysLeft } from '../domain'
 import type { Investment, InvestmentKind, WorldState } from '../domain'
 import { createRng, formatMoney } from '../lib'
 import { dailyId, matchInProgress } from './dayContext'
@@ -29,13 +29,15 @@ function rejected(reason: InvestmentReject): InvestResult {
 export function openInvestment(world: WorldState, kind: InvestmentKind, principal: number): InvestResult {
   if (matchInProgress(world)) return rejected('matchLive')
   const spec = INVESTMENT_KINDS[kind]
-  if (!spec) return rejected('unknownKind')
+  if (!Object.hasOwn(INVESTMENT_KINDS, kind) || !spec) return rejected('unknownKind')
   const amount = Math.round(principal)
-  if (amount < spec.minPrincipal) return rejected('belowMinimum')
+  if (!Number.isSafeInteger(amount) || amount < spec.minPrincipal) return rejected('belowMinimum')
   if (amount > world.finance.balance) return rejected('notEnoughCash')
 
+  const sequence = (world.finance.investmentSequence ?? 0) + 1
   const investment: Investment = {
-    id: dailyId(world, 'inv', kind),
+    id: dailyId(world, 'inv', kind) + ':lot:' + sequence,
+    openedSeason: world.season,
     kind,
     name: spec.label,
     principal: amount,
@@ -48,6 +50,7 @@ export function openInvestment(world: WorldState, kind: InvestmentKind, principa
   // 不波动的品种不写现值：读持仓时 `value ?? principal` 就是本金，界面不用区分两条路径。
   if (spec.weeklyVol > 0) investment.value = amount
 
+  world.finance.investmentSequence = sequence
   world.finance.investments.unshift(investment)
   settleCash(world.finance, -amount)
   pushFinanceLedger(world, 'investment', -amount, `开仓 ${spec.label}`)
@@ -77,8 +80,7 @@ export function closeInvestment(world: WorldState, investmentId: string): Invest
   if (index < 0) return rejected('unknownInvestment')
   const investment = world.finance.investments[index]
   const gross = investment.value ?? investment.principal
-  const heldDays = absoluteDay(world.week, world.day) - investment.openedDay
-  const fee = heldDays < termDaysOf(investment) ? Math.round(gross * exitFeeOf(investment)) : 0
+  const fee = investmentDaysLeft(investment, world) > 0 ? Math.round(gross * exitFeeOf(investment)) : 0
   const proceeds = gross - fee
 
   world.finance.investments.splice(index, 1)
