@@ -1,4 +1,4 @@
-import { internationalWeeks, nationalTiers } from '../../domain'
+import { internationalWeeks, nationalTiers, nationalRules, nationalTierFor, POSITION_LABELS } from '../../domain'
 import type { WorldState } from '../../domain'
 import { Card, SectionTitle } from './Card'
 
@@ -14,6 +14,7 @@ export function NationalRecord({ world }: { world: WorldState }) {
         {eligible ? '第 ' + internationalWeeks.join('、') + ' 周周三为国际比赛日。选拔参考年龄、能力、状态、体能和联赛表现。'
           : '下赛季开始接受国家队征召。'}
       </p>
+      <TalentPool world={world} />
       {nationalTiers.map(tier => {
         const games = record.matches.filter(m => m.tier === tier)
         const goals = games.reduce((n, m) => n + m.goals, 0)
@@ -37,4 +38,56 @@ export function NationalRecord({ world }: { world: WorldState }) {
       </details>
     </Card>
   </section>
+}
+
+function TalentPool({ world }: { world: WorldState }) {
+  const pool = world.international?.pool
+  const tier = nationalTierFor(world.players[world.playerId].age)
+  const rule = nationalRules[tier]
+  if (!pool || pool.season !== world.season || pool.tier !== tier) {
+    return <p className="mb-2 text-xs">{tier} · {rule.event} · 首次入选后可查看本季候选名单</p>
+  }
+  return (
+    <details className="mb-2 border-b border-line-soft">
+      <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">{tier} 人才池 · {pool.players.length} 人</summary>
+      <div className="grid grid-cols-2 gap-2 pb-3">
+        {pool.players.map(p => (
+          <div key={p.id} className="text-xs">
+            <p>{p.nameZh}</p>
+            <span className="text-muted">{POSITION_LABELS[p.position]} · {p.age} 岁</span>
+          </div>
+        ))}
+      </div>
+    </details>
+  )
+}
+
+function windowStatus(world: WorldState, week: number) {
+  const record = world.international!
+  const result = record.matches.find(m => m.season === world.season && m.week === week)
+  if (result) return result.tier + ' ' + result.scored + '–' + result.conceded + ' ' + result.opponent
+  if (record.live?.tier && world.week === week) return record.live.tier + ' · 对阵' + record.live.opponent.name
+  if (week < world.week || (week === world.week && world.day > 3)) return '未出赛'
+  return '待选拔'
+}
+
+function readiness(world: WorldState, minimum: number) {
+  const user = world.players[world.playerId]
+  if (user.injury) return '伤病恢复前无法入选'
+  if (user.fitness < minimum) return '体能不足 ' + minimum + '，建议安排恢复训练'
+  return '比赛日体能至少 ' + minimum + '，教练还会考察近期表现'
+}
+
+export function NationalCalendar({ world }: { world: WorldState }) {
+  if (!world.international || world.international.start > world.season) return null
+  const tier = nationalTierFor(world.players[world.playerId].age)
+  return (
+    <Card className="mb-3">
+      <h3 className="mb-2 text-sm font-semibold">国际比赛日 · {nationalRules[tier].event}</h3>
+      <p className="mb-2 text-xs text-muted">{readiness(world, nationalRules[tier].fitness)}</p>
+      <div className="grid gap-1 text-xs leading-relaxed sm:grid-cols-2">
+        {internationalWeeks.map(week => <p key={week}>第 {week} 周周三 · {windowStatus(world, week)}</p>)}
+      </div>
+    </Card>
+  )
 }

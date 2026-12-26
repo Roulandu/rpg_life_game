@@ -1,0 +1,9 @@
+{
+  "weeks": [6, 12, 23, 32],
+  "tiers": {
+    "U17": { "min": 14, "max": 17, "threshold": 57, "fitness": 45, "event": "少年邀请赛" },
+    "U19": { "min": 18, "max": 19, "threshold": 62, "fitness": 45, "event": "青年邀请赛" },
+    "U21": { "min": 20, "max": 21, "threshold": 67, "fitness": 45, "event": "青年锦标赛热身赛" },
+    "成年队": { "min": 22, "max": 60, "threshold": 75, "fitness": 45, "event": "国际友谊赛" }
+  }
+}

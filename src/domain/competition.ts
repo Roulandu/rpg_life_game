@@ -1,10 +1,11 @@
+import pack from '../../data/countries/nationalTeams.json'
 import { fixtureDayOf } from './calendar'
 import type { Fixture } from './matchTypes'
 
 export const competitionWeeks = {
   domestic: [4, 9, 14, 19, 26, 34],
   continental: [3, 8, 13, 18, 24, 29, 33, 36, 37],
-  international: [6, 12, 23, 32],
+  international: pack.weeks,
 }
 
 const domesticRounds = ['资格赛', '32 强', '16 强', '八强', '半决赛', '决赛']

@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { useGameStore } from '../../store'
+import { NationalRecord } from '../components/NationalRecord'
 import { CompetitionCard } from './OfficeScreen'
 import { CareerHistory } from './profile/CareerHistory'
 import { ProfileFinance } from './profile/ProfileFinance'
@@ -32,6 +33,7 @@ export function ProfileScreen() {
           <button className="btn-secondary mb-3 min-h-11 w-full" onClick={() => navigate('/office')}>职业中心 · 转会与场外生活</button>
           <ProfileFinance world={world} user={user} />
           <ProfileSeason world={world} user={user} />
+          <NationalRecord world={world} />
         </div>
       </div>
 

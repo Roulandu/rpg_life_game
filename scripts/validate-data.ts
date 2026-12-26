@@ -13,6 +13,7 @@ import {
   hasCjk,
   movesOfPack,
   nameZhFor,
+  nationalRules, nationalTiers, competitionWeeks,
 } from '../src/domain'
 import { COUNTRY_PACKS, NAME_POOLS, NATIONALITY_WEIGHTS } from '../src/world/datapack'
 import { STARTING_CLUBS } from '../src/world/data/england'
@@ -226,6 +227,20 @@ for (const role of STAFF_ROLE_ORDER) {
   if (count < MIN_STAFF_PER_ROLE) {
     errors.push(`角色 ${role} 的候选少于 ${MIN_STAFF_PER_ROLE} 人：当前 ${count}`)
   }
+}
+
+let nextAge = 14
+for (const tier of nationalTiers) {
+  const rule = nationalRules[tier]
+  if (rule.min !== nextAge || rule.max < rule.min || !rule.event) errors.push(tier + ' 年龄或赛事配置错误')
+  if (!(rule.threshold > 0 && rule.threshold <= 100 && rule.fitness >= 38 && rule.fitness <= 100)) {
+    errors.push(tier + ' 选拔门槛无效')
+  }
+  nextAge = rule.max + 1
+}
+const windows = Object.values(competitionWeeks).flat()
+if (new Set(windows).size !== windows.length || windows.some(week => week % 5 === 0 || week < 1 || week > 38)) {
+  errors.push('国家队或杯赛窗口冲突')
 }
 
 const clubCount = COUNTRY_PACKS.reduce((sum, pack) => sum + pack.clubs.length, 0)

@@ -295,5 +295,6 @@ export const MIGRATION_STEPS: MigrationStep[] = [
   { from: 27, run: migrateLoan },
   { from: 28, run: w => { if (w.office) w.office.transfers = [] } },
   { from: 29, run: w => { delete w.departed } },
+  { from: 30, run: w => { if (w.international) delete w.international.pool } },
   { from: 2, run: clearPendingPlan },
 ]

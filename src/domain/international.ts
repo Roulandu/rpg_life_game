@@ -1,3 +1,4 @@
+import { nationalPoolSchema, tiers } from './nationalTeams'
 import { competitionWeeks } from './competition'
 import { z } from 'zod'
 import england from '../../data/countries/england.json'
@@ -11,7 +12,7 @@ export function nationOf(code: string): string {
 }
 
 export const internationalWeeks = competitionWeeks.international
-export const tiers = ['U17', 'U19', 'U21', '成年队'] as const
+export { tiers } from './nationalTeams'
 const count = z.number().int().nonnegative()
 const matchSchema = z.object({
   season: count, week: count.min(1).max(38), tier: z.enum(tiers), opponent: z.string().min(1),
@@ -39,6 +40,7 @@ const tournament = z.object({
   champion: z.string().optional(),
 })
 export const internationalSchema = z.object({
+  pool: nationalPoolSchema.optional(),
   pyramid: z.record(z.string(), z.object({
     top: z.array(z.string()).length(20), lower: z.array(z.string()).length(20),
     scores: z.record(z.string(), z.tuple([count, count])), champion: z.string().optional(),

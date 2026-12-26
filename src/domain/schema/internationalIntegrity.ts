@@ -3,8 +3,12 @@ import type { WorldState } from '../types'
 
 function validCallUp(w: WorldState, squad: string[] = []) {
   if (!squad.includes(w.playerId) || squad.length < 11 || new Set(squad).size !== squad.length) return false
-  return squad.every(id => id === w.playerId || (id.startsWith('guest:' + w.clubId + ':') &&
+  const pool = w.international?.pool
+  if (!pool) return squad.every(id => id === w.playerId || (id.startsWith('guest:' + w.clubId + ':') &&
     w.players[id]?.clubId === w.clubId))
+  if (pool.season !== w.season || pool.tier !== w.international?.live?.tier) return false
+  return squad.every(id => id === w.playerId || pool.players.some(p =>
+    p.id === id && p.name === w.players[id]?.name && w.players[id].clubId === w.clubId))
 }
 
 function validTeam(w: WorldState, opponent: string) {
@@ -21,7 +25,13 @@ function inProgress(w: WorldState, id: string) {
   return f && f.id === w.lastMatch?.fixtureId && f.week === w.week && f.day === w.day && f.season === w.season
 }
 
+function validPool(w: WorldState) {
+  const pool = w.international?.pool
+  return !pool || (pool.season <= w.season && pool.country === w.players[w.playerId]?.nationality)
+}
+
 export function validInternational(w: WorldState) {
+  if (!validPool(w)) return false
   const live = w.international?.live
   if (!live) return true
   const f = w.fixtures[live.fixtureId]

@@ -5,17 +5,23 @@ import { useGameStore } from '../../store'
 import { computeLeagueTable } from '../../domain'
 import { selectClubFixtures } from '../../store'
 import { formatSeasonLabel } from '../../lib'
+import { NationalCalendar } from '../components/NationalRecord'
 import { PageHeader } from '../components/PageHeader'
 import { FixtureListCard } from './schedule/FixtureListCard'
 import { LeagueTableCard } from './schedule/LeagueTableCard'
 import clsx from 'clsx'
 
-export function ScheduleScreen() {
+function BackHome() {
   const navigate = useNavigate()
+  return <button type="button" className="btn-ghost px-2" aria-label="返回主页" onClick={() => navigate('/game')}>
+    <ArrowLeft size={17} />
+  </button>
+}
+
+export function ScheduleScreen() {
   const world = useGameStore((state) => state.world)
   const [tab, setTab] = useState<'fixtures' | 'table'>('fixtures')
   if (!world) return null
-
   const club = world.clubs[world.clubId]
   const league = world.leagues[club.leagueId]
   const fixtures = selectClubFixtures(world)
@@ -28,11 +34,7 @@ export function ScheduleScreen() {
         eyebrow={formatSeasonLabel(world.season)}
         title="赛程与联赛"
         subtitle={`${league.nameZh} · ${club.nameZh}`}
-        right={
-          <button type="button" className="btn-ghost px-2" aria-label="返回主页" onClick={() => navigate('/game')}>
-            <ArrowLeft size={17} />
-          </button>
-        }
+        right={<BackHome />}
       />
 
       <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl border border-line bg-card-2 p-1 lg:hidden">
@@ -63,6 +65,7 @@ export function ScheduleScreen() {
           data-testid="schedule-fixtures"
           className={clsx(tab === 'fixtures' ? '' : 'hidden', 'lg:block')}
         >
+          <NationalCalendar world={world} />
           <FixtureListCard world={world} club={club} fixtures={fixtures} />
         </div>
         <div data-testid="schedule-table" className={clsx(tab === 'table' ? '' : 'hidden', 'lg:block')}>

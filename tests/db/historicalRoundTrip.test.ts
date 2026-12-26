@@ -16,6 +16,15 @@ import { v12LiveWorld } from '../fixtures/saveV12'
 import { legacyCareer } from '../fixtures/saveV13'
 import { readyWorld } from '../fixtures/matchday'
 
+function prior29() {
+  const w = readyWorld(42)
+  w.version = 29
+  w.engineVersion = '0.37.0'
+  w.international!.matches = [{ season: w.season, week: 6, tier: 'U17', opponent: '日本',
+    scored: 1, conceded: 0, goals: 1, assists: 0, minutes: 90 }]
+  return w
+}
+
 function prior28() {
   const w = readyWorld(1)
   w.version = 28
@@ -81,6 +90,10 @@ function prior(version: 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22) {
 }
 
 function verifyFields(version: number, migrated: WorldState) {
+  if (version === 29) {
+    expect(migrated.international!.pool).toBeUndefined()
+    expect(migrated.international!.matches[0].goals).toBe(1)
+  }
   if (version === 28) expect(migrated.departed).toBeUndefined()
   if (version === 23) expect(migrated.international!.playoffs![0]).toEqual({
     week: 38, home: 'A', away: 'B', a: 1, b: 0, winner: 'A', neutral: false,
@@ -94,7 +107,7 @@ function verifyFields(version: number, migrated: WorldState) {
 const versions: (() => WorldState)[] = [
   legacyWorld, () => liveV2World().world, liveV3World, v4World, v5LiveWorld,
   v6BusySundayWorld, v7LiveWorld, v8LiveWorld, v9LiveWorld, v10LiveWorld, v11LiveWorld, v12LiveWorld,
-  () => legacyCareer(13), () => legacyCareer(14), () => prior(15), () => prior(16), () => prior(17), () => prior(18), () => prior(19), () => prior(20), () => prior(21), () => prior(22), prior23, prior24, prior25, prior26, prior27, prior28,
+  () => legacyCareer(13), () => legacyCareer(14), () => prior(15), () => prior(16), () => prior(17), () => prior(18), () => prior(19), () => prior(20), () => prior(21), () => prior(22), prior23, prior24, prior25, prior26, prior27, prior28, prior29,
 ]
 
 it.each(versions.map((make, i) => ({ version: i + 1, make })))('历史档 v$version 经文件迁移及再导出保持进度', ({ version, make }) => {

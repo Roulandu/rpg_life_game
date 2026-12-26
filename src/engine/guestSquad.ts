@@ -1,20 +1,22 @@
-import { ATTR_KEYS, clamp, computeClubStrength, nameZhFor, nationalPools, nations, nationOf, overall } from '../domain'
+import { ATTR_KEYS, clamp, computeClubStrength, nameZhFor, nationalPools, nationalRules, nationalPositions, nations, nationOf, overall } from '../domain'
 import type { Club, CupTeam, Player, Position, WorldState } from '../domain'
 import { createRng } from '../lib'
 
-const slots: Position[] = ['GK', 'GK', 'RB', 'LB', 'CB', 'CB', 'CB', 'DM', 'CM', 'CM', 'AM', 'AM', 'LW', 'RW', 'ST', 'ST', 'DM', 'CB']
+export const slots: Position[] = nationalPositions.slice(0, 18)
 
-function makeGuest(w: WorldState, team: CupTeam, slot: number, tier?: string): Player {
+type Tier = keyof typeof nationalRules
+
+export function makeGuest(w: WorldState, team: CupTeam, slot: number, tier?: Tier): Player {
   const id = 'guest:' + team.id + ':' + slot
   const rng = createRng(w.seed, 'guest', w.season, id)
-  const position = slots[slot]
+  const position = nationalPositions[slot]
   const source = Object.values(w.players).find(p => !p.isUser && p.position === position)!
   const nationality = tier ? team.name : nationOf(team.id.split(':')[1])
   const pool = nationalPools[nationality] ?? nationalPools['英格兰']
   const first = rng.pick(pool.first)
   const last = rng.pick(pool.last)
   const name = ['中国', '韩国', '日本'].includes(nationality) ? last + first : first + ' ' + last
-  const age = tier?.startsWith('U') ? Number(tier.slice(1)) - rng.int(0, 2) : rng.int(21, 31)
+  const age = tier ? rng.int(nationalRules[tier].min, Math.min(32, nationalRules[tier].max)) : rng.int(21, 31)
   const attributes = { ...source.attributes }
   const target = team.strength - Math.max(0, 22 - age) * 3 + rng.int(-6, 3)
   const diff = target - overall(source)
@@ -28,7 +30,7 @@ function makeGuest(w: WorldState, team: CupTeam, slot: number, tier?: string): P
   }
 }
 
-export function guestSquad(w: WorldState, team: CupTeam, tier?: string) {
+export function guestSquad(w: WorldState, team: CupTeam, tier?: Tier) {
   return slots.map((_, index) => {
     const guest = makeGuest(w, team, index, tier)
     w.players[guest.id] = guest
@@ -36,7 +38,7 @@ export function guestSquad(w: WorldState, team: CupTeam, tier?: string) {
   })
 }
 
-export function addOpponent(w: WorldState, team: CupTeam, tier?: string) {
+export function addOpponent(w: WorldState, team: CupTeam, tier?: Tier) {
   if (w.clubs[team.id]) return
   const base = w.clubs[w.clubId]
   const countryCode = tier ? nations.find(n => n.nameZh === team.name)?.code : team.id.split(':')[1]
