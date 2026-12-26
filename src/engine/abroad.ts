@@ -4,6 +4,7 @@ import { createRng } from '../lib'
 import { divisions, saveStandings } from './foreignStandings'
 import { prepareDestination } from './foreignCalendar'
 import { affordable, scouting } from './recruitment'
+import { advised, agentRates } from './agentAdvice'
 import { contractTerms, transferPrice } from './contractTerms'
 import { sign } from './transfers'
 import { matchInProgress } from './dayContext'
@@ -18,6 +19,7 @@ export function foreignOffers(w: WorldState) {
   if (!w.international || w.international.start > w.season) return []
   const rng = createRng(w.seed, 'abroad', w.season, end)
   const countries = nations.filter(n => n.code !== w.clubs[w.clubId].countryCode)
+  const raise = agentRates(w).raisePercent / 100
   const standard = overall(p) + (p.potential - overall(p)) * 0.3
   return rng.shuffle(countries).slice(0, 4).flatMap(country => {
     const { teams, state } = divisions(w, country.code)
@@ -31,14 +33,14 @@ export function foreignOffers(w: WorldState) {
     const { team: club, fit } = candidate
     const id = offerId(w.season + ':abroad:' + end + ':' + club.id, w.week)
     const rounds = w.office!.counter[id] ?? 0
-    const wage = Math.round(base * (1 + rounds * 0.06))
-    const next = Math.round(base * (1 + (rounds + 1) * 0.06))
+    const wage = Math.round(base * (1 + rounds * raise))
+    const next = Math.round(base * (1 + (rounds + 1) * raise))
     const price = transferPrice(p, club.strength * 240000)
     const canNegotiate = rounds < 2 && affordable(w, candidate.funds, { ...price, wage: next, bonus: next * 3 })
     if (w.office!.refused.includes(id) || !affordable(w, candidate.funds, { ...price, wage, bonus: wage * 3 })) return []
-    return [{ id, expiresWeek: offerDeadline(w.week), country: country.nameZh, name: club.name, clubId: club.id,
+    return [advised(w, { id, expiresWeek: offerDeadline(w.week), country: country.nameZh, name: club.name, clubId: club.id,
       fit, loan: false, rounds, ...price, ...contractTerms(wage), canNegotiate,
-      bonus: wage * 3, wage, promise: overall(p) >= club.strength ? '主力竞争' : '轮换培养' }]
+      bonus: wage * 3, wage, promise: overall(p) >= club.strength ? '主力竞争' : '轮换培养' })]
   }).slice(0, 2)
 }
 

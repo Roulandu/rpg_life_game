@@ -79,3 +79,12 @@ it('签约前展示承诺，签约后显示可出场联赛与分钟进度', asyn
   fireEvent.click(screen.getAllByRole('button', { name: '接受报价' })[0])
   expect(await screen.findByText(/出场承诺.*0\/6 场.*0\/270 分钟/)).toBeInTheDocument()
 })
+
+it('协商后经纪人提示真实的二轮风险和签字费净额', async () => {
+  useGameStore.setState({ world: readyWorld(42), saveId: 'advisor', busy: false })
+  render(<MemoryRouter><OfficeScreen /></MemoryRouter>)
+  expect(screen.getAllByText(/经纪人建议/).length).toBeGreaterThan(3)
+  expect(screen.getAllByText(/佣金.*\.\d{2}.*签字费实收.*\.\d{2}/).length).toBeGreaterThan(2)
+  fireEvent.click(screen.getAllByRole('button', { name: '协商周薪' })[0])
+  expect(await screen.findByText(/再谈撤回风险 [0-9]+%/)).toBeInTheDocument()
+})

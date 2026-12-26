@@ -5,6 +5,7 @@ import type { WorldState } from '../../domain'
 import { formatDayLabel, formatMoney } from '../../lib'
 import { careerOffers, selectionAdvice, sponsorOffer, useGameStore } from '../../store'
 import { Card, SectionTitle } from '../components/Card'
+import { AgentAdvice } from '../components/AgentAdvice'
 import { PlayingTime, PromiseTerms } from '../components/PlayingTime'
 import { ContractTerms } from '../components/ContractTerms'
 import { OfferFit } from '../components/OfferFit'
@@ -100,8 +101,9 @@ function Offers({ world }: Props) {
           {!offer.loan && <ContractTerms terms={offer} />}
           <p className="my-2 text-xs leading-relaxed text-muted">
             {offer.promise} · 周薪 {formatMoney(offer.wage)}
-            {!offer.loan && <><br />转会费 {formatMoney(offer.fee)} · 签字费 {formatMoney(offer.bonus)}（佣金 5%）</>}
+            {!offer.loan && <><br />转会费 {formatMoney(offer.fee)}</>}
           </p>
+          <AgentAdvice agent={offer.agent} />
           <div className="flex flex-wrap gap-2">
             <button className="btn-primary min-h-11 px-3 text-xs" onClick={() => void act({ type: 'accept', id: offer.id })}>接受报价</button>
             {!offer.loan && offer.rounds < 2 && !offer.canNegotiate &&

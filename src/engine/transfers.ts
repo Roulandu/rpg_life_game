@@ -1,4 +1,4 @@
-import { clamp, computeClubStrength, offerDeadline, offerId, overall, windowEnd } from '../domain'
+import { computeClubStrength, offerDeadline, offerId, overall, windowEnd } from '../domain'
 import type { CareerAction, Club, WorldState } from '../domain'
 import { createRng } from '../lib'
 import { contractTerms, transferPrice } from './contractTerms'
@@ -6,7 +6,7 @@ import { affordable, recruitment } from './recruitment'
 import { changeContacts } from './clubContacts'
 import { settleCash } from './cash'
 import { pushFinanceLedger } from './financeDaily'
-import { getRelationshipByRole } from './relationships'
+import { advised, agentRates, signingPayment } from './agentAdvice'
 
 function freeWindow(w: WorldState) {
   return w.week > w.totalWeeks - 4 && w.players[w.playerId].contract.endSeason === w.season
@@ -24,7 +24,7 @@ function terms(w: WorldState, club: Club, index: number, nextRound = false) {
   const base = [w.season, windowEnd(w.week), club.id, kind].join(':')
   const id = offerId(base, w.week)
   const rounds = (w.office?.counter[id] ?? 0) + Number(nextRound)
-  const wage = loan ? p.contract.wageWeekly : Math.round(p.contract.wageWeekly * (1.08 + rounds * 0.06))
+  const wage = loan ? p.contract.wageWeekly : Math.round(p.contract.wageWeekly * (1.08 + rounds * agentRates(w).raisePercent / 100))
   const permanent = !loan && !free
   const price = transferPrice(p, permanent ? club.budget : 0)
   const promise = overall(p) >= club.strength.overall ? '主力竞争' : '轮换培养'
@@ -55,7 +55,7 @@ export function careerOffers(w: WorldState) {
     const offer = terms(w, club, offers.length)
     if (!canBid(w, club, offer)) continue
     const expiresWeek = offerDeadline(w.week) || w.totalWeeks
-    offers.push({ ...offer, fit, expiresWeek, canNegotiate: canRaise(w, club, offer) })
+    offers.push(advised(w, { ...offer, fit, expiresWeek, canNegotiate: canRaise(w, club, offer) }))
     if (offers.length === 3) break
   }
   return offers.filter(offer => !office.refused.includes(offer.id))
@@ -104,8 +104,8 @@ export function sign(w: WorldState, offer: Offer): string {
     next.budget -= offer.fee
     p.contract = { clubId: next.id, wageWeekly: offer.wage, startSeason: w.season,
       endSeason: w.season + 2, signingBonus: offer.bonus, releaseClause: offer.releaseClause, appearanceBonus: offer.appearanceBonus }
-    const commission = Math.round(offer.bonus * 0.05)
-    settleCash(w.finance, offer.bonus - commission)
+    const { commission, net } = signingPayment(offer.bonus)
+    settleCash(w.finance, net)
     pushFinanceLedger(w, 'transfer', offer.bonus, '签字费')
     pushFinanceLedger(w, 'expense', -commission, '经纪人佣金')
     w.finance.weeklyWage = offer.wage
@@ -141,8 +141,8 @@ export function transferAction(w: WorldState, action: CareerAction): string | nu
 export function negotiate(w: WorldState, offer: { id: string; rounds: number; canNegotiate: boolean }): string | null {
   if (!offer.canNegotiate) return null
   const office = w.office!
-  const agent = getRelationshipByRole(w, 'agent')?.trust ?? 50
-  if (offer.rounds && createRng(w.seed, 'counter', offer.id).chance(clamp(0.8 - agent / 150, 0.1, 0.8))) {
+  const risk = agentRates(w).withdrawal / 100
+  if (offer.rounds && createRng(w.seed, 'counter', offer.id).chance(risk)) {
     office.refused.push(offer.id)
     return '第二轮谈判破裂，对方撤回报价'
   }
