@@ -46,7 +46,7 @@ function recruit(world: WorldState, club: Club, former: Player, slot: number): P
   }
 }
 
-function retiring(world: WorldState, player: Player): boolean {
+export function retiring(world: WorldState, player: Player): boolean {
   if (player.isUser || player.age < 34) return false
   const retirementAge = createRng(world.seed, 'retirement', player.id).int(34, 39)
   return player.age >= retirementAge
@@ -59,7 +59,7 @@ export function replenishSquads(world: WorldState): void {
       const player = world.players[id]
       if (!retiring(world, player)) return
       const replacement = recruit(world, club, player, index)
-      archive[id] = {
+      archive[id] ??= {
         name: player.nameZh, clubId: club.id, season: world.season,
         history: player.history, finalGoals: player.seasonStats.goals,
       }

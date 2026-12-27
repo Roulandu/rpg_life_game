@@ -15,7 +15,7 @@ export const nationalPositions = [
 const rating = z.number().min(10).max(96)
 const text = z.string().min(1).max(100)
 const candidate = z.object({
-  id: text, name: text, nameZh: text, age: z.number().int(),
+  id: text, sourceId: text.optional(), name: text, nameZh: text, age: z.number().int(),
   position: z.enum(['GK', 'CB', 'RB', 'LB', 'DM', 'CM', 'AM', 'LW', 'RW', 'ST']),
   attributes: z.object({
     pace: rating, shooting: rating, passing: rating, dribbling: rating, defending: rating,

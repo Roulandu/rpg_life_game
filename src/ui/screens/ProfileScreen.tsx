@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react'
 import { useGameStore } from '../../store'
 import { NationalRecord } from '../components/NationalRecord'
 import { CompetitionCard } from './OfficeScreen'
+import { RivalCard } from './profile/RivalCard'
 import { BehaviorCard } from './profile/BehaviorCard'
 import { CareerHistory } from './profile/CareerHistory'
 import { ProfileFinance } from './profile/ProfileFinance'
@@ -28,6 +29,7 @@ export function ProfileScreen() {
         <div className="min-w-0">
           <ProfileOverview user={user} clubName={club.nameZh} />
           <BehaviorCard data={world.office?.behavior} />
+          <RivalCard world={world} />
           <ProfileGrowth world={world} user={user} />
         </div>
         <div className="min-w-0">

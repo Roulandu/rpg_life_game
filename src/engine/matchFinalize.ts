@@ -1,3 +1,4 @@
+import { recordRivalMatch } from './rival'
 import { recordBehavior } from './behavior'
 import { displayName, userEntryMinuteOf } from '../domain'
 import type { Fixture, MatchReport, Player, WorldState } from '../domain'
@@ -195,6 +196,7 @@ export function finalizeLiveMatch(world: WorldState): MatchReport | null {
   const injured = separate ? settleCupUser(ctx) : settleUser(ctx)
   closeReport(ctx, injured)
   recordBehavior(world, report, injured)
+  recordRivalMatch(world, report)
   settleLeagueContract(ctx, available)
   return report
 }

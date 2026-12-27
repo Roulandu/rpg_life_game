@@ -36,6 +36,13 @@ function switchClub(w: WorldState, player: Player, next: Club, paid: boolean) {
   const startSeason = paid ? w.season : w.season + 1
   player.clubId = stats.clubId = next.id
   player.contract = { clubId: next.id, wageWeekly, startSeason, endSeason: w.season + 2 }
+  const rival = w.office?.rival
+  if (rival?.id === player.id) {
+    rival.club = next.nameZh
+    const route = old.nameZh + ' → ' + next.nameZh
+    rival.transfers.unshift(startSeason + ' · ' + (paid ? '转会' : '免签') + ' · ' + route)
+    rival.transfers = rival.transfers.slice(0, 80)
+  }
   const contact = w.relationships['rel:teammate:' + player.id]
   if (contact) contact.summary = player.nameZh + ' 已加盟' + next.nameZh + '，曾与你并肩作战。'
   if (paid) return
@@ -79,9 +86,24 @@ function placePlayers(w: WorldState, pool: Player[]) {
   }
 }
 
+/** 合同期满时，宿敌优先争取更高声望的球队。仍要求同位置、双方到期及工资预算充足。 */
+function rivalMarket(w: WorldState) {
+  const r = w.office?.rival
+  if (!r || r.retired) return
+  const p = w.players[r.id]
+  if (!p || p.contract.endSeason > w.season) return
+  const clubs = w.clubs
+  const targets = Object.values(w.players).filter(other =>
+    !other.isUser && other.position === p.position && other.contract.endSeason <= w.season &&
+    clubs[other.clubId].reputation > clubs[p.clubId].reputation)
+  targets.sort((a, b) => clubs[b.clubId].reputation - clubs[a.clubId].reputation)
+  targets.some(other => exchange(w, p, other, 0))
+}
+
 export function clearFreeMarket(w: WorldState): void {
   if (!w.office) return
   w.office.market = []
+  rivalMarket(w)
   for (const pool of candidates(w).values()) {
     if (pool.length > 1) placePlayers(w, pool)
   }

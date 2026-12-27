@@ -1,4 +1,4 @@
-import { newBehavior, openSequences } from '../domain'
+import { chooseRival, newBehavior, openSequences } from '../domain'
 import { migrateContacts } from './migrateContacts'
 import { migrateCashFlow, migrateAssets, migrateHoldings } from './migrateFinance'
 import type { MigrationStep } from './migrateSteps'
@@ -13,4 +13,7 @@ export const careerSteps: MigrationStep[] = [
   { from: 37, run: w => { if (w.office) w.office.staffCooldown = {} } },
   { from: 38, run: w => openSequences(w.lastMatch) },
   { from: 39, run: w => { if (w.office) w.office.behavior = newBehavior() } },
+  { from: 40, run: w => {
+    if (w.office) w.office.rival ??= chooseRival(w.players[w.playerId], w.clubs, w.players, w.season, w.fixtures)
+  } },
 ]

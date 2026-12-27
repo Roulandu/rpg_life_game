@@ -18,6 +18,7 @@ export function rememberLeague(w: WorldState, fee: number, ending = false) {
   const all = w.departed ??= {}
   const former = Object.values(w.international?.former ?? {}).flat()
   const contacts = new Set([...Object.keys(w.relationships), ...former.map(r => r.id)])
+  if (w.office?.rival) contacts.add('rel:teammate:' + w.office.rival.id)
   const a: Archive = { season: w.season, clubs: {}, players: {}, contracts: {}, stats: {} }
   const code = w.clubs[w.clubId].countryCode
   for (const club of Object.values(w.clubs)) {

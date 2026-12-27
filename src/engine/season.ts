@@ -1,3 +1,4 @@
+import { rivalHonors, rivalSeason } from './rival'
 import { clamp, overall, round1 } from '../domain'
 import { generateFixtures, pruneFinishedSeason, computeLeagueTable, computeClubStrength } from '../domain'
 import { applyPromotion, promotionResult } from './promotion'
@@ -211,11 +212,13 @@ export function applySeasonTransition(
   user: Player,
   evaluation: SeasonEvaluation,
 ): SeasonRetirement {
+  rivalHonors(world)
   applyPromotion(world, evaluation.movement)
   finishForeignSeason(world)
   const stats = { ...evaluation.stats }
   officeSeasonEnd(world)
   agePlayers(world)
+  rivalSeason(world)
   replenishSquads(world)
 
   const retirement = handleRetirement(world, evaluation.summary)

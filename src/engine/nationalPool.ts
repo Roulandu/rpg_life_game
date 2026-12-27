@@ -1,3 +1,4 @@
+import { nominateRival } from './rival'
 import { nationalRules, computeOverall } from '../domain'
 import type { CupTeam, NationalCandidate, WorldState } from '../domain'
 import { createRng } from '../lib'
@@ -14,6 +15,7 @@ function candidates(w: WorldState, country: string, tier: Tier, strength: number
     const { id, name, nameZh, age, attributes, position } = makeGuest(w, team, i, tier)
     return { id, name, nameZh, age, attributes, position }
   })
+  nominateRival(w, players, tier)
   record.pool = { country, season: w.season, tier, players }
   return players
 }

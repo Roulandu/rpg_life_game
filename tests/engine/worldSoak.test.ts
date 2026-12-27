@@ -74,6 +74,7 @@ function transfer(w: World) {
 
 it('连续五季十次跨国，注册完整、积分连续且每次转会和换季存档低于 5 MB', () => {
   let w = readyWorld(1)
+  const person = w.office!.rival!.id
   for (let i = 0; i < 5; i++) {
     const season = w.season
     w = transfer(w)
@@ -82,6 +83,10 @@ it('连续五季十次跨国，注册完整、积分连续且每次转会和换�
     while (w.season === season && !w.retired) auditDay(w)
     expect(w.season).toBe(season + 1)
     w = checkpoint(w)
+    expect(w.office!.rival!.id).toBe(person)
+    const original = w.players[person] ?? w.departed?.ENG?.players[person]
+    expect(original?.id).toBe(person)
+    expect(w.office!.rival!.lastSeason).toBe(season)
   }
   expect(w.seasonSummaries).toHaveLength(5)
 }, 60000)

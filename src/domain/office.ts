@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { rivalSchema } from './rival'
 import { behaviorSchema, newBehavior } from './behavior'
 import { storySchema } from './afterHours'
 import { contactSchema } from './contactMemory'
@@ -59,6 +60,7 @@ export const officeSchema = z.object({
   socialWeek: z.string().optional(),
   connections: z.record(z.string(), contactSchema).optional(),
   behavior: behaviorSchema.optional(),
+  rival: rivalSchema.optional(),
   staffCooldown: z.record(z.string(), z.number().int().positive()).optional(),
   stories: storySchema.optional(),
   memoryClock: z.object({ weeks: z.number().int().min(0).max(3), last: z.number().int().optional() }).optional(),
@@ -82,6 +84,7 @@ export function newOffice(): CareerOffice {
 }
 
 export type CareerAction =
+  | { type: 'rivalChallenge' }
   | { type: 'accept' | 'negotiate' | 'decline' | 'visit' | 'listen' | 'interview'; id: string }
   | { type: 'negotiateAbroad' | 'abroad' | 'retain' | 'debrief'; id: string }
   | { type: 'staffTalk' | 'staffSession' | 'renewStaff'; id: string }

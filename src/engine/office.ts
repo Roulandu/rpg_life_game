@@ -1,3 +1,4 @@
+import { rivalChallenge } from './rival'
 import { renewStaff, staffSession, offSeasonTeam } from './staffContracts'
 import { staffTalk } from './staffRoster'
 import { startStory } from './afterHours'
@@ -69,6 +70,7 @@ function apply(w: WorldState, action: CareerAction) {
 }
 
 function dispatch(w: WorldState, action: CareerAction) {
+  if (action.type === 'rivalChallenge') return rivalChallenge(w)
   if (action.type === 'renewStaff') return renewStaff(w, action.id)
   if (action.type === 'staffSession') return staffSession(w, action.id)
   if (action.type === 'staffTalk') return staffTalk(w, action.id)
