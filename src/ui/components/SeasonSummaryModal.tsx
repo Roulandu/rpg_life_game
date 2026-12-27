@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { Award, TrendingDown, TrendingUp } from 'lucide-react'
 import { useGameStore } from '../../store'
 import { formatSeasonLabel } from '../../lib'
+import { GoldenCeremony } from './GoldenCeremony'
 import { Modal } from './Modal'
 
 export function SeasonSummaryModal() {
@@ -50,34 +51,11 @@ export function SeasonSummaryModal() {
         <Stat label="评分" value={summary.averageRating > 0 ? summary.averageRating.toFixed(1) : '—'} />
       </div>
 
-      {transition.awards.length > 0 ? (
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {transition.awards.map((award) => (
-            <span key={award} className="chip border-gold/30 text-gold">
-              <Award size={12} /> {award}
-            </span>
-          ))}
-        </div>
-      ) : null}
+      <SeasonHonors awards={transition.awards} />
+      <GoldenCeremony season={summary.season} />
 
-      <div className="mt-4 space-y-2 text-xs leading-relaxed text-muted">
-        {transition.promoted ? (
-          <p className="flex items-center gap-1.5 text-accent">
-            <TrendingUp size={14} /> 你和球队一起升级了。
-          </p>
-        ) : null}
-        {transition.relegated ? (
-          <p className="flex items-center gap-1.5 text-danger">
-            <TrendingDown size={14} /> 球队不幸降级。
-          </p>
-        ) : null}
-        {transition.retired ? (
-          <p className="text-gold">你宣布退役，球员生涯在这里画上句号。</p>
-        ) : (
-          <p>新赛季赛程已经生成，合同、年龄与状态都会继续变化。</p>
-        )}
-        {summary.note ? <p>{summary.note}</p> : null}
-      </div>
+      <SeasonNotes promoted={transition.promoted} relegated={transition.relegated}
+        retired={transition.retired} note={summary.note} />
     </Modal>
   )
 }
@@ -89,4 +67,30 @@ function Stat({ label, value }: { label: string; value: string | number }) {
       <p className="mt-0.5 text-[10px] text-dim">{label}</p>
     </div>
   )
+}
+
+function SeasonHonors({ awards }: { awards: string[] }) {
+  const titles = awards.filter(a => a !== '金球奖')
+  if (!titles.length) return null
+  return <div className="mt-3 flex flex-wrap gap-1.5">
+    {titles.map(title => <span key={title} className="chip border-gold/30 text-gold">
+      <Award size={12} /> {title}
+    </span>)}
+  </div>
+}
+
+type Notes = { promoted: boolean; relegated: boolean; retired: boolean; note?: string }
+
+function SeasonNotes({ promoted, relegated, retired, note }: Notes) {
+  return <div className="mt-4 space-y-2 text-xs leading-relaxed text-muted">
+    {promoted && <p className="flex items-center gap-1.5 text-accent">
+      <TrendingUp size={14} /> 你和球队一起升级了。
+    </p>}
+    {relegated && <p className="flex items-center gap-1.5 text-danger">
+      <TrendingDown size={14} /> 球队不幸降级。
+    </p>}
+    {retired ? <p className="text-gold">你宣布退役，球员生涯在这里画上句号。</p>
+      : <p>新赛季赛程已经生成，合同、年龄与状态都会继续变化。</p>}
+    {note && <p>{note}</p>}
+  </div>
 }

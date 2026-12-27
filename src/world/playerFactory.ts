@@ -13,9 +13,9 @@ import type {
   SeasonStat,
 } from '../domain'
 import { createRng, type Rng } from '../lib'
-import { getCountryPack } from './datapack'
-import { NAME_POOLS, NATIONALITY_WEIGHTS } from './data/england'
-import { NO_SPACE_NATIONALITIES, START_SEASON } from './constants'
+import { makeName, rosterWeights } from '../domain'
+import { START_SEASON } from './constants'
+export { makeName, reserveClubName } from '../domain'
 
 export function zeroSeasonStat(season: number, clubId: Id): SeasonStat {
   return {
@@ -31,38 +31,6 @@ export function zeroSeasonStat(season: number, clubId: Id): SeasonStat {
     yellowCards: 0,
     redCards: 0,
   }
-}
-
-function pickNationality(rng: Rng, code: string): string {
-  const weights = code === 'ENG' ? NATIONALITY_WEIGHTS : getCountryPack(code)?.nationalityWeights
-  return rng.weighted(weights ?? NATIONALITY_WEIGHTS)
-}
-
-export function makeName(rng: Rng, nationality: string): string {
-  const pool = NAME_POOLS[nationality] ?? NAME_POOLS['英格兰']
-  const first = rng.pick(pool.first)
-  const last = rng.pick(pool.last)
-  return NO_SPACE_NATIONALITIES.has(nationality) ? `${last}${first}` : `${first} ${last}`
-}
-
-/**
- * 同一支球队的名单里不能有两个同名球员：名单、直播和最佳球员归属都会混淆。
- * 改名要落在生成阶段，赛后战绩与转会才有稳定的主语。
- */
-export function reserveClubName(
-  player: Player,
-  clubId: Id,
-  index: number,
-  seed: number,
-  taken: Set<string>,
-): void {
-  let name = player.name
-  for (let attempt = 0; attempt < 14 && taken.has(nameZhFor(name, player.nationality)); attempt += 1) {
-    name = makeName(createRng(seed, 'player-name', clubId, index, attempt), player.nationality)
-  }
-  player.name = name
-  player.nameZh = nameZhFor(name, player.nationality)
-  taken.add(player.nameZh)
 }
 
 function randomAge(rng: Rng): number {
@@ -130,7 +98,7 @@ export function makeAiPlayer(
   seed: number,
 ): Player {
   const rng = createRng(seed, 'player', club.id, index)
-  const nationality = pickNationality(rng, club.countryCode)
+  const nationality = rng.weighted(rosterWeights(club.countryCode))
   const name = makeName(rng, nationality)
   const nameZh = nameZhFor(name, nationality)
   const age = randomAge(rng)

@@ -296,3 +296,5 @@ export { careerFilm, type Chapter } from './documentary'
 export { gameCaption, matchSides, type GameSnapshot } from './souvenirs'
 
 export { ballGoals, type MatchBall } from './matchBalls'
+export { goldenScore, compareNominees, type Nominee, type GoldenYear } from './goldenBall'
+export { squadIdentities, makeName, reserveClubName, rosterWeights, SQUAD_POSITIONS, NO_SPACE_NATIONALITIES } from './squadIdentity'

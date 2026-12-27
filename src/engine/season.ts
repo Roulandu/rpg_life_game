@@ -1,3 +1,4 @@
+import { awardGoldenBall } from './goldenBall'
 import { rivalHonors, rivalSeason } from './rival'
 import { clamp, overall, round1 } from '../domain'
 import { generateFixtures, pruneFinishedSeason, computeLeagueTable, computeClubStrength } from '../domain'
@@ -212,6 +213,7 @@ export function applySeasonTransition(
   user: Player,
   evaluation: SeasonEvaluation,
 ): SeasonRetirement {
+  if (awardGoldenBall(world) === user.id) evaluation.awards.push('金球奖')
   rivalHonors(world)
   applyPromotion(world, evaluation.movement)
   finishForeignSeason(world)

@@ -31,4 +31,5 @@ export const careerSteps: MigrationStep[] = [
     if (m && !m.lineups && s.offer?.game.fixture === m.fixtureId) delete s.offer
   } },
   { from: 50, run: w => { if (w.office) w.office.matchBalls ??= [] } },
+  { from: 51, run: w => { if (w.office) w.office.goldenBalls ??= [] } },
 ]

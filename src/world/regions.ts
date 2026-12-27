@@ -1,4 +1,4 @@
-import { leagueRules, regionalIdentity } from '../domain'
+import { leagueRules, regionalIdentity, rosterWeights } from '../domain'
 import catalog from '../../data/countries/regions.json'
 import type { ClubSeed, CountryPack, LeagueSeed, NamePool } from './datapack'
 
@@ -34,6 +34,6 @@ export function regionalPacks(pools: Record<string, NamePool>): CountryPack[] {
     clubs: Array.from({ length: 40 }, (_, i) => regionalClub(p, i)),
     leagues: [division(p, 1), division(p, 2)],
     namePools: { [p.nameZh]: pools[p.nameZh] },
-    nationalityWeights: [{ value: p.nameZh, weight: 70 }, { value: '英格兰', weight: 30 }],
+    nationalityWeights: rosterWeights(p.code),
   }))
 }

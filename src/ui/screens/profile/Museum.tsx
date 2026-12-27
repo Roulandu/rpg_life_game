@@ -3,6 +3,7 @@ import { Award, ChevronDown, CircleDot, Film, Flag, Shirt, Trophy } from 'lucide
 import { useLocation } from 'react-router-dom'
 import { museumItems, type Exhibit, type WorldState } from '../../../domain'
 import { useGameStore } from '../../../store'
+import { GoldenCeremony } from '../../components/GoldenCeremony'
 import { ShirtExchange } from '../matchday/ShirtExchange'
 import { MatchBallDetail } from './MatchBallDetail'
 import { CareerFilm } from './CareerFilm'
@@ -71,6 +72,7 @@ export function Museum({ world }: { world: WorldState }) {
         <button type="button" className="btn-primary w-full" onClick={() => setFilm(true)}>
           <Film size={16} />播放生涯纪录片
         </button>
+        <GoldenCeremony />
         <ShirtExchange world={world} />
         <Shelf rows={rows} world={world} />
       </div>}
