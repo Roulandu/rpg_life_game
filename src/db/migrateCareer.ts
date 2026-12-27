@@ -21,4 +21,5 @@ export const careerSteps: MigrationStep[] = [
   { from: 43, run: w => { if (w.office) w.office.coaching ??= { plans: [], changes: [] } } },
   { from: 44, run: w => { if (w.office) w.office.captaincy ??= { apps: 0, games: 0, minutes: 0 } } },
   { from: 45, run: w => { if (w.office) w.office.shirts ??= initialShirts(w.clubs[w.clubId]) } },
+  { from: 46, run: w => { if (w.office) w.office.nicknames ??= [] } },
 ]

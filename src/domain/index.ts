@@ -285,3 +285,5 @@ export { coachProfile, coachPreference, coachPlan, coachScore } from './coaching
 export { captainOrder, leadership, captainChoices, currentCaptain, canHandOver } from './captaincy'
 
 export { initialShirts, shirtOffer } from './shirts'
+
+export { nicknameTitles, nicknameFor, type NickFact } from './nicknames'
