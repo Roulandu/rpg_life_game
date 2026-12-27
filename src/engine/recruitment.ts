@@ -1,4 +1,4 @@
-import { overall, windowEnd } from '../domain'
+import { coachPreference, coachProfile, overall, windowEnd } from '../domain'
 import type { Club, CupTeam, Player, WorldState } from '../domain'
 import { createRng } from '../lib'
 
@@ -27,10 +27,18 @@ function assessment(p: Player, funds: Funds, rivals: number, strongest: number, 
   return { fit, score, interested: shortage >= -1 && score >= -12 }
 }
 
+function coachFit(w: WorldState, id: string, result: ReturnType<typeof assessment>) {
+  const info = coachProfile(w.seed, id)
+  const coachBonus = coachPreference(w.players[w.playerId], info)
+  return { ...result, score: result.score + coachBonus,
+    fit: { ...result.fit, coachBonus, philosophy: info.title, attr: info.attr } }
+}
+
 export function recruitment(w: WorldState, club: Club) {
   const p = w.players[w.playerId]
   const same = club.squadIds.map(id => w.players[id]).filter(other => other?.position === p.position)
-  const result = assessment(p, club, same.length, Math.max(0, ...same.map(overall)), false)
+  const base = assessment(p, club, same.length, Math.max(0, ...same.map(overall)), false)
+  const result = coachFit(w, club.coach.id, base)
   const noise = createRng(w.seed, 'interest', w.season, windowEnd(w.week), club.id).float(-3, 3)
   const level = club.tier === 1 ? 3 : 0
   return { ...result, club, score: result.score + noise - level }
@@ -44,5 +52,6 @@ export function scouting(w: WorldState, team: CupTeam) {
   const funds = saved ?? { budget: team.strength * 250000, wageBudget: team.strength * 180000 }
   const rivals = depth(p) + rng.int(-1, 1)
   const strongest = Math.round(team.strength + rng.float(-5, 3))
-  return { ...assessment(p, funds, rivals, strongest, true), team, funds }
+  const base = assessment(p, funds, rivals, strongest, true)
+  return { ...coachFit(w, saved?.coach.id ?? 'coach:' + team.id, base), team, funds }
 }

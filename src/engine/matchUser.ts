@@ -1,4 +1,4 @@
-import { traitLevel, clamp, displayName, overall, positionGroup, round1, styleFit, userEntryMinuteOf } from '../domain'
+import { coachScore, traitLevel, clamp, displayName, overall, positionGroup, round1, styleFit, userEntryMinuteOf } from '../domain'
 import type { Club, MatchEventLine, MatchReport, Player, WorldState } from '../domain'
 import type { Rng } from '../lib'
 import { computeClubStrength, selectLineup } from '../domain'
@@ -40,7 +40,8 @@ function selectionContext(world: WorldState, club: Club) {
     .sort((a, b) => overall(b) - overall(a))[0]
   const target = team.overall * 0.8 + (rival ? overall(rival) : team.overall) * 0.2
   const trust = coachTrust(world)
-  return { rivalId: rival?.id, trust, score: selectionScore(club, user, target, trust) }
+  const bonus = world.international?.live?.tier ? 0 : coachScore(world)
+  return { rivalId: rival?.id, trust, score: selectionScore(club, user, target, trust) + bonus }
 }
 
 export function selectionAdvice(world: WorldState) {

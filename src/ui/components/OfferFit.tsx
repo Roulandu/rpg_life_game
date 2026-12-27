@@ -1,4 +1,4 @@
-import type { WorldState } from '../../domain'
+import { ATTR_LABELS, type WorldState } from '../../domain'
 import { formatMoney } from '../../lib'
 import type { careerOffers } from '../../store'
 
@@ -16,6 +16,7 @@ export function OfferFit({ fit, world, expiresWeek }: Props) {
         {fit.estimated && ' · 海外球探估计'} · 同位置 {fit.rivals} 人
         {fit.rivals > 0 && '，最高能力 ' + fit.strongest}
       </p>
+      <p>主帅 · {fit.philosophy} · 看重{ATTR_LABELS[fit.attr]} · 引援评分 {fit.coachBonus > 0 ? '+' : ''}{fit.coachBonus}</p>
       <p>转会预算 {formatMoney(fit.feeLimit)} · 赛季薪酬上限 {formatMoney(fit.wageLimit)}</p>
     </div>
   )

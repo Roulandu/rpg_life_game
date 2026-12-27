@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { managerId } from '../coaching'
 import { foreignDivision, nations } from '../international'
 import type { WorldState } from '../types'
 
@@ -43,7 +44,7 @@ function registered(a: Archive, code: string) {
   if (Object.keys(a.clubs).length !== clubs.length) return false
   for (const { id } of clubs) {
     const team = a.clubs[id]
-    if (!team || team.coach.id !== 'coach:' + id) return false
+    if (!team || !managerId(id, team.coach.id)) return false
     for (const key of team.squadIds) {
       if (ids.has(key) || !validSlot(a, code, id, key)) return false
       ids.add(key)

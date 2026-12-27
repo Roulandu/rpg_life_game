@@ -19,8 +19,9 @@ export function changeContacts(w: WorldState, old: Club, next: Club): void {
   const previous = former[next.id] ?? []
   delete former[next.id]
   const coach = next.coach
-  const id = 'rel:coach:' + w.playerId
-  w.relationships[id] = previous.find(r => r.role === 'coach' && r.name === coach.name) ?? {
+  const appointed = w.office?.coaching?.changes.some(change => change.id === coach.id && change.club === next.id)
+  const id = 'rel:coach:' + (appointed ? coach.id : w.playerId)
+  w.relationships[id] = previous.find(r => r.id === id && r.role === 'coach' && r.name === coach.name) ?? {
     id, role: 'coach', trust: 50, tension: 0, name: coach.name, nameZh: coach.nameZh,
     summary: '新球队的教练会根据训练和比赛重新评估你。',
   }

@@ -279,3 +279,5 @@ export { chooseRival, trackedPlayer, type Rival } from './rival'
 export { chemistry, activePartner, partnerOnPitch, type Partnership } from './partnership'
 
 export { scoutReport, openPlay, counterChoice } from './scouting'
+
+export { coachProfile, coachPreference, coachPlan, coachScore } from './coaching'

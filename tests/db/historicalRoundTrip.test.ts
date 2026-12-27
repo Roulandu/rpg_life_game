@@ -1,3 +1,4 @@
+import { saveV42 } from '../fixtures/saveV42'
 import { saveV41 } from '../fixtures/saveV41'
 import { saveV40 } from '../fixtures/saveV40'
 import { saveV39 } from '../fixtures/saveV39'
@@ -113,7 +114,7 @@ function verifyFields(version: number, migrated: WorldState) {
 const versions: (() => WorldState)[] = [
   legacyWorld, () => liveV2World().world, liveV3World, v4World, v5LiveWorld,
   v6BusySundayWorld, v7LiveWorld, v8LiveWorld, v9LiveWorld, v10LiveWorld, v11LiveWorld, v12LiveWorld,
-  () => legacyCareer(13), () => legacyCareer(14), () => prior(15), () => prior(16), () => prior(17), () => prior(18), () => prior(19), () => prior(20), () => prior(21), () => prior(22), prior23, prior24, prior25, prior26, prior27, prior28, prior29, prior30, prior31, prior32, prior33, prior34, prior35, prior36, saveV37, saveV38, saveV39, saveV40, saveV41,
+  () => legacyCareer(13), () => legacyCareer(14), () => prior(15), () => prior(16), () => prior(17), () => prior(18), () => prior(19), () => prior(20), () => prior(21), () => prior(22), prior23, prior24, prior25, prior26, prior27, prior28, prior29, prior30, prior31, prior32, prior33, prior34, prior35, prior36, saveV37, saveV38, saveV39, saveV40, saveV41, saveV42,
 ]
 
 it.each(versions.map((make, i) => ({ version: i + 1, make })))('历史档 v$version 经文件迁移及再导出保持进度', ({ version, make }) => {

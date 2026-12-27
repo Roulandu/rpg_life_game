@@ -21,11 +21,11 @@ export function remember(w: WorldState, person: Relationship, note: Note, club =
   if (bond.entries.length > 6) bond.entries.length = 6
 }
 
-export function cancelAppointment(w: WorldState, person: Relationship, club: string) {
+export function cancelAppointment(w: WorldState, person: Relationship, club: string, reason = '换队') {
   const bond = w.office?.connections?.[contactKey(person, club)]
   if (!bond?.due) return
   delete bond.due
-  remember(w, person, { kind: '分别', weight: 2, text: '因换队取消约定，双方不算失约' }, club)
+  remember(w, person, { kind: '分别', weight: 2, text: '因' + reason + '取消约定，双方不算失约' }, club)
 }
 
 function replyFor(w: WorldState, person: Relationship) {

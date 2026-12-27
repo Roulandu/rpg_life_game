@@ -1,3 +1,4 @@
+import { acceptPlan, reviewCoach } from './coaching'
 import { choosePartner } from './partnership'
 import { rivalChallenge } from './rival'
 import { renewStaff, staffSession, offSeasonTeam } from './staffContracts'
@@ -61,6 +62,7 @@ function negotiateAbroad(w: WorldState, id: string) {
 
 function apply(w: WorldState, action: CareerAction) {
   switch (action.type) {
+    case 'coachPlan': return acceptPlan(w, action.id)
     case 'partner': return choosePartner(w, action.id)
     case 'negotiateAbroad': return negotiateAbroad(w, action.id)
     case 'charity': case 'camp': return activity(w, action.type === 'camp')
@@ -111,6 +113,7 @@ export function officeSunday(w: WorldState): void {
   sponsorshipReview(w)
   staffReview(w)
   reviewPromises(w)
+  reviewCoach(w)
 }
 
 function isBidDeadline(w: WorldState) {
