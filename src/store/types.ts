@@ -20,6 +20,7 @@ import type {
 } from '../engine'
 import type { ConnectionTestResult } from '../llm'
 import type { ColorScheme, ThemePreference } from '../platform'
+import type { SaveDiagnosis } from '../db'
 import type { LivePlayback, LiveSpeed } from './livePlayback'
 
 export interface GameStore {
@@ -84,6 +85,8 @@ export interface GameStore {
   sendChat: (message: string) => Promise<void>
   previewImport: (text: string) => Promise<{ local: SaveSummary; incoming: SaveSummary } | null>
   importFromText: (text: string, mode?: 'copy' | 'replace') => Promise<boolean>
+  /** 只读体检旧存档：不写库、不改原文；修复副本由 UI 另存下载。 */
+  diagnoseSave: (text: string) => SaveDiagnosis
   exportCurrent: () => Promise<void>
   dismissSeason: () => void
   clearLastTurn: () => void

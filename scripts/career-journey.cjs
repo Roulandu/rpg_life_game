@@ -76,6 +76,22 @@ async function downloadSave(page, base) {
   return { file, saveId, world }
 }
 
+async function inspectBackup(page, file) {
+  const source = JSON.parse(await readFile(file, 'utf8'))
+  source.checksum = 'invalid'
+  const buffer = Buffer.from('\ufeff' + JSON.stringify(source) + '\r\n')
+  const [picker] = await Promise.all([page.waitForEvent('filechooser'), button(page, /体检旧存档/).click()])
+  await picker.setFiles({ name: 'legacy.json', mimeType: 'application/json', buffer })
+  await page.getByText(/无法确认原始数据/).waitFor()
+  const [backup] = await Promise.all([page.waitForEvent('download'), button(page, '下载原件备份').click()])
+  assert.ok((await readFile(await backup.path())).equals(buffer), '存档原件备份字节不一致')
+  const [copy] = await Promise.all([page.waitForEvent('download'), button(page, '下载修复副本').click()])
+  const repaired = JSON.parse(await readFile(await copy.path(), 'utf8'))
+  assert.deepEqual(repaired.world, source.world)
+  assert.equal(repaired.saveId, undefined)
+  await button(page, '关闭').click()
+}
+
 async function roundTrip(page, base) {
   await page.goto(base + '#/settings')
   await button(page, /立即保存/).click()
@@ -85,6 +101,7 @@ async function roundTrip(page, base) {
   const loaded = await downloadSave(page, base)
   assert.equal(loaded.saveId, saved.saveId)
   assert.deepEqual(loaded.world, saved.world)
+  await inspectBackup(page, saved.file)
   const [picker] = await Promise.all([page.waitForEvent('filechooser'), button(page, /导入存档/).click()])
   await picker.setFiles({ name: 'career.json', mimeType: 'application/json', buffer: await readFile(saved.file) })
   await page.getByText('发现同一生涯的存档').waitFor()

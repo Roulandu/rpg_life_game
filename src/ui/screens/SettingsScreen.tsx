@@ -12,6 +12,7 @@ import { SettingsFooter } from './settings/SettingsFooter'
 import { UsageSection } from './settings/UsageSection'
 import type { ApiKeyForm } from './settings/types'
 import { useSettingsForm } from './settings/useSettingsForm'
+import { useSaveDoctor } from './settings/useSaveDoctor'
 
 type SettingsForm = ReturnType<typeof useSettingsForm>
 
@@ -41,6 +42,7 @@ export function SettingsScreen() {
   const saveNow = useGameStore((state) => state.saveNow)
   const exportCurrent = useGameStore((state) => state.exportCurrent)
   const form = useSettingsForm(world?.settings)
+  const doctor = useSaveDoctor()
 
   if (!world) return null
   const settings = world.settings
@@ -82,7 +84,12 @@ export function SettingsScreen() {
         onImported={() => {
           if (useGameStore.getState().world) navigate('/game')
         }}
+        doctor={{
+          diagnosis: doctor.doctor?.report ?? null, onPick: doctor.run, onDismiss: doctor.dismiss,
+          onBackup: () => void doctor.downloadBackup(), onRepaired: () => void doctor.downloadRepaired(),
+        }}
       />
+      {doctor.picker}
       <DangerZone saveId={saveId} onRemoved={() => navigate('/')} />
       <SettingsFooter engineVersion={world.engineVersion} />
     </div>

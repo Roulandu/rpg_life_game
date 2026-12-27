@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { SettingsScreen } from '../../src/ui/screens/SettingsScreen'
 import { LocalDataSection } from '../../src/ui/screens/settings/LocalDataSection'
 import { useGameStore } from '../../src/store/gameStore'
+import type { SaveDiagnosis } from '../../src/store'
 import type { WorldState } from '../../src/domain/types'
 import { generateWorld } from '../../src/world/generator'
 import { TEST_NOW, testOptions } from '../fixtures/career'
@@ -73,6 +74,7 @@ describe('local data import', () => {
         onExport={() => {}}
         onImportFile={onImportFile}
         onImported={onImported}
+        doctor={{ diagnosis: null, onPick: () => {}, onBackup: () => {}, onRepaired: () => {}, onDismiss: () => {} }}
       />,
     )
     const input = container.querySelector('input[type="file"]') as HTMLInputElement
@@ -96,5 +98,35 @@ describe('local data import', () => {
     renderLocalData(onImportFile, onImported)
 
     await waitFor(() => expect(onImported).toHaveBeenCalled())
+  })
+})
+
+describe('存档体检报告', () => {
+  it('体检报告渲染致命与已修复项，并提供下载', () => {
+    const fileRef = createRef<HTMLInputElement>()
+    const diagnosis: SaveDiagnosis = {
+      ok: true,
+      fatalIssues: [],
+      repairedIssues: [{ code: 'checksum', severity: 'repaired', messageZh: '校验和已重算' }],
+      repairedText: '{}',
+      backupName: 'save-backup-before-repair.json',
+      summaryZh: '体检通过，自动修复 1 项可验证事实。',
+    }
+    const onRepaired = vi.fn()
+    render(
+      <LocalDataSection
+        season={1}
+        week={1}
+        fileRef={fileRef}
+        onSave={() => {}}
+        onExport={() => {}}
+        onImportFile={async () => false}
+        onImported={() => {}}
+        doctor={{ diagnosis, onPick: () => {}, onBackup: () => {}, onRepaired, onDismiss: () => {} }}
+      />,
+    )
+    expect(screen.getByText(/校验和已重算/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '下载修复副本' }))
+    expect(onRepaired).toHaveBeenCalled()
   })
 })

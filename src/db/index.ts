@@ -17,3 +17,5 @@ export {
   setLastSaveId,
   summarizeWorld,
 } from './repository'
+export { diagnoseSaveText } from './diagnose'
+export type { SaveDiagnosis, SaveIssue } from './diagnose'

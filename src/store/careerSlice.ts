@@ -1,6 +1,7 @@
 import {
   createSaveId,
   deleteSave,
+  diagnoseSaveText,
   getLastSaveId,
   hasSave,
   importSave,
@@ -31,6 +32,7 @@ type CareerSlice = Pick<
   | 'updateSettings'
   | 'importFromText'
   | 'previewImport'
+  | 'diagnoseSave'
   | 'exportCurrent'
   | 'world'
   | 'saveId'
@@ -247,5 +249,6 @@ export const createCareerSlice: StoreSlice<CareerSlice> = (set, get) => ({
   updateSettings: (patch) => updateSettings(set, get, patch),
   previewImport,
   importFromText: (text, mode) => importFromText(set, get, text, mode),
+  diagnoseSave: (text) => diagnoseSaveText(text),
   exportCurrent: () => exportCurrent(set, get),
 })
