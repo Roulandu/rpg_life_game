@@ -1,4 +1,4 @@
-import { initialShirts, chooseRival, newBehavior, openSequences } from '../domain'
+import { recoverFoundation, initialShirts, chooseRival, newBehavior, openSequences } from '../domain'
 import { migrateContacts } from './migrateContacts'
 import { migrateCashFlow, migrateAssets, migrateHoldings } from './migrateFinance'
 import type { MigrationStep } from './migrateSteps'
@@ -38,4 +38,5 @@ export const careerSteps: MigrationStep[] = [
   { from: 55, run: w => { if (w.office) w.office.family ??= { romance: false, visits: 0, children: [], memories: [] } } },
   { from: 56, run: w => { if (w.office) w.office.fame ??= { exposure: 0, privacy: 100, done: 0, missed: 0, history: [] } } },
   { from: 57, run: w => { if (w.office) w.office.signature ??= {} } },
+  { from: 58, run: w => { if (w.office) w.office.foundation ??= recoverFoundation(w) } },
 ]

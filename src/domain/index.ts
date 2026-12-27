@@ -260,11 +260,8 @@ export { nations, nationOf, nationalPools, internationalWeeks, tiers as national
 
 export { foreignDivision, regionalIdentity } from './international'
 export type { CupGame, CupTeam, ContinentalCup } from './international'
-
 export { leagueRules, promotionPlaces } from './leagueRules'
-
 export { migrateLoan, loanPay } from './loan'
-
 export { personalAssetTerms, type PersonalAsset } from './personalAssets'
 
 export { entryCategory, flowKeys, flowLabels, sumFlows, summarizeFlows, weeklyFlows } from './cashFlow'
@@ -291,6 +288,7 @@ export { squadIdentities, makeName, reserveClubName, rosterWeights, SQUAD_POSITI
 export {
   cupDraw, cupGroups, cupQualified, cupWeeks, nextWorldCup, advanceBracket, worldStage, type WorldCup, type WorldGame,
 } from './worldCup'
+export { newFoundation, recoverFoundation, beneficiary, foundationOptions, graduateStatus, type Project, type Foundation } from './foundation'
 export { signatureMoves, signatureName, signaturePupils, type Signature } from './signature'
 export { challengeOptions, challenges, renewalBlocked, type Challenge, type ChallengeId } from './challenge'
 export { fameOptions, type Fame, type FameChoice } from './fame'

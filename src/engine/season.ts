@@ -20,6 +20,7 @@ import { finishForeignSeason } from './foreignSeason'
 import { clearFreeMarket } from './freeAgents'
 import { recordRenewal } from './transferLog'
 import { joinOnExpiry } from './transfers'
+import { graduate } from './foundation'
 import { replenishSquads } from './academy'
 import { retirementReason } from './retirement'
 import { buildSeasonSummary, collectAwards, publishSeasonNews, recordSeasonHistory } from './seasonAwards'
@@ -223,6 +224,7 @@ export function applySeasonTransition(
   agePlayers(world)
   rivalSeason(world)
   replenishSquads(world)
+  graduate(world)
 
   const retirement = handleRetirement(world, evaluation.summary)
   updateChallenge(world, true, evaluation)

@@ -1,3 +1,4 @@
+import { fund } from './foundation'
 import { designSignature, teachSignature } from './signature'
 import { fameAction } from './fame'
 import { fameDeadline, reviewFame } from './fameReview'
@@ -73,6 +74,7 @@ function negotiateAbroad(w: WorldState, id: string) {
 
 function clubAction(w: WorldState, action: CareerAction) {
   if (action.type.endsWith('Position')) return positionAction(w, action)
+  if (action.type === 'fund') return fund(w, action.id)
   if (action.type === 'fame') return fameAction(w, action.id)
   if (action.type === 'remember') return remember(w, action.id)
   if (action.type === 'shirt') return chooseShirt(w, action)

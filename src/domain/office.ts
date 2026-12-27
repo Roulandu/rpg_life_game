@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { foundationSchema } from './foundation'
 import { signatureSchema } from './signature'
 import { fameSchema } from './fame'
 import { familySchema } from './family'
@@ -78,6 +79,7 @@ export const officeSchema = z.object({
   connections: z.record(z.string(), contactSchema).optional(),
   behavior: behaviorSchema.optional(),
   rival: rivalSchema.optional(),
+  foundation: foundationSchema.optional(),
   signature: signatureSchema.optional(),
   fame: fameSchema.optional(),
   family: familySchema.optional(),
@@ -124,6 +126,7 @@ export function newOffice(): CareerOffice {
 }
 
 export type CareerAction =
+  | { type: 'fund'; id: import('./foundation').Project }
   | { type: 'designSignature'; name: string; first: string; second: string }
   | { type: 'teachSignature'; id: string }
   | { type: 'fame'; id: import('./fame').FameChoice }

@@ -1,4 +1,5 @@
 import { clubSchema, playerSchema } from './roster'
+import { validFoundation } from '../foundation'
 import { validSignature } from '../signature'
 import { validFame } from '../fame'
 import { validFamily } from '../family'
@@ -176,6 +177,7 @@ export const worldSchema = z
   .refine(w => w.version < 18 || w.international !== undefined, { message: '缺少国际比赛记录' })
   .refine(w => w.version < 17 || w.office !== undefined, { message: '存档缺少职业记录' })
   .refine(w => w.version < 34 || Boolean(w.office?.publicity), { message: '缺少社交动态' })
+  .refine(w => w.version < 58 || validFoundation(w as unknown as WorldState), { message: '公益投入或青训学籍无效' })
   .refine(w => w.version < 57 || validSignature(w as unknown as WorldState), { message: '招牌绝技或传授记录无效' })
   .refine(w => w.version < 56 || validFame(w as unknown as WorldState), { message: '公众形象或商业期限无效' })
   .refine(w => w.version < 55 || validFamily(w as unknown as WorldState), { message: '家庭身份、年龄或时间记录无效' })
