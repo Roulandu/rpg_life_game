@@ -1,3 +1,4 @@
+import { actions } from './scouting'
 import { behaviorGuide, behaviorKeys, clamp, traitLevel } from '../domain'
 import type { Behavior, BehaviorKey, KeyMoment, KeyMomentOption, MatchReport, WorldState } from '../domain'
 import { adjustRoleTrust } from './relationships'
@@ -11,16 +12,6 @@ function major(world: WorldState, report: MatchReport) {
 
 function inBox(m: KeyMoment) {
   return m.kind === 'bigChance' || m.kind === 'oneOnOne' || m.sequence?.at(-1)?.endsWith(':rebound')
-}
-
-function actions(m: KeyMoment) {
-  const id = m.outcome?.optionId
-  const choice = m.options.find(o => o.id === id)
-  const sequence = m.sequence?.map(s => s.split(':')[2]) ?? []
-  const shot = choice?.goalOnSuccess || id === 'carry' || sequence.some(s => ['dribble', 'shoot'].includes(s))
-  const pass = choice?.assistOnSuccess || ['simple', 'backPass', 'safeCross'].includes(id ?? '') ||
-    sequence.some(s => ['combine', 'launch', 'square', 'layoff'].includes(s))
-  return { shot: Number(!!shot && m.kind !== 'penalty'), pass: Number(!!pass) }
 }
 
 function attackingSignals(moments: KeyMoment[], signals: Signals) {

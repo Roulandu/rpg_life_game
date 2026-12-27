@@ -1,3 +1,4 @@
+import { observe } from './scouting'
 import { recordPartnership } from './partnership'
 import { recordRivalMatch } from './rival'
 import { recordBehavior } from './behavior'
@@ -197,6 +198,7 @@ export function finalizeLiveMatch(world: WorldState): MatchReport | null {
   const injured = separate ? settleCupUser(ctx) : settleUser(ctx)
   closeReport(ctx, injured)
   recordBehavior(world, report, injured)
+  observe(world, report)
   recordRivalMatch(world, report)
   recordPartnership(world, report)
   settleLeagueContract(ctx, available)

@@ -182,6 +182,7 @@ export interface KeyMoment {
   defaultOptionId: string
   roll: number
   triggerZh?: string
+  scout?: number
   sequence?: string[]
   outcome?: KeyMomentOutcome
 }

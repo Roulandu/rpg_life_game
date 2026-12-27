@@ -30,6 +30,7 @@ export function SequenceChoices({ moment, acting, choose }: {
               {o.labelZh}<ArrowRight size={13} className="text-teal" />
             </span>
             <span className="mt-1 block text-[11px] text-teal">{Math.round(o.successChance * 100)}% · {o.descriptionZh.split(' / ')[0]}</span>
+            {o.successBasisZh && <span className="mt-1 block text-[11px] text-muted">{o.successBasisZh}</span>}
           </button>
         ))}
       </div>

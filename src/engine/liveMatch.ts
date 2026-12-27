@@ -1,3 +1,4 @@
+import { prepareDefense } from './scouting'
 import { duoScorer, offerCombination } from './partnership'
 import { applyBehavior } from './behavior'
 import { displayName, openSequences, userEntryMinuteOf } from '../domain'
@@ -42,6 +43,7 @@ export function startUserMatch(world: WorldState, fixture: Fixture): MatchReport
 
   applyBehavior(world, report)
   offerCombination(world, report)
+  prepareDefense(world, report)
   openSequences(report)
   fixture.status = 'live'
   fixture.homeGoals = 0

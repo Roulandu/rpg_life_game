@@ -277,3 +277,5 @@ export { behaviorKeys, behaviorGuide, newBehavior, traitLevel, type Behavior, ty
 export { chooseRival, trackedPlayer, type Rival } from './rival'
 
 export { chemistry, activePartner, partnerOnPitch, type Partnership } from './partnership'
+
+export { scoutReport, openPlay, counterChoice } from './scouting'

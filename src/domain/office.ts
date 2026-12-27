@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { scoutingSchema } from './scouting'
 import { duoSchema } from './partnership'
 import { rivalSchema } from './rival'
 import { behaviorSchema, newBehavior } from './behavior'
@@ -62,6 +63,7 @@ export const officeSchema = z.object({
   connections: z.record(z.string(), contactSchema).optional(),
   behavior: behaviorSchema.optional(),
   rival: rivalSchema.optional(),
+  scouting: scoutingSchema.optional(),
   duo: duoSchema.optional(),
   staffCooldown: z.record(z.string(), z.number().int().positive()).optional(),
   stories: storySchema.optional(),
@@ -82,7 +84,7 @@ export const officeSchema = z.object({
 export type CareerOffice = z.infer<typeof officeSchema>
 
 export function newOffice(): CareerOffice {
-  return { duo: { pairs: [] }, behavior: newBehavior(), staffCooldown: {}, stories: { queue: [], started: {} }, memoryClock: { weeks: 0 }, publicity: { interest: 0, posts: [] }, connections: {}, market: [], transfers: [], sequence: 0, counter: {}, refused: [], memories: [], carValue: 0 }
+  return { scouting: [], duo: { pairs: [] }, behavior: newBehavior(), staffCooldown: {}, stories: { queue: [], started: {} }, memoryClock: { weeks: 0 }, publicity: { interest: 0, posts: [] }, connections: {}, market: [], transfers: [], sequence: 0, counter: {}, refused: [], memories: [], carValue: 0 }
 }
 
 export type CareerAction =

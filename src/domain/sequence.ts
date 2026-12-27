@@ -1,3 +1,4 @@
+import { counterChoice, openPlay } from './scouting'
 import { createRng } from '../lib'
 import type { KeyMoment, KeyMomentOption, MatchReport } from './matchTypes'
 
@@ -43,7 +44,7 @@ const prompts: Record<Stage, string> = {
 }
 
 export function sequenceSlots(report: MatchReport) {
-  return (report.keyMoments ?? []).filter(m => m.kind !== 'penalty' && m.kind !== 'freeKick').slice(0, 2)
+  return (report.keyMoments ?? []).filter(openPlay).slice(0, 2)
 }
 
 export function openSequences(report?: MatchReport | null) {
@@ -65,7 +66,7 @@ function difficulty(m: KeyMoment, key: string) {
 function optionFor(m: KeyMoment, move: Move, step: number): KeyMomentOption {
   const [key, labelZh, chance, , , yes, no, reward] = move
   const adjusted = Math.min(0.95, Math.max(0.05, chance + difficulty(m, key)))
-  return {
+  const option: KeyMomentOption = {
     id: 'seq:' + step + ':' + key, labelZh, descriptionZh: yes + ' / ' + no,
     successChance: Math.round(adjusted * 100) / 100,
     ratingOnSuccess: reward ? 0.7 : 0.2, ratingOnFail: -0.2,
@@ -73,6 +74,8 @@ function optionFor(m: KeyMoment, move: Move, step: number): KeyMomentOption {
     coachOnSuccess: 1, coachOnFail: -1,
     goalOnSuccess: reward === 'goal', assistOnSuccess: reward === 'assist',
   }
+  counterChoice(option, m.scout)
+  return option
 }
 
 function stepRoll(m: KeyMoment, index: number) {

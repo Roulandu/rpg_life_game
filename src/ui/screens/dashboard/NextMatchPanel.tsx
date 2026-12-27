@@ -1,3 +1,4 @@
+import { ScoutReport } from './ScoutReport'
 import { CalendarDays } from 'lucide-react'
 import type { Club, Fixture, WorldState } from '../../../domain'
 import { Card } from '../../components/Card'
@@ -65,6 +66,7 @@ function NextMatchBody({
         <span>{world.clubs[next.homeId]?.stadium ?? club.stadium}</span>
         <span>对手近况 {label}</span>
       </div>
+      <ScoutReport world={world} opponent={opponent} />
     </>
   )
 }

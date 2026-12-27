@@ -17,4 +17,5 @@ export const careerSteps: MigrationStep[] = [
     if (w.office) w.office.rival ??= chooseRival(w.players[w.playerId], w.clubs, w.players, w.season, w.fixtures)
   } },
   { from: 41, run: w => { if (w.office) w.office.duo ??= { pairs: [] } } },
+  { from: 42, run: w => { if (w.office) w.office.scouting ??= [] } },
 ]
