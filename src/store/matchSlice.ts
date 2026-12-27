@@ -121,18 +121,21 @@ async function resolveKeyMoment(
     return
   }
   if (report.status === 'live') {
+    const waiting = report.keyMoments?.some(m => m.id === momentId && !m.outcome)
     next.updatedAt = new Date().toISOString()
+    set({ busy: true })
+    await persistCurrent(set, get, next)
+    if (get().saveId !== saveId) return
     set({
       world: next,
       busy: false,
       livePlayback: {
         ...get().livePlayback,
-        phase: 'result',
-        resultMomentId: momentId,
+        phase: waiting ? 'awaiting' : 'result',
+        resultMomentId: waiting ? null : momentId,
         revision: get().livePlayback.revision + 1,
       },
     })
-    await persistCurrent(set, get, next)
     await get().refreshSaves()
     return
   }

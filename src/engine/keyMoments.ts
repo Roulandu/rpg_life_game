@@ -1,3 +1,4 @@
+import { advanceSequence, automaticAction, findAction } from './sequence'
 import { clamp, displayName, round1 } from '../domain'
 import type { KeyMoment, KeyMomentOption, MatchReport, MatchSide, Player, WorldState } from '../domain'
 import { buildMediaReaction, outcomeText, refreshMatchNews, refreshScoreTimeline } from './keyMomentNarrative'
@@ -25,12 +26,12 @@ function findPendingOption(
 ): { moment: KeyMoment; choice: KeyMomentOption } | null {
   const moment = (report.keyMoments ?? []).find((item) => !item.outcome)
   if (!moment || moment.id !== momentId) return null
-  const choice = moment.options.find((item) => item.id === optionId)
+  const choice = findAction(moment, optionId)
   return choice ? { moment, choice } : null
 }
 
-function evaluateOption(moment: KeyMoment, choice: KeyMomentOption): AppliedOutcome {
-  const success = moment.roll < choice.successChance
+function evaluateOption(roll: number, choice: KeyMomentOption): AppliedOutcome {
+  const success = roll < choice.successChance
   return {
     success,
     goal: success && Boolean(choice.goalOnSuccess),
@@ -205,11 +206,14 @@ export function resolveKeyMoment(
   const prepared = prepareMoment(world, momentId, optionId)
   if (!prepared) return null
   const { report, moment, choice, user } = prepared
-  const outcome = evaluateOption(moment, choice)
+  const play = advanceSequence(report, moment, choice, userSideOf(report, world))
+  if (moment.sequence?.length && world.fixtures[report.fixtureId]) world.fixtures[report.fixtureId].report = report
+  if (!play) return report
+  const outcome = evaluateOption(play.roll, choice)
   moment.outcome = {
     optionId,
     ...outcome,
-    textZh: outcomeText(moment, choice, outcome.success, displayName(user)),
+    textZh: play.text ? displayName(user) + '：' + play.text : outcomeText(moment, choice, outcome.success, displayName(user)),
   }
   const settlement = { world, report, moment, user, outcome }
   return report.status === 'live'
@@ -221,8 +225,10 @@ export function autoResolveKeyMoments(world: WorldState): MatchReport | null {
   const report = world.lastMatch
   if (!report) return null
   for (const moment of report.keyMoments ?? []) {
-    if (moment.outcome) continue
-    resolveKeyMoment(world, moment.id, moment.defaultOptionId)
+    for (let i = 0; !moment.outcome && i < 4; i += 1) {
+      const id = automaticAction(moment)
+      if (!id || !resolveKeyMoment(world, moment.id, id)) return null
+    }
   }
   return report
 }

@@ -269,3 +269,5 @@ export { personalAssetTerms, type PersonalAsset } from './personalAssets'
 
 export { entryCategory, flowKeys, flowLabels, sumFlows, summarizeFlows, weeklyFlows } from './cashFlow'
 export type { CashFlow, FlowKey } from './cashFlow'
+
+export { openSequences, sequenceView } from './sequence'

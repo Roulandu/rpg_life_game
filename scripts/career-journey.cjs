@@ -13,6 +13,22 @@ function date(page, elapsed) {
   )
 }
 
+async function playSequence(page, section) {
+  const result = page.getByText(/掷骰.*阈值/)
+  await section.getByRole('button').first().click()
+  await section.getByText('第 2 步').waitFor()
+  const saved = await section.innerText()
+  await page.reload()
+  await section.getByText('第 2 步').waitFor()
+  assert.equal(await section.innerText(), saved, '刷新改变了连续回合')
+  for (let i = 2; i <= 4; i++) {
+    await section.getByRole('button').first().click()
+    await result.or(section.getByText('第 ' + (i + 1) + ' 步')).waitFor()
+    if (await result.isVisible()) return
+  }
+  throw new Error('连续攻防超过四步')
+}
+
 async function matchday(page) {
   await button(page, /^继续比赛日/).click()
   const jump = button(page, '跳到下一关键回合').and(page.locator('button:enabled'))
@@ -20,6 +36,7 @@ async function matchday(page) {
   const exit = button(page, '返回主页')
   const skip = button(page, /跳过剩余回合/)
   let selected = false
+  const section = page.getByRole('region', { name: '连续攻防' })
   for (let step = 0; step < 12; step++) {
     await jump.or(finish).or(exit).or(skip).first().waitFor()
     if (await exit.isVisible()) {
@@ -27,7 +44,11 @@ async function matchday(page) {
       return selected
     }
     if (await skip.isVisible()) {
-      if (selected) {
+      if (await section.isVisible()) {
+        await playSequence(page, section)
+        await button(page, '继续比赛').click()
+        selected = true
+      } else if (selected) {
         await skip.click()
         await exit.waitFor()
       } else {

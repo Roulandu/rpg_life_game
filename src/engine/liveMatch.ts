@@ -1,4 +1,4 @@
-import { displayName, userEntryMinuteOf } from '../domain'
+import { displayName, openSequences, userEntryMinuteOf } from '../domain'
 import type { Fixture, KeyMomentOutcome, MatchReport, MatchSide, WorldState } from '../domain'
 import { createRng } from '../lib'
 import { generateKeyMoments } from './keyMomentGen'
@@ -38,6 +38,7 @@ export function startUserMatch(world: WorldState, fixture: Fixture): MatchReport
   const attendance = computeAttendance(setup.homeClub, rng)
   const report = createLiveReport(fixture, setup, keyMoments, attendance)
 
+  openSequences(report)
   fixture.status = 'live'
   fixture.homeGoals = 0
   fixture.awayGoals = 0

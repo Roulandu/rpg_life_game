@@ -1,3 +1,4 @@
+import { validSequences } from './sequenceIntegrity'
 import { validTeam } from '../staffTerms'
 import { validPeople } from '../contactMemory'
 import { archiveSchema, validArchives } from './leagueArchive'
@@ -224,6 +225,7 @@ export const worldSchema = z
   .refine(w => w.version < 18 || w.international !== undefined, { message: '缺少国际比赛记录' })
   .refine(w => w.version < 17 || w.office !== undefined, { message: '存档缺少职业记录' })
   .refine(w => w.version < 34 || Boolean(w.office?.publicity), { message: '缺少社交动态' })
+  .refine(w => w.version < 38 || validSequences((w as unknown as WorldState).lastMatch), { message: '连续攻防记录无效' })
   .refine(w => w.version < 37 || validTeam(w as unknown as WorldState), { message: '个人团队或洽谈期限无效' })
   .refine(w => w.version < 35 || validPeople(w as unknown as WorldState), { message: '人物身份、关系或记忆无效' })
   .refine(w => w.version < 23 || w.office?.connections !== undefined, { message: '缺少人物记忆' })

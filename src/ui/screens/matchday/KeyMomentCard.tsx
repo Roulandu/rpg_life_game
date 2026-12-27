@@ -1,3 +1,4 @@
+import { SequenceChoices } from './SequenceChoices'
 import { FastForward, Sparkles } from 'lucide-react'
 import type { KeyMoment, KeyMomentOption } from '../../../domain'
 import { effectsSummary, successBasisText } from '../../../domain'
@@ -82,14 +83,15 @@ export function KeyMomentCard({
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="text-sm font-semibold text-text">{active.titleZh}</p>
-          <p className="mt-1 text-[11px] leading-relaxed text-muted">{active.promptZh}</p>
-          {active.triggerZh ? (
+          {!active.sequence?.length && <p className="mt-1 text-[11px] leading-relaxed text-muted">{active.promptZh}</p>}
+          {!active.sequence?.length && active.triggerZh ? (
             <p className="mt-1 text-[10px] leading-relaxed text-dim">触发条件：{active.triggerZh}</p>
           ) : null}
         </div>
         <span className="chip shrink-0 font-mono">{active.minute}&apos;</span>
       </div>
-      <div className="mt-3 space-y-1.5">
+      <SequenceChoices moment={active} acting={acting} choose={onChoose} />
+      {!active.sequence?.length && <div className="mt-3 space-y-1.5">
         {active.options.map((option) => (
           <OptionButton
             key={option.id}
@@ -98,7 +100,7 @@ export function KeyMomentCard({
             onChoose={(optionId) => onChoose(active.id, optionId)}
           />
         ))}
-      </div>
+      </div>}
       <button type="button" className="btn-ghost mt-2 w-full justify-center text-[11px]" disabled={acting} onClick={onSkip}>
         <FastForward size={13} /> 跳过剩余回合（按稳妥选择处理）
       </button>

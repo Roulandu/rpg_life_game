@@ -1,6 +1,7 @@
 import { migrateContacts } from './migrateContacts'
 import { migrateCashFlow, migrateAssets, migrateFinance, migrateHoldings } from './migrateFinance'
 import {
+  openSequences,
   DAYS_PER_WEEK,
   DEFAULT_WEEK_PLAN,
   absoluteDay,
@@ -294,5 +295,6 @@ export const MIGRATION_STEPS: MigrationStep[] = [
   { from: 35, run: migrateContacts },
   { from: 36, run: w => { if (w.office) w.office.stories = { queue: [], started: {} } } },
   { from: 37, run: w => { if (w.office) w.office.staffCooldown = {} } },
+  { from: 38, run: w => openSequences(w.lastMatch) },
   { from: 2, run: clearPendingPlan },
 ]
