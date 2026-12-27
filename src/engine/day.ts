@@ -4,6 +4,7 @@ import { officeSunday, officeDeadline } from './office'
 import { postMatchReaction } from './socialStory'
 import { finishInternational } from './internationalMatch'
 import { continentalDay } from './continental'
+import { finishWorldGame, worldCupDay } from './worldCup'
 import { nationalDuty } from './nationalDuty'
 import { settleCupDay } from './domesticCup'
 import { expireEvents, generateDailyEvents } from './eventsDaily'
@@ -95,7 +96,8 @@ function runMorning(world: WorldState, roles: WeekDayRoles): DayStopReason | nul
   }
   const healed = advanceInjuries(world)
   accrueDailyFinance(world)
-  const called = !roles.matchDays.includes(world.day) && (nationalDuty(world) || continentalDay(world))
+  const available = !roles.matchDays.includes(world.day)
+  const called = worldCupDay(world, available) || (available && (nationalDuty(world) || continentalDay(world)))
   if (!called) train(world, roles)
   applyStaffDailyEffects(world)
   expireEvents(world)
@@ -123,7 +125,10 @@ function closeDay(world: WorldState, match: MatchReport | null, stopReason: DayS
   const dayPlayed = world.day
   const dayReport = simulateDayFixtures(world)
   if (match) postMatchReaction(world, match)
-  if (finishInternational(world, match)) stopReason = 'milestone'
+  if (finishInternational(world, match)) {
+    finishWorldGame(world, match)
+    stopReason = 'milestone'
+  }
   settleCupDay(world)
   const weeklyMatch = weekMatch(world, match)
   if (world.day === DAYS_PER_WEEK) {

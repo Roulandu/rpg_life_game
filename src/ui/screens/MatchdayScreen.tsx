@@ -41,6 +41,7 @@ function titleFor(match: MatchReport | null, phase: LivePhase): string {
 }
 
 function InternationalLabel({ match }: { match: MatchReport | null }) {
+  if (match?.fixtureId.startsWith('national:world:')) return <p className="text-xs text-accent">成年国家队 · 世界大赛</p>
   if (match?.fixtureId.startsWith('national:')) return <p className="text-xs text-accent">国家队 · 国际比赛日</p>
   if (match?.fixtureId.startsWith('continental:')) return <p className="text-xs text-accent">洲际杯</p>
   return null

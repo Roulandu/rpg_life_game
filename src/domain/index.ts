@@ -273,28 +273,21 @@ export type { CashFlow, FlowKey } from './cashFlow'
 export { openSequences, sequenceView } from './sequence'
 
 export { behaviorKeys, behaviorGuide, newBehavior, traitLevel, type Behavior, type BehaviorKey } from './behavior'
-
 export { chooseRival, trackedPlayer, type Rival } from './rival'
-
 export { chemistry, activePartner, partnerOnPitch, type Partnership } from './partnership'
-
 export { scoutReport, openPlay, counterChoice } from './scouting'
-
 export { coachProfile, coachPreference, coachPlan, coachScore } from './coaching'
-
 export { captainOrder, leadership, captainChoices, currentCaptain, canHandOver } from './captaincy'
-
 export { initialShirts, shirtOffer } from './shirts'
-
 export { nicknameTitles, nicknameFor, type NickFact } from './nicknames'
-
 export { celebrationGuide, celebrationOptions, ownGoalToCelebrate, type CelebrationStyle } from './celebration'
-
 export { museumItems, type Exhibit } from './museum'
 export { careerFilm, type Chapter } from './documentary'
-
 export { gameCaption, matchSides, type GameSnapshot } from './souvenirs'
-
 export { ballGoals, type MatchBall } from './matchBalls'
 export { goldenScore, compareNominees, type Nominee, type GoldenYear } from './goldenBall'
 export { squadIdentities, makeName, reserveClubName, rosterWeights, SQUAD_POSITIONS, NO_SPACE_NATIONALITIES } from './squadIdentity'
+
+export {
+  cupDraw, cupGroups, cupQualified, cupWeeks, nextWorldCup, advanceBracket, worldStage, type WorldCup, type WorldGame,
+} from './worldCup'

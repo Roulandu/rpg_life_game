@@ -1,4 +1,5 @@
 import type { Club, MatchReport, WorldState } from '../../../domain'
+import { WorldCupResult } from '../../components/WorldCup'
 import { SectionTitle } from '../../components/Card'
 import { MatchStatsPanel } from './MatchStatsPanel'
 import { MatchTimeline } from './MatchTimeline'
@@ -18,11 +19,13 @@ export function MatchReview({ world, club, match }: { world: WorldState; club: C
   const moments = match.keyMoments ?? []
   const momentum = momentumOf(moments)
   const successCount = successCountOf(moments)
-  const stadium = world.clubs[match.homeId]?.stadium ?? club.stadium
+  const stadium = match.fixtureId.startsWith('national:world:') ? '世界大赛 · 中立场'
+    : world.clubs[match.homeId]?.stadium ?? club.stadium
 
   return (
     <>
       <ScoreCard match={match} clubId={club.id} stadium={stadium} liveMinute={null} />
+      <WorldCupResult world={world} fixture={match.fixtureId} />
       <CelebrationReview world={world} match={match} />
       <MatchNickname world={world} match={match} />
       <Armband world={world} match={match} />

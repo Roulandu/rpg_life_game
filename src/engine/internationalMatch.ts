@@ -1,4 +1,4 @@
-import { clamp, competitionWeeks } from '../domain'
+import { clamp, competitionWeeks, worldStage } from '../domain'
 import type { CupGame, Fixture, MatchReport, WorldState } from '../domain'
 import { decide } from './domesticCup'
 import { continentalRewards } from './continentalRewards'
@@ -49,7 +49,8 @@ function recordCup(w: WorldState, live: Live, fixture: Fixture, report: MatchRep
 }
 
 function recap(w: WorldState, live: Live, report: MatchReport) {
-  const label = live.tier ? '国家队' : '洲际杯'
+  const label = live.fixtureId.startsWith('national:world:') ? '世界大赛 · ' + worldStage(w.week)
+    : live.tier ? '国家队' : '洲际杯'
   const title = w.season + ' 第' + w.week + '周 · ' + label + ' · ' +
     report.homeName + ' ' + report.homeGoals + '–' + report.awayGoals + ' ' + report.awayName
   const lines = report.events.filter(e => e.type === 'goal' || e.type === 'injury' || e.isUser)

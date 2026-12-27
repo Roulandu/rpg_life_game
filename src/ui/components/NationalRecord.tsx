@@ -1,5 +1,6 @@
 import { internationalWeeks, nationalTiers, nationalRules, nationalTierFor, POSITION_LABELS } from '../../domain'
 import type { WorldState } from '../../domain'
+import { WorldCupPanel } from './WorldCup'
 import { Card, SectionTitle } from './Card'
 
 export function NationalRecord({ world }: { world: WorldState }) {
@@ -14,6 +15,7 @@ export function NationalRecord({ world }: { world: WorldState }) {
         {eligible ? '第 ' + internationalWeeks.join('、') + ' 周周三为国际比赛日。选拔参考年龄、能力、状态、体能和联赛表现。'
           : '下赛季开始接受国家队征召。'}
       </p>
+      <WorldCupPanel world={world} />
       <TalentPool world={world} />
       {nationalTiers.map(tier => {
         const games = record.matches.filter(m => m.tier === tier)
@@ -84,6 +86,7 @@ export function NationalCalendar({ world }: { world: WorldState }) {
   return (
     <Card className="mb-3">
       <h3 className="mb-2 text-sm font-semibold">国际比赛日 · {nationalRules[tier].event}</h3>
+      <WorldCupPanel world={world} />
       <p className="mb-2 text-xs text-muted">{readiness(world, nationalRules[tier].fitness)}</p>
       <div className="grid gap-1 text-xs leading-relaxed sm:grid-cols-2">
         {internationalWeeks.map(week => <p key={week}>第 {week} 周周三 · {windowStatus(world, week)}</p>)}

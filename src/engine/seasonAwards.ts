@@ -1,5 +1,5 @@
 import { cupWinner } from './domesticCup'
-import { displayName } from '../domain'
+import { displayName, nationOf } from '../domain'
 import type { CareerEntry, Club, Id, League, Player, SeasonStat, SeasonSummary, WorldState } from '../domain'
 
 export function leagueTopScorer(world: WorldState, leagueId: Id): Player | null {
@@ -56,6 +56,13 @@ function wonContinental(world: WorldState) {
   return cup?.season === world.season && cup.champion === world.clubId
 }
 
+function worldChampion(w: WorldState) {
+  const cup = w.office?.worldCups?.[0]
+  const winner = cup?.games[36]?.winner
+  return cup?.season === w.season && winner && nationOf(winner) === w.players[w.playerId].nationality &&
+    cup.games.some(g => g.played)
+}
+
 export function collectAwards(
   world: WorldState,
   user: Player,
@@ -64,6 +71,7 @@ export function collectAwards(
   averageRating: number,
 ): string[] {
   const awards: string[] = []
+  if (worldChampion(world)) awards.push('世界大赛冠军')
   if (wonContinental(world)) awards.push('洲际杯冠军')
   if (cupWinner(world) === world.clubId) awards.push('国内杯冠军')
   if (position === 1) awards.push(`${league?.nameZh ?? '联赛'}冠军`)

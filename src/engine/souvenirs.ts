@@ -1,7 +1,8 @@
-import { competitionStage, displayName, fixtureDayOf, matchSides } from '../domain'
+import { competitionStage, displayName, fixtureDayOf, matchSides, worldStage } from '../domain'
 import type { GameSnapshot, Fixture, MatchReport, WorldState, CareerAction } from '../domain'
 
 function stage(w: WorldState, f: Fixture) {
+  if (f.id.startsWith('national:world:')) return '世界大赛 · ' + worldStage(f.week)
   const id = f.competitionId
   const tier = w.international?.live?.tier
   const label = tier ?? (id === 'continental' ? '洲际杯' : id.startsWith('cup:') ? '国内杯' : '联赛')
