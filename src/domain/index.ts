@@ -271,3 +271,5 @@ export { entryCategory, flowKeys, flowLabels, sumFlows, summarizeFlows, weeklyFl
 export type { CashFlow, FlowKey } from './cashFlow'
 
 export { openSequences, sequenceView } from './sequence'
+
+export { behaviorKeys, behaviorGuide, newBehavior, traitLevel, type Behavior, type BehaviorKey } from './behavior'

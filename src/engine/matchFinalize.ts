@@ -1,3 +1,4 @@
+import { recordBehavior } from './behavior'
 import { displayName, userEntryMinuteOf } from '../domain'
 import type { Fixture, MatchReport, Player, WorldState } from '../domain'
 import type { Rng } from '../lib'
@@ -193,6 +194,7 @@ export function finalizeLiveMatch(world: WorldState): MatchReport | null {
   const available = !user.injury && user.fitness >= 38
   const injured = separate ? settleCupUser(ctx) : settleUser(ctx)
   closeReport(ctx, injured)
+  recordBehavior(world, report, injured)
   settleLeagueContract(ctx, available)
   return report
 }

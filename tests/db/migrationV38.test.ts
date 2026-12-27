@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { CURRENT_SAVE_VERSION } from '../../src/domain'
 import { exportWorld, importWorld } from '../../src/db'
 import { resolveKeyMoment } from '../../src/engine/keyMoments'
 import { saveV37 } from '../fixtures/saveV37'
@@ -6,7 +7,7 @@ import { saveV37 } from '../fixtures/saveV37'
 it('v37 未决直播补入口，保留时间与比分，重复升级和段中往返完全一致', () => {
   const old = saveV37()
   const w = importWorld(exportWorld(old))
-  expect(w.version).toBe(38)
+  expect(w.version).toBe(CURRENT_SAVE_VERSION)
   const m = w.lastMatch!.keyMoments![0]
   expect(m.sequence).toEqual([])
   expect(w.lastMatch!.currentMinute).toBe(old.lastMatch!.currentMinute)

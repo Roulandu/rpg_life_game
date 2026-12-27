@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { behaviorSchema, newBehavior } from './behavior'
 import { storySchema } from './afterHours'
 import { contactSchema } from './contactMemory'
 import type { WorldState } from './types'
@@ -57,6 +58,7 @@ export const officeSchema = z.object({
   playingTime: playingTime.optional(),
   socialWeek: z.string().optional(),
   connections: z.record(z.string(), contactSchema).optional(),
+  behavior: behaviorSchema.optional(),
   staffCooldown: z.record(z.string(), z.number().int().positive()).optional(),
   stories: storySchema.optional(),
   memoryClock: z.object({ weeks: z.number().int().min(0).max(3), last: z.number().int().optional() }).optional(),
@@ -76,7 +78,7 @@ export const officeSchema = z.object({
 export type CareerOffice = z.infer<typeof officeSchema>
 
 export function newOffice(): CareerOffice {
-  return { staffCooldown: {}, stories: { queue: [], started: {} }, memoryClock: { weeks: 0 }, publicity: { interest: 0, posts: [] }, connections: {}, market: [], transfers: [], sequence: 0, counter: {}, refused: [], memories: [], carValue: 0 }
+  return { behavior: newBehavior(), staffCooldown: {}, stories: { queue: [], started: {} }, memoryClock: { weeks: 0 }, publicity: { interest: 0, posts: [] }, connections: {}, market: [], transfers: [], sequence: 0, counter: {}, refused: [], memories: [], carValue: 0 }
 }
 
 export type CareerAction =

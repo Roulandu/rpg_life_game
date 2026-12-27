@@ -1,4 +1,4 @@
-import { clamp, displayName, overall, positionGroup, round1, styleFit, userEntryMinuteOf } from '../domain'
+import { traitLevel, clamp, displayName, overall, positionGroup, round1, styleFit, userEntryMinuteOf } from '../domain'
 import type { Club, MatchEventLine, MatchReport, Player, WorldState } from '../domain'
 import type { Rng } from '../lib'
 import { computeClubStrength, selectLineup } from '../domain'
@@ -129,7 +129,8 @@ export function rollUserMatchEvents(
     })
   }
   const raw = 0.012 * (1 + (100 - user.fitness) / 100) * (user.position === 'GK' ? 0.5 : 1)
-  if (rng.chance(staffInjuryChance(world, raw))) {
+  const risk = raw * (1 + traitLevel(world.office?.behavior, 'fragile') * 0.1)
+  if (rng.chance(staffInjuryChance(world, risk))) {
     injured = true
     user.injury = {
       kind: pickInjuryKind(rng),

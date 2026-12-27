@@ -1,3 +1,4 @@
+import { applyBehavior } from './behavior'
 import { displayName, openSequences, userEntryMinuteOf } from '../domain'
 import type { Fixture, KeyMomentOutcome, MatchReport, MatchSide, WorldState } from '../domain'
 import { createRng } from '../lib'
@@ -38,6 +39,7 @@ export function startUserMatch(world: WorldState, fixture: Fixture): MatchReport
   const attendance = computeAttendance(setup.homeClub, rng)
   const report = createLiveReport(fixture, setup, keyMoments, attendance)
 
+  applyBehavior(world, report)
   openSequences(report)
   fixture.status = 'live'
   fixture.homeGoals = 0

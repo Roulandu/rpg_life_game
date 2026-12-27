@@ -1,0 +1,16 @@
+import { newBehavior, openSequences } from '../domain'
+import { migrateContacts } from './migrateContacts'
+import { migrateCashFlow, migrateAssets, migrateHoldings } from './migrateFinance'
+import type { MigrationStep } from './migrateSteps'
+
+export const careerSteps: MigrationStep[] = [
+  { from: 31, run: migrateHoldings },
+  { from: 32, run: migrateAssets },
+  { from: 33, run: migrateCashFlow },
+  { from: 34, run: w => { if (w.office) w.office.publicity = { interest: 0, posts: [] } } },
+  { from: 35, run: migrateContacts },
+  { from: 36, run: w => { if (w.office) w.office.stories = { queue: [], started: {} } } },
+  { from: 37, run: w => { if (w.office) w.office.staffCooldown = {} } },
+  { from: 38, run: w => openSequences(w.lastMatch) },
+  { from: 39, run: w => { if (w.office) w.office.behavior = newBehavior() } },
+]
