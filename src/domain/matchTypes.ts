@@ -155,6 +155,7 @@ export interface KeyMomentOption {
   descriptionZh: string
   successChance: number
   successBasisZh?: string
+  signature?: boolean
   ratingOnSuccess: number
   ratingOnFail: number
   goalOnSuccess?: boolean

@@ -1,3 +1,4 @@
+import { signatureBonus } from '../signature'
 import { ATTR_LABELS, clamp, resolveMoveTerms, round1 } from '../../domain'
 import type { AttrKey, KeyMomentKind, KeyMomentOption, MoveBonusTerm, Player } from '../../domain'
 
@@ -46,6 +47,7 @@ export interface KindContext {
   isHome: boolean
   opponents?: OpponentPair | null
   /** 心理咨询师折算出来的心态加成：只补给失败代价重的选项。 */
+  signature?: import('../../domain').Signature
   psychBonus?: number
 }
 
@@ -144,6 +146,7 @@ export function buildOptionTable(
 ): KeyMomentOption[] {
   return rows.map((row) => {
     const isConstant = row.low === row.high
+    const bonus = isConstant ? [] : signatureBonus(context.player, context.signature, kind, row.id)
     const withMoves: OptionRow = isConstant
       ? row
       : {
@@ -151,11 +154,12 @@ export function buildOptionTable(
           terms: [
             ...(row.terms ?? []),
             ...resolveMoveTerms(context.player, kind, row.id, context.opponents ?? NO_OPPONENT),
+            ...bonus,
             ...psychTerms(context, row),
           ],
         }
     const { successChance, successBasisZh } = scoreChance(context.player, withMoves, context.opponents)
     const { id, labelZh, descriptionZh, ratingOnSuccess, ratingOnFail, extra } = row
-    return { id, labelZh, descriptionZh, successChance, successBasisZh, ratingOnSuccess, ratingOnFail, ...extra }
+    return { id, labelZh, descriptionZh, successChance, successBasisZh, ratingOnSuccess, ratingOnFail, ...extra, ...(bonus.length && { signature: true }) }
   })
 }

@@ -55,6 +55,7 @@ export interface KeyMomentRequest {
   isHome: boolean
   startMinute?: number
   opponents?: OpponentPair | null
+  signature?: import('../domain').Signature
   psychBonus?: number
 }
 
@@ -78,7 +79,7 @@ export function generateKeyMoments(request: KeyMomentRequest): KeyMoment[] {
     const minute = Math.max(lastMinute + 1, Math.min(windowEnd, target))
     if (minute <= lastMinute) break
     lastMinute = minute
-    const options = optionsFor(kind, { player, isHome, opponents, psychBonus })
+    const options = optionsFor(kind, { player, isHome, opponents, psychBonus, signature: request.signature })
     const safest = [...options].sort((a, b) => b.successChance - a.successChance)[0] as KeyMomentOption
     moments.push({
       id: `km:${player.id}:${index}`,

@@ -291,7 +291,7 @@ export { squadIdentities, makeName, reserveClubName, rosterWeights, SQUAD_POSITI
 export {
   cupDraw, cupGroups, cupQualified, cupWeeks, nextWorldCup, advanceBracket, worldStage, type WorldCup, type WorldGame,
 } from './worldCup'
-
+export { signatureMoves, signatureName, signaturePupils, type Signature } from './signature'
 export { challengeOptions, challenges, renewalBlocked, type Challenge, type ChallengeId } from './challenge'
 export { fameOptions, type Fame, type FameChoice } from './fame'
 export { familyOptions, familyWeek, type FamilyChoice, type Household } from './family'

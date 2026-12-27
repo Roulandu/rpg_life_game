@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { signatureSchema } from './signature'
 import { fameSchema } from './fame'
 import { familySchema } from './family'
 import { retrainingSchema } from './retraining'
@@ -77,6 +78,7 @@ export const officeSchema = z.object({
   connections: z.record(z.string(), contactSchema).optional(),
   behavior: behaviorSchema.optional(),
   rival: rivalSchema.optional(),
+  signature: signatureSchema.optional(),
   fame: fameSchema.optional(),
   family: familySchema.optional(),
   retraining: retrainingSchema.optional(),
@@ -112,10 +114,18 @@ export const officeSchema = z.object({
 export type CareerOffice = z.infer<typeof officeSchema>
 
 export function newOffice(): CareerOffice {
-  return { fame: { exposure: 0, privacy: 100, done: 0, missed: 0, history: [] }, family: { romance: false, visits: 0, children: [], memories: [] }, retraining: { known: [], trials: [], changes: [] }, challenges: {}, worldCups: [], goldenBalls: [], matchBalls: [], souvenirs: { shirts: [] }, museum: {}, celebrations: { passion: 0, quiet: 0, partner: 0, respect: 0 }, nicknames: [], captaincy: { apps: 0, games: 0, minutes: 0 }, coaching: { plans: [], changes: [] }, scouting: [], duo: { pairs: [] }, behavior: newBehavior(), staffCooldown: {}, stories: { queue: [], started: {} }, memoryClock: { weeks: 0 }, publicity: { interest: 0, posts: [] }, connections: {}, market: [], transfers: [], sequence: 0, counter: {}, refused: [], memories: [], carValue: 0 }
+  return {
+    signature: {},
+    fame: { exposure: 0, privacy: 100, done: 0, missed: 0, history: [] },
+    family: { romance: false, visits: 0, children: [], memories: [] },
+    retraining: { known: [], trials: [], changes: [] },
+    challenges: {}, worldCups: [], goldenBalls: [], matchBalls: [], souvenirs: { shirts: [] }, museum: {}, celebrations: { passion: 0, quiet: 0, partner: 0, respect: 0 }, nicknames: [], captaincy: { apps: 0, games: 0, minutes: 0 }, coaching: { plans: [], changes: [] }, scouting: [], duo: { pairs: [] }, behavior: newBehavior(), staffCooldown: {}, stories: { queue: [], started: {} }, memoryClock: { weeks: 0 }, publicity: { interest: 0, posts: [] }, connections: {}, market: [], transfers: [], sequence: 0, counter: {}, refused: [], memories: [], carValue: 0,
+  }
 }
 
 export type CareerAction =
+  | { type: 'designSignature'; name: string; first: string; second: string }
+  | { type: 'teachSignature'; id: string }
   | { type: 'fame'; id: import('./fame').FameChoice }
   | { type: 'familyLife'; id: import('./family').FamilyChoice }
   | { type: 'learnPosition' | 'switchPosition'; position: import('./types').Position }

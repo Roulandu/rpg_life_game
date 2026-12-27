@@ -4,6 +4,7 @@ import { formatDayLabel } from '../../lib'
 import { useGameStore } from '../../store'
 import { Card, SectionTitle } from '../components/Card'
 import { PageHeader } from '../components/PageHeader'
+import { SignatureCard } from './moves/SignatureCard'
 import { HeldMoveList } from './moves/HeldMoveList'
 import { MoveCatalog } from './moves/MoveCatalog'
 
@@ -50,6 +51,7 @@ export function MovesScreen() {
         subtitle={`${user.exp} 点经验可用 · 只有位置对得上的绝技才会出现在这里`}
       />
 
+      <SignatureCard world={world} locked={locked || !!world.retired} />
       <section className="mb-3">
         <SectionTitle right={<span className="chip">{held.length} 招</span>}>我在练的</SectionTitle>
         <HeldMoveList moves={held} user={user} />

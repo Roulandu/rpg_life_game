@@ -1,3 +1,4 @@
+import { recordSignature } from './signature'
 import { duoScorer } from './partnership'
 import { advanceSequence, automaticAction, findAction } from './sequence'
 import { clamp, displayName, round1 } from '../domain'
@@ -217,6 +218,7 @@ export function resolveKeyMoment(
     ...outcome,
     textZh: play.text ? displayName(user) + '：' + play.text : outcomeText(moment, choice, outcome.success, displayName(user)),
   }
+  if (choice.signature) recordSignature(world, report, moment)
   const partner = duoScorer(world, report, optionId)
   if (partner) {
     moment.outcome.textZh = outcome.success

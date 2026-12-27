@@ -1,3 +1,4 @@
+import { designSignature, teachSignature } from './signature'
 import { fameAction } from './fame'
 import { fameDeadline, reviewFame } from './fameReview'
 import { familyAction } from './family'
@@ -83,6 +84,8 @@ function clubAction(w: WorldState, action: CareerAction) {
 
 function apply(w: WorldState, action: CareerAction) {
   switch (action.type) {
+    case 'designSignature': return designSignature(w, action)
+    case 'teachSignature': return teachSignature(w, action.id)
     case 'negotiateAbroad': return negotiateAbroad(w, action.id)
     case 'charity': case 'camp': return activity(w, action.type === 'camp')
     case 'debrief': return debrief(w, action.id)

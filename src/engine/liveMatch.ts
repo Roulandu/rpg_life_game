@@ -37,6 +37,7 @@ export function startUserMatch(world: WorldState, fixture: Fixture): MatchReport
         isHome: setup.isHome,
         startMinute: userEntryMinuteOf(setup),
         opponents,
+        signature: world.office?.signature?.design,
         psychBonus: staffFactorsOf(world).psychBonus,
       })
     : []
