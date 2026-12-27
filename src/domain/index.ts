@@ -293,7 +293,7 @@ export {
 } from './worldCup'
 
 export { challengeOptions, challenges, renewalBlocked, type Challenge, type ChallengeId } from './challenge'
-
+export { familyOptions, familyWeek, type FamilyChoice, type Household } from './family'
 export { legacyTitles } from './legacyTitles'
 
 export { positionGoal, positionLocked, keeperCommitment, type Retraining } from './retraining'

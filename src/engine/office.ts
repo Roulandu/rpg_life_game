@@ -1,3 +1,5 @@
+import { familyAction } from './family'
+import { reviewFamily } from './familyLife'
 import { positionAction } from './retraining'
 import { remember } from './museum'
 import { celebrate } from './celebration'
@@ -99,6 +101,7 @@ function dispatch(w: WorldState, action: CareerAction) {
 }
 
 export function careerAction(w: WorldState, action: CareerAction): string | null {
+  if (action.type === 'familyLife') return matchInProgress(w) ? null : familyAction(w, action.id)
   if (action.type === 'swapShirt') return matchInProgress(w) ? null : swapShirt(w, action)
   if (w.retired || !w.office) return null
   if (action.type === 'celebrate') return celebrate(w, action)
@@ -130,6 +133,7 @@ export function officeSunday(w: WorldState): void {
     pushFinanceLedger(w, 'expense', -CAR_UPKEEP, '车辆养护', 'maintenance')
     o.carValue = Math.round(o.carValue * 0.994)
   }
+  reviewFamily(w)
   maintainAssets(w)
   paidMarket(w)
   sponsorshipReview(w)

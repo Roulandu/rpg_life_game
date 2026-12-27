@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Wallet } from 'lucide-react'
 import { holdingsValue, unrealizedGain } from '../../domain'
 import type { FinanceLedgerEntry } from '../../domain'
@@ -9,6 +10,7 @@ import { PersonalAssets } from './finance/PersonalAssets'
 import { Statements } from '../components/Statements'
 import { PageHeader } from '../components/PageHeader'
 import { LEDGER_TYPE_LABEL } from '../labels'
+import { FamilyCard } from './finance/FamilyCard'
 import { FinanceOverview } from './finance/FinanceOverview'
 import { HoldingsList } from './finance/HoldingsList'
 import { InvestSheet } from './finance/InvestSheet'
@@ -73,9 +75,15 @@ export function FinanceScreen() {
   const world = useGameStore((state) => state.world)
   const redeemInvestment = useGameStore((state) => state.redeemInvestment)
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [query] = useSearchParams()
 
   if (!world) return null
 
+  if (query.get('family') === '1') return <div className="page-pad mx-auto max-w-[760px]">
+    <PageHeader eyebrow={formatDayLabel(world.season, world.week, world.day)} title="家庭生活"
+      subtitle="聊聊近况，决定在哪里安家，与家人一起规划未来。" />
+    <FamilyCard world={world} expanded />
+  </div>
   const finance = world.finance
   const holdings = finance.investments
   const total = holdingsValue(holdings)
@@ -94,6 +102,7 @@ export function FinanceScreen() {
       {Boolean(finance.debt) && (
         <Card className="mb-3 text-sm text-warn">欠款 {formatMoney(finance.debt ?? 0)} · 收入优先还款</Card>
       )}
+      <FamilyCard world={world} />
       <FinanceOverview pendingIncome={finance.pendingIncome} pendingExpenses={finance.pendingExpenses} />
 
       <button type="button" className="btn-primary mb-3 w-full" onClick={() => setSheetOpen(true)}>

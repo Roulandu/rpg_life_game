@@ -35,4 +35,5 @@ export const careerSteps: MigrationStep[] = [
   { from: 52, run: w => { if (w.office) w.office.worldCups ??= [] } },
   { from: 53, run: w => { if (w.office) w.office.challenges ??= {} } },
   { from: 54, run: w => { if (w.office) w.office.retraining ??= { known: [], trials: [], changes: [] } } },
+  { from: 55, run: w => { if (w.office) w.office.family ??= { romance: false, visits: 0, children: [], memories: [] } } },
 ]

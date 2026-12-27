@@ -1,3 +1,4 @@
+import { visitFamily } from './familyLife'
 import { practicePosition } from './retraining'
 import { coachingLesson } from './coaching'
 import { trainPartner } from './partnership'
@@ -171,6 +172,10 @@ export function applyDailyAction(world: WorldState, action: ExtraAction): void {
       announce(world, 'news:extra:rest', '把时间留给恢复', '你减少了额外训练，专注于睡眠、拉伸和恢复。', 'club')
       break
     case 'family':
+      if (!visitFamily(world, true)) {
+        announce(world, 'news:extra:family', '本周已有家庭安排', '这次没有重复结算陪伴收益。', 'club')
+        break
+      }
       startStory(world, 'family')
       applyEffects(
         world,
