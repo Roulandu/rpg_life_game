@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import { Award, ChevronDown, Film, Flag, Trophy } from 'lucide-react'
+import { Award, ChevronDown, Film, Flag, Shirt, Trophy } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { museumItems, type Exhibit, type WorldState } from '../../../domain'
 import { useGameStore } from '../../../store'
+import { ShirtExchange } from '../matchday/ShirtExchange'
 import { CareerFilm } from './CareerFilm'
 
-const tabs = { cup: '奖杯', medal: '奖牌与个人奖', milestone: '里程碑' }
-const icons = { cup: Trophy, medal: Award, milestone: Flag }
+const tabs = { cup: '奖杯', medal: '奖牌与个人奖', milestone: '里程碑', shirt: '球衣' }
+const icons = { cup: Trophy, medal: Award, milestone: Flag, shirt: Shirt }
 type Kind = Exhibit['kind']
 
 function lockedForMatch(world: WorldState) {
@@ -68,6 +69,7 @@ export function Museum({ world }: { world: WorldState }) {
         <button type="button" className="btn-primary w-full" onClick={() => setFilm(true)}>
           <Film size={16} />播放生涯纪录片
         </button>
+        <ShirtExchange world={world} />
         <Shelf rows={rows} world={world} />
       </div>}
       {film && <CareerFilm world={world} close={() => setFilm(false)} />}

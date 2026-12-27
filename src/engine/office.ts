@@ -16,6 +16,7 @@ import { sponsorAction, sponsorshipReview } from './sponsorship'
 import { paidMarket } from './paidMarket'
 import { settleCash } from './cash'
 import { pushFinanceLedger } from './financeDaily'
+import { swapShirt } from './souvenirs'
 import { matchInProgress } from './dayContext'
 import { debrief, keepAppointment, reviewPromises } from './socialStory'
 import { interview } from './media'
@@ -96,6 +97,7 @@ function dispatch(w: WorldState, action: CareerAction) {
 }
 
 export function careerAction(w: WorldState, action: CareerAction): string | null {
+  if (action.type === 'swapShirt') return matchInProgress(w) ? null : swapShirt(w, action)
   if (w.retired || !w.office) return null
   if (action.type === 'celebrate') return celebrate(w, action)
   if (action.type === 'handOver') return handOver(w, action.id)

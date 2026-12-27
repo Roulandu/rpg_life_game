@@ -4,6 +4,7 @@ import { recordRivalMatch } from './rival'
 import { settleCelebrations } from './celebration'
 import { recordNickname } from './nicknames'
 import { recordBehavior } from './behavior'
+import { offerSwap } from './souvenirs'
 import { displayName, userEntryMinuteOf } from '../domain'
 import type { Fixture, MatchReport, Player, WorldState } from '../domain'
 import type { Rng } from '../lib'
@@ -199,6 +200,7 @@ export function finalizeLiveMatch(world: WorldState): MatchReport | null {
   const available = !user.injury && user.fitness >= 38
   const injured = separate ? settleCupUser(ctx) : settleUser(ctx)
   closeReport(ctx, injured)
+  offerSwap(world, report)
   settleCelebrations(world, report)
   recordNickname(world, report)
   recordBehavior(world, report, injured)

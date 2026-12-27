@@ -24,4 +24,10 @@ export const careerSteps: MigrationStep[] = [
   { from: 46, run: w => { if (w.office) w.office.nicknames ??= [] } },
   { from: 47, run: w => { if (w.office) w.office.celebrations ??= { passion: 0, quiet: 0, partner: 0, respect: 0 } } },
   { from: 48, run: w => { if (w.office) w.office.museum ??= {} } },
+  { from: 49, run: w => {
+    if (!w.office) return
+    const s = w.office.souvenirs ??= { shirts: [] }
+    const m = w.lastMatch
+    if (m && !m.lineups && s.offer?.game.fixture === m.fixtureId) delete s.offer
+  } },
 ]

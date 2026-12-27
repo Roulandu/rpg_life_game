@@ -1,4 +1,5 @@
 import { clubSchema, playerSchema } from './roster'
+import { validSouvenirs } from '../souvenirs'
 import { validMuseum } from '../museum'
 import { validCelebrations } from '../celebration'
 import { validNicknames } from '../nicknames'
@@ -167,6 +168,7 @@ export const worldSchema = z
   .refine(w => w.version < 18 || w.international !== undefined, { message: '缺少国际比赛记录' })
   .refine(w => w.version < 17 || w.office !== undefined, { message: '存档缺少职业记录' })
   .refine(w => w.version < 34 || Boolean(w.office?.publicity), { message: '缺少社交动态' })
+  .refine(w => w.version < 49 || validSouvenirs(w as unknown as WorldState), { message: '交换球衣记录无效' })
   .refine(w => w.version < 48 || validMuseum(w as unknown as WorldState), { message: '重温的荣誉不存在或时间无效' })
   .refine(w => w.version < 47 || validCelebrations(w as unknown as WorldState), { message: '进球庆祝与比赛记录不符' })
   .refine(w => w.version < 46 || validNicknames(w as unknown as WorldState), { message: '球迷外号与比赛来历不符' })

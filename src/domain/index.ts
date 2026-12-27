@@ -292,3 +292,5 @@ export { celebrationGuide, celebrationOptions, ownGoalToCelebrate, type Celebrat
 
 export { museumItems, type Exhibit } from './museum'
 export { careerFilm, type Chapter } from './documentary'
+
+export { gameCaption, matchSides, type GameSnapshot } from './souvenirs'
