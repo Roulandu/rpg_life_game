@@ -2,21 +2,30 @@ import type { HttpRequest } from '../transport'
 import { LlmError, type LlmConfig, type StructuredResult } from '../types'
 import {
   clampTemperature,
-  numberOrZero,
   parseJsonObject,
+  parseJsonBody,
+  parseModelOnly,
+  pingTestRequest,
+  usageFrom,
+  type NormalizedCall,
+  type NormalizedTurn,
   type ProviderAdapter,
   type ToolRequestInput,
+  type ToolSpec,
+  type TurnStep,
+  type TurnsRequestInput,
 } from './common'
 
 interface OpenAiMessage {
   content?: string | null
-  tool_calls?: { function?: { name?: string; arguments?: string } }[]
+  tool_calls?: { id?: string; type?: string; function?: { name?: string; arguments?: string } }[]
   function_call?: { name?: string; arguments?: string }
 }
 
-function matchingTool(message: OpenAiMessage | undefined, name: string) {
-  if (!Array.isArray(message?.tool_calls)) return undefined
-  return message.tool_calls.find(item => item?.function?.name === name)
+interface OpenAiResponse {
+  model?: string
+  choices?: { message?: OpenAiMessage }[]
+  usage?: { prompt_tokens?: number; completion_tokens?: number }
 }
 
 function endpoint(config: LlmConfig): string {
@@ -36,97 +45,134 @@ function tokenField(config: LlmConfig, maxTokens: number): Record<string, number
   return { [config.tokenParam === 'max_completion_tokens' ? 'max_completion_tokens' : 'max_tokens']: maxTokens }
 }
 
+function renderTurnStep(step: TurnStep): Record<string, unknown> {
+  if (step.role === 'user') return { role: 'user', content: step.text }
+  if (step.role === 'result') return { role: 'tool', tool_call_id: step.callId, content: step.content }
+  return {
+    role: 'assistant',
+    content: step.text || null,
+    tool_calls: step.calls.map(call => ({
+      id: call.id,
+      type: 'function',
+      function: { name: call.name, arguments: JSON.stringify(call.args) },
+    })),
+  }
+}
+
+function normalizeOpenAiCalls(message: OpenAiMessage | undefined): NormalizedCall[] {
+  const rawCalls: NonNullable<OpenAiMessage['tool_calls']> =
+    Array.isArray(message?.tool_calls)
+      ? message.tool_calls
+      : message?.function_call
+        ? [{ function: message.function_call }]
+        : []
+  const calls: NormalizedCall[] = []
+  for (const item of rawCalls) {
+    const fn = item?.function
+    if (!fn || typeof fn.name !== 'string') continue
+    calls.push({
+      id: typeof item?.id === 'string' ? item.id : undefined,
+      name: fn.name,
+      args: typeof fn.arguments === 'string' ? parseJsonObject(fn.arguments) : fn.arguments,
+    })
+  }
+  return calls
+}
+
+interface RequestArgs {
+  config: LlmConfig
+  apiKey: string
+  messages: unknown[]
+  tools: ToolSpec[]
+  toolChoice: unknown
+  maxTokens: number
+  extra?: Record<string, unknown>
+}
+
+function requestWithTools({ config, apiKey, messages, tools, toolChoice, maxTokens, extra = {} }: RequestArgs): HttpRequest {
+  return {
+    url: endpoint(config),
+    headers: headers(apiKey),
+    body: JSON.stringify({
+      model: config.model,
+      messages,
+      tools: tools.map(tool => ({
+        type: 'function',
+        function: { name: tool.name, description: tool.description, parameters: tool.parameters },
+      })),
+      tool_choice: toolChoice,
+      temperature: clampTemperature(config.temperature, 2),
+      ...tokenField(config, maxTokens),
+      ...extra,
+    }),
+  }
+}
+
+function messageAndText(data: OpenAiResponse) {
+  const message = data?.choices?.[0]?.message
+  const text = typeof message?.content === 'string' ? message.content : ''
+  return { message, text }
+}
+
+function responseUsage(data: OpenAiResponse) {
+  return usageFrom(data.usage?.prompt_tokens, data.usage?.completion_tokens)
+}
+
 export const openAiAdapter: ProviderAdapter = {
   buildToolRequest({ config, apiKey, system, user, tool, maxTokens }: ToolRequestInput): HttpRequest {
-    return {
-      url: endpoint(config),
-      headers: headers(apiKey),
-      body: JSON.stringify({
-        model: config.model,
-        messages: [
-          { role: 'system', content: system },
-          { role: 'user', content: user },
-        ],
-        tools: [
-          {
-            type: 'function',
-            function: {
-              name: tool.name,
-              description: tool.description,
-              parameters: tool.parameters,
-            },
-          },
-        ],
-        tool_choice: { type: 'function', function: { name: tool.name } },
-        temperature: clampTemperature(config.temperature, 2),
-        ...tokenField(config, maxTokens),
-      }),
-    }
+    return requestWithTools({
+      config,
+      apiKey,
+      messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+      tools: [tool],
+      toolChoice: { type: 'function', function: { name: tool.name } },
+      maxTokens,
+    })
   },
 
   parseToolResponse(bodyText: string, toolName: string): StructuredResult {
-    let data: {
-      model?: string
-      choices?: { message?: OpenAiMessage }[]
-      usage?: { prompt_tokens?: number; completion_tokens?: number }
-    }
-    try {
-      data = JSON.parse(bodyText)
-    } catch {
-      throw new LlmError('invalid', '供应商返回了非 JSON 响应')
-    }
-
-    const message = data?.choices?.[0]?.message
-    let rawArguments: string | undefined
-
-    const call = matchingTool(message, toolName)
-    if (call?.function?.arguments) {
-      rawArguments = call.function.arguments
-    } else if (message?.function_call?.name === toolName) {
-      rawArguments = message.function_call.arguments
-    } else if (typeof message?.content === 'string') {
-      rawArguments = message.content
-    }
-
-    if (!rawArguments) throw new LlmError('invalid', '响应里没有 submit 工具调用')
-
-    const input =
-      typeof rawArguments === 'string' ? parseJsonObject(rawArguments) : (rawArguments as unknown)
+    const data = parseJsonBody<OpenAiResponse>(bodyText)
+    const { message, text } = messageAndText(data)
+    const call = normalizeOpenAiCalls(message).find(item => item.name === toolName)
+    if (!call && !text) throw new LlmError('invalid', '响应里没有 submit 工具调用')
+    const input = call?.args ?? (text ? parseJsonObject(text) : undefined)
     if (!input || typeof input !== 'object') {
       throw new LlmError('invalid', '工具调用参数不是有效 JSON 对象')
     }
-
-    return {
-      input,
-      text: typeof message?.content === 'string' ? message.content : '',
-      usage: {
-        promptTokens: numberOrZero(data.usage?.prompt_tokens),
-        completionTokens: numberOrZero(data.usage?.completion_tokens),
-      },
-      model: data.model ?? null,
-    }
+    return { input, text, usage: responseUsage(data), model: data.model ?? null }
   },
 
   buildTestRequest(config: LlmConfig, apiKey: string): HttpRequest {
-    return {
-      url: endpoint(config),
-      headers: headers(apiKey),
-      body: JSON.stringify({
-        model: config.model,
-        messages: [{ role: 'user', content: 'ping' }],
-        temperature: 0,
-        ...tokenField(config, 1),
-      }),
-      timeoutMs: 20_000,
-    }
+    return pingTestRequest(endpoint(config), headers(apiKey), {
+      model: config.model,
+      temperature: 0,
+      ...tokenField(config, 1),
+    })
   },
 
-  parseTestResponse(bodyText: string): { model: string | null } {
-    try {
-      const data = JSON.parse(bodyText) as { model?: string }
-      return { model: data.model ?? null }
-    } catch {
-      return { model: null }
+  parseTestResponse: parseModelOnly,
+
+  buildTurnsRequest({ config, apiKey, system, steps, tools, forceTool, maxTokens }: TurnsRequestInput): HttpRequest {
+    return requestWithTools({
+      config,
+      apiKey,
+      messages: [{ role: 'system', content: system }, ...steps.map(renderTurnStep)],
+      tools,
+      toolChoice: forceTool ? { type: 'function', function: { name: forceTool } } : 'auto',
+      maxTokens,
+      extra: { parallel_tool_calls: false },
+    })
+  },
+
+  parseTurnsResponse(bodyText: string): NormalizedTurn {
+    const data = parseJsonBody<OpenAiResponse>(bodyText)
+    const { message, text } = messageAndText(data)
+    return {
+      calls: normalizeOpenAiCalls(message),
+      text,
+      contentInput: text ? parseJsonObject(text) : undefined,
+      usage: responseUsage(data),
+      model: data.model ?? null,
     }
   },
 }

@@ -2,22 +2,6 @@
   "version": 1,
   "tool": "oxlint",
   "entities": {
-    "src/llm/generate.ts::narrateWeek": {
-      "metrics": {
-        "complexity": {
-          "value": 16,
-          "max": 12
-        }
-      }
-    },
-    "src/llm/generate.ts::narrateWeek#2": {
-      "metrics": {
-        "functionLines": {
-          "value": 68,
-          "max": 60
-        }
-      }
-    },
     "src/llm/prompt.ts::buildWeekSnapshot": {
       "metrics": {
         "complexity": {
@@ -34,26 +18,10 @@
         }
       }
     },
-    "src/llm/providers/openai.ts::parseToolResponse": {
-      "metrics": {
-        "complexity": {
-          "value": 23,
-          "max": 12
-        }
-      }
-    },
     "src/ui/components/SeasonSummaryModal.tsx::SeasonSummaryModal": {
       "metrics": {
         "functionLines": {
           "value": 73,
-          "max": 60
-        }
-      }
-    },
-    "src/ui/screens/ScheduleScreen.tsx::ScheduleScreen": {
-      "metrics": {
-        "functionLines": {
-          "value": 64,
           "max": 60
         }
       }
@@ -105,7 +73,7 @@
     "tests/llm/generate.test.ts::<anonymous>": {
       "metrics": {
         "functionLines": {
-          "value": 96,
+          "value": 84,
           "max": 100
         }
       }

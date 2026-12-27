@@ -36,13 +36,19 @@ export class LlmError extends Error {
   readonly kind: LlmErrorKind
   readonly status?: number
   readonly retryable: boolean
+  readonly fatal: boolean
 
-  constructor(kind: LlmErrorKind, message: string, options?: { status?: number; retryable?: boolean }) {
+  constructor(
+    kind: LlmErrorKind,
+    message: string,
+    options?: { status?: number; retryable?: boolean; fatal?: boolean },
+  ) {
     super(message)
     this.name = 'LlmError'
     this.kind = kind
     this.status = options?.status
     this.retryable = options?.retryable ?? false
+    this.fatal = options?.fatal ?? false
   }
 }
 

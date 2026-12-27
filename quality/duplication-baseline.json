@@ -1,12 +1,9 @@
 {
   "version": 1,
   "total": {
-    "lines": 32193,
-    "duplicatedLines": 8,
-    "percentage": 0.02
+    "lines": 57440,
+    "duplicatedLines": 0,
+    "percentage": 0
   },
-  "files": {
-    "src/llm/prompt.ts": 9,
-    "src/ui/gameHelpers.ts": 9
-  }
+  "files": {}
 }

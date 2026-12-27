@@ -8,14 +8,16 @@ import {
   buildWeekUserPrompt,
   maxTokensForDensity,
 } from './prompt'
+import { MAX_READ_QUERIES, runReadQuery, validateReadArgs, type ReadContext } from './reads'
 import { SUBMIT_ACTION_SCHEMA, SUBMIT_WEEK_SCHEMA, sanitizeText, type SubmitWeek } from './schema'
-import { SUBMIT_ACTION_TOOL, SUBMIT_WEEK_TOOL } from './tools'
+import { READ_TOOLS, SUBMIT_ACTION_TOOL, SUBMIT_WEEK_TOOL } from './tools'
 import {
   LlmError,
   type LlmConfig,
   type LlmUsage,
   type StructuredResult,
 } from './types'
+import type { QueryRuntime } from './turns'
 import { actionUsedThisWeek } from './actions'
 
 export interface LlmSettingsLike {
@@ -61,13 +63,59 @@ function validateWeek(input: unknown, event: GameEvent | null): SubmitWeek {
   return parsed.data
 }
 
+function readQueries(ctx: ReadContext, onUsage?: (model: string | null, usage: LlmUsage) => void): QueryRuntime {
+  return {
+    tools: READ_TOOLS,
+    validate: validateReadArgs,
+    run: (name, args) => runReadQuery(name, args, ctx),
+    budget: { used: 0 },
+    maxPerTask: MAX_READ_QUERIES,
+    onUsage,
+  }
+}
+
 async function structuredAttempt(options: CallToolOptions) {
   try {
     return await callStructuredTool(options)
   } catch (error) {
-    if (error instanceof LlmError && error.kind === 'invalid' && error.status === undefined) return null
+    if (
+      error instanceof LlmError &&
+      error.kind === 'invalid' &&
+      error.status === undefined &&
+      !error.fatal
+    ) {
+      return null
+    }
     throw error
   }
+}
+
+async function submitWithValidation<T>(
+  options: CallToolOptions,
+  parse: (result: StructuredResult) => T,
+  retryHint: string,
+  onUsage?: (model: string | null, usage: LlmUsage) => void,
+): Promise<{ parsed: T; result: StructuredResult }> {
+  const baseUser = options.user
+  let user = baseUser
+  let lastError: unknown = null
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const result = await structuredAttempt({ ...options, user })
+    if (!result) {
+      user = `${baseUser}\n请按指定工具返回有效 JSON。`
+      continue
+    }
+    onUsage?.(result.model, result.usage)
+    try {
+      return { parsed: parse(result), result }
+    } catch (error) {
+      lastError = error
+      user = `${baseUser}\n\n上一次输出未通过校验：${
+        error instanceof Error ? error.message : '格式错误'
+      }。${retryHint}`
+    }
+  }
+  throw lastError instanceof LlmError ? lastError : new LlmError('invalid', '输出未通过校验')
 }
 
 export async function narrateWeek(options: {
@@ -84,47 +132,26 @@ export async function narrateWeek(options: {
   const { world, match, event, apiKey, settings } = options
   if (settings.narrativeDensity === 'off') throw new LlmError('config', '叙事密度已关闭。')
 
-  const config = configFromSettings(settings)
-  const system = buildWeekSystemPrompt(settings.narrativeDensity)
   const playedWorld: WorldState = {
     ...world,
     season: options.seasonPlayed,
     week: options.weekPlayed,
   }
-  const baseUser = buildWeekUserPrompt(world, match, event, playedWorld)
-  let user = baseUser
-  let lastError: unknown = null
-  let parsed: SubmitWeek | null = null
-  let result: StructuredResult | null = null
-
-  for (let attempt = 0; attempt < 2 && !parsed; attempt += 1) {
-    result = await structuredAttempt({
+  const { parsed, result } = await submitWithValidation(
+    {
       signal: options.signal,
-      config,
+      config: configFromSettings(settings),
       apiKey,
-      system,
-      user,
+      system: buildWeekSystemPrompt(settings.narrativeDensity),
+      user: buildWeekUserPrompt(world, match, event, playedWorld),
       tool: SUBMIT_WEEK_TOOL,
       maxTokens: maxTokensForDensity(settings.narrativeDensity),
-    })
-    if (!result) {
-      user = baseUser + '\n请按指定工具返回有效 JSON。'
-      continue
-    }
-    options.onUsage?.(result.model, result.usage)
-    try {
-      parsed = validateWeek(result.input, event)
-    } catch (error) {
-      lastError = error
-      user = `${baseUser}\n\n上一次输出未通过校验：${
-        error instanceof Error ? error.message : '格式错误'
-      }。请重新调用 submit_week，并严格遵守字段长度与 templateId 约束。`
-    }
-  }
-
-  if (!parsed || !result) {
-    throw lastError instanceof LlmError ? lastError : new LlmError('invalid', '叙事输出无法通过校验')
-  }
+      queries: readQueries({ world, match }, options.onUsage),
+    },
+    structured => validateWeek(structured.input, event),
+    '请重新调用 submit_week，并严格遵守字段长度与 templateId 约束。',
+    options.onUsage,
+  )
 
   return withMediaTitle(playedWorld, parsed, formatWeek(options, parsed, result))
 }
@@ -187,50 +214,39 @@ export async function generateChatReply(options: {
   onUsage?: (model: string | null, usage: LlmUsage) => void
 }): Promise<ChatReply> {
   const { world, playerMessage, apiKey, settings } = options
-  const config = configFromSettings(settings)
-  const system = buildChatSystemPrompt()
-  const baseUser = buildChatUserPrompt(
-    world,
-    world.aiChat ?? [],
-    playerMessage,
-    actionUsedThisWeek(world),
-  )
-  let user = baseUser
-  let lastError: unknown = null
-
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    const result = await structuredAttempt({
+  const { parsed, result } = await submitWithValidation(
+    {
       signal: options.signal,
-      config,
+      config: configFromSettings(settings),
       apiKey,
-      system,
-      user,
+      system: buildChatSystemPrompt(),
+      user: buildChatUserPrompt(
+        world,
+        world.aiChat ?? [],
+        playerMessage,
+        actionUsedThisWeek(world),
+      ),
       tool: SUBMIT_ACTION_TOOL,
       maxTokens: 500,
-    })
-    if (!result) {
-      user = baseUser + '\n请按指定工具返回有效 JSON。'
-      continue
-    }
-    options.onUsage?.(result.model, result.usage)
-    const parsed = SUBMIT_ACTION_SCHEMA.safeParse(result.input)
-    if (!parsed.success) {
-      lastError = new LlmError('invalid', parsed.error.issues[0]?.message ?? '对话字段不完整')
-      user = `${baseUser}\n\n上一次输出未通过校验：${
-        lastError instanceof Error ? lastError.message : '格式错误'
-      }。请重新调用 submit_action。`
-      continue
-    }
+      queries: readQueries({ world, match: null }, options.onUsage),
+    },
+    structured => {
+      const parsed = SUBMIT_ACTION_SCHEMA.safeParse(structured.input)
+      if (!parsed.success) {
+        throw new LlmError('invalid', parsed.error.issues[0]?.message ?? '对话字段不完整')
+      }
+      return parsed.data
+    },
+    '请重新调用 submit_action。',
+    options.onUsage,
+  )
 
-    return {
-      text: sanitizeText(parsed.data.replyZh, 400),
-      actionId: parsed.data.actionId,
-      usage: result.usage,
-      model: result.model,
-    }
+  return {
+    text: sanitizeText(parsed.replyZh, 400),
+    actionId: parsed.actionId,
+    usage: result.usage,
+    model: result.model,
   }
-
-  throw lastError instanceof LlmError ? lastError : new LlmError('invalid', '对话输出无法通过校验')
 }
 
 export function applyWeekNarrative(

@@ -69,3 +69,41 @@ export const SUBMIT_ACTION_TOOL: ToolSpec = {
     required: ['replyZh', 'actionId'],
   },
 }
+
+export const READ_PERSON_TOOL: ToolSpec = {
+  name: 'read_person',
+  description:
+    '只读查询：获取一个固定人物角色当前的关系信息。每次任务至多两次只读查询；查询不能改变任何事实。',
+  parameters: {
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+      role: {
+        type: 'string',
+        enum: ['coach', 'agent', 'teammate', 'family', 'media'],
+        description: '要查看的人物角色。',
+      },
+    },
+    required: ['role'],
+  },
+}
+
+export const READ_MATCH_TOOL: ToolSpec = {
+  name: 'read_match',
+  description:
+    '只读查询：获取本次任务已完赛比赛的有限统计。没有可读取的完赛结果时返回 available=false。',
+  parameters: {
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+      detail: {
+        type: 'string',
+        enum: ['player', 'team'],
+        description: 'player 查看自己的出场数据；team 查看比分与全场信息。',
+      },
+    },
+    required: ['detail'],
+  },
+}
+
+export const READ_TOOLS: ToolSpec[] = [READ_PERSON_TOOL, READ_MATCH_TOOL]

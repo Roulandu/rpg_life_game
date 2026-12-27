@@ -121,8 +121,8 @@ JSON Schema（与 `src/llm/tools.ts` 一致）：
 
 | Provider | 请求 | 响应解析 | 认证 |
 |---|---|---|---|
-| OpenAI / 兼容 | `POST /chat/completions`，`tools` + 强制 `tool_choice` | `choices[0].message.tool_calls` 或 `function_call` | `Authorization: Bearer` |
-| Anthropic | `POST /v1/messages`，`tools` + 强制 `tool_choice` | `content[]` 中的 `tool_use` | `x-api-key` + `anthropic-version` |
+| OpenAI / 兼容 | `POST /chat/completions`，单步强制 `tool_choice`；多步 `tools` 三件套 + `tool_choice: "auto"` + `parallel_tool_calls: false`，额度用尽后只暴露 submit 并强制 | `choices[0].message.tool_calls` 或 `function_call` | `Authorization: Bearer` |
+| Anthropic | `POST /v1/messages`，单步强制 `tool_choice`；多步 `tools` 三件套 + `{type:"auto"}`，额度用尽后强制 submit | `content[]` 中的 `tool_use` | `x-api-key` + `anthropic-version` |
 
 `baseUrl` 可覆盖默认地址；代理部署见 `docs/00-项目文档/04-接口与数据/05-LLM代理配置.md`。
 
@@ -137,8 +137,8 @@ JSON Schema（与 `src/llm/tools.ts` 一致）：
 
 ### 生成层
 
-- `narrateWeek` 对 Zod 或模板不一致错误重试一次，`generateChatReply` 对 Zod 错误重试一次。每次任务至多两次结构化调用。
-- 两者的可选参数 `onUsage(model, usage)` 在工具响应解析后、业务字段校验前调用一次。返回值保留最终响应的用量。Store 按回调逐次记录，成功与回退均只合并一次。未解析的响应不估算，过期任务不能向其他存档写账。见 CHG-20261226-014 和 `tests/store/aiUsage.test.ts`。
+- `narrateWeek` 对 Zod 或模板不一致错误重试一次，`generateChatReply` 对 Zod 错误重试一次。提交校验至多两次；每次任务另有至多两次只读查询（见 X03，两次提交尝试共享该额度）。
+- 两者的可选参数 `onUsage(model, usage)` 在工具响应解析后、业务字段校验前调用一次；多步模式下查询轮次按请求逐次上报，与最终提交分开计量，取消后不再产生新调用。返回值保留最终响应的用量。Store 按回调逐次记录，成功与回退均只合并一次。未解析的响应不估算，过期任务不能向其他存档写账。见 CHG-20261226-014、CHG-20261227-029 和 `tests/store/aiUsage.test.ts`。
 - 仍失败则抛 `LlmError('invalid')`，由 store 降级为本地模板叙事或提示错误。
 
 ### 错误类型
@@ -182,6 +182,7 @@ JSON Schema（与 `src/llm/tools.ts` 一致）：
 | `narrativeDensity = off` | 不生成叙事 |
 | 网络/CORS 失败 | 提示错误，保留引擎结果与模板 |
 | 模型返回非法 JSON/字段 | 重试一次，仍失败则降级 |
+| 查询越界参数 / 重复编号 / 并行提案 / 超出两次 | 立即终止（`invalid`，不重试），保留模板 |
 | 模型试图新增事件 | 校验失败，不写入 |
 | 模型试图改比分 | 协议上没有该字段，无法写入 |
 | 生成期间玩家推进了周次 | 用 `season/week/saveId` 校验，丢弃过期结果 |
@@ -193,6 +194,8 @@ JSON Schema（与 `src/llm/tools.ts` 一致）：
 | 工具 schema 校验 | `tests/llm/validation.test.ts` |
 | 叙事生成与重试 | `tests/llm/generate.test.ts` |
 | Provider 请求/解析 | `tests/llm/providers.test.ts` |
+| 受限多步查询协议与上限 | `tests/llm/toolTurns.test.ts` |
+| 故障、取消与回退 HTTP 集成 | `tests/llm/msw.test.ts` |
 | store 编排与降级 | `tests/store/store.test.ts` |
 
 ## 变更记录
@@ -200,6 +203,7 @@ JSON Schema（与 `src/llm/tools.ts` 一致）：
 | 日期 | 变更 | 关联 |
 |---|---|---|
 | 2026-10-26 | 初版：工具 schema、校验、重试、权限与降级 | ADR 0001 |
+| 2026-12-27 | X03：新增 `read_person` / `read_match` 只读查询与多步协议 | CHG-20261227-029 |
 
 ## M5.2 周叙事工具扩展
 
@@ -216,3 +220,42 @@ submit_week 请求区分回顾截止和结算后状态。前者由 seasonPlayed�
 ## X02 解析与取消
 
 narrateWeek、generateChatReply、callStructuredTool 的选项接受 signal?: AbortSignal。信号只在本地使用，发送前、等待响应中、传输退避期均可取消，返回不可重试的 cancelled。单次传输仍最多尝试三次。结构化响应无法解析与工具参数非法共享两次生成机会，带 HTTP 状态的不可重试错误不进入校验重试。仅已解析的用量进入统计，不推断供应商账单。
+
+## X03 受限多步工具查询
+
+周报与聊天的每次生成任务允许模型在最终提交前做至多两次只读查询，再给出一次提交。实现位于 `src/llm/turns.ts`（循环与协议）和 `src/llm/reads.ts`（数据读取）。
+
+```mermaid
+sequenceDiagram
+  participant G as llm/generate
+  participant T as llm/turns
+  participant A as Provider 适配器
+  participant P as 外部模型
+  G->>T: runToolTask(submit + 只读工具)
+  T->>A: buildTurnsRequest
+  A->>P: tool_choice=auto，禁并行
+  P-->>A: 至多一个 tool_call（查询或提交）
+  A-->>T: 归一化轮次 + usage
+  T->>T: 查询：校验→只读执行→记用量→追加轮次
+  T->>A: 额度用尽后只暴露 submit 并强制
+  T-->>G: 仅提交参数 + 最终 usage
+```
+
+### 工具三：`read_person`
+
+只读查询固定人物角色的关系信息。参数 `{ role }`，`role` 枚举：`coach | agent | teammate | family | media`。同名角色取信任最高者。返回 `available、role、name、trust、tension、summary（≤80 字）、lastInteractionWeek`；没有该角色时返回 `{"available":false}`。
+
+### 工具四：`read_match`
+
+只读查询本次任务已完赛比赛的有限统计。参数 `{ detail }`，枚举 `player | team`。数据源为本次结算的比赛，聊天入口退回存档 `lastMatch`；比赛不存在或 `status !== 'final'` 时返回 `{"available":false}`。`player` 返回出场、首发、分钟、进球、助攻、评分、位置；`team` 返回队名、比分、全场最佳与上座人数。不返回事件流、阵容或其他球队数据。
+
+### 协议边界
+
+1. 每次任务至多两次只读查询；查询额度在两次提交校验重试之间共享，不刷新。
+2. 每轮响应只允许一个工具调用；并行提案（同轮多个 tool_call）视为协议违规，立即终止。
+3. 查询调用必须有非空且未出现过的 `id`；缺失或重复编号立即终止。周报回传时按模型给出的 `tool_use id` 原样关联 `tool_result`。
+4. 查询参数经 `zod .strict()` 本地校验，拒绝越界字段（如 `file`）、越界枚举（如 `role=admin`）与未知工具名；违规立即终止，不追加工具消息。
+5. 提交参数同样严格：`SUBMIT_WEEK_SCHEMA` / `SUBMIT_ACTION_SCHEMA` 为 `.strict()`，多带 `effects` 等越权数值字段直接拒绝。
+6. 查询结果只读自本次任务的快照，执行器不写世界、不落盘；轮次历史仅存活于当前任务内存，任务结束或校验重试重建消息后即丢弃，存档结构不变。
+7. 查询轮次逐次经 `onUsage` 记用量；取消（AbortSignal）后停止后续请求，已发生请求照常计量。
+8. 最终行动仍由引擎校验并结算，工具循环不绕过 `applyChatActionProposal`。

@@ -5,6 +5,8 @@ modules: [llm, store, platform, ui]
 code:
   - src/llm/generate.ts
   - src/llm/client.ts
+  - src/llm/turns.ts
+  - src/llm/reads.ts
   - src/llm/prompt.ts
   - src/llm/tools.ts
   - src/llm/schema.ts
@@ -24,10 +26,12 @@ tests:
   - tests/llm/generate.test.ts
   - tests/llm/providers.test.ts
   - tests/llm/validation.test.ts
+  - tests/llm/toolTurns.test.ts
+  - tests/llm/msw.test.ts
   - tests/ui/settings.test.tsx
   - tests/ui/inbox.test.tsx
 diagrams: [sequence]
-last_reviewed: 2026-10-29
+last_reviewed: 2026-12-27
 ---
 
 # AI GM / Agent
@@ -66,13 +70,14 @@ sequenceDiagram
   C-->>S: 延迟 / 错误
   U->>S: 推进一周
   S->>G: narrateWeek(world, match, event)
-  G->>C: callStructuredTool(submit_week)
-  C->>P: 强制 tool_choice
-  P-->>C: tool_use
-  C-->>G: 原始参数 + usage
+  G->>C: callStructuredTool(submit_week + 只读查询)
+  C->>P: tool_choice=auto（多步）或强制（单步）
+  P-->>C: tool_use / 查询调用
+  C->>C: 至多两次只读查询，逐次记用量
+  C-->>G: 仅最终提交参数 + usage
   G->>G: Zod 校验 + templateId 校验 + sanitize
   alt 校验失败
-    G->>C: 带错误原因重试一次
+    G->>C: 带错误原因重试一次（丢弃查询历史）
   end
   G-->>S: narrative / error
   S->>DB: 持久化 aiNarrative 与 usage
@@ -98,7 +103,7 @@ sequenceDiagram
 ### 周叙事
 
 - 输入：推进后的 `world`、本周 `match`、本周 `event`、`weekPlayed`、`seasonPlayed`、API Key、设置。
-- 使用 `submit_week` 工具，强制模型调用。
+- 使用 `submit_week` 工具提交；提交前可至多两次调用 `read_person` / `read_match` 只读查询核对事实（见 X03）。
 - 模型只能：
   - 写 `headlineZh`（≤24 字）。
   - 写 `narrativeZh`（≤800 字）。
@@ -112,7 +117,7 @@ sequenceDiagram
 
 - 输入经 `sanitizeText(message, 400)`；空文本拒绝。
 - 回车发送、Shift+回车换行；输入法组字中的回车（`isComposing` 或 keyCode 229）不触发发送。
-- 使用 `submit_action` 工具，返回 `replyZh`（≤400 字）与固定 `actionId`。
+- 使用 `submit_action` 工具，返回 `replyZh`（≤400 字）与固定 `actionId`；提交前同样可至多两次只读查询（见 X03）。
 - 行动效果由 `src/llm/actions.ts` 固定：
 
 | actionId | 效果 |
@@ -175,6 +180,7 @@ sequenceDiagram
 | HTTP 429 | 提示请求受限，稍后重试 |
 | 5xx/408/网络/超时 | 自动重试；仍失败则提示 |
 | 模型返回非 JSON 或无工具调用 | 校验失败，重试一次后降级 |
+| 查询越界参数/重复编号/并行提案/超额查询 | 立即终止并降级，不重试、不追加工具消息 |
 | 字段超长/缺失 | Zod 拒绝，重试一次后降级 |
 | 模型新增事件/改 templateId | 校验失败，不写入 |
 | 模型试图改比分 | 协议没有该字段，无法写入 |
@@ -206,6 +212,8 @@ sequenceDiagram
 | 工具 schema、长度、templateId | `tests/llm/validation.test.ts` |
 | 叙事生成、重试、事件改写 | `tests/llm/generate.test.ts` |
 | OpenAI/Anthropic 请求与解析 | `tests/llm/providers.test.ts` |
+| 受限多步查询：上限、编号、越权参数、用量 | `tests/llm/toolTurns.test.ts` |
+| 故障注入与取消回退（MSW） | `tests/llm/msw.test.ts` |
 | store 编排、Key、降级、并发 | `tests/store/store.test.ts` |
 | 设置页与聊天 UI 烟测 | `tests/ui/smoke.test.tsx`、`tests/ui/settings.test.tsx`、`tests/ui/inbox.test.tsx` |
 | 主页「继续对话」直达聊天页 | `tests/ui/inboxTab.test.ts`、`tests/ui/smoke.test.tsx` |
@@ -232,6 +240,7 @@ sequenceDiagram
 | 2026-10-29 | 对话输入框回车发送前检查输入法组字状态，避免中文上屏误发送 | 缺陷修复 P6 |
 | 2026-10-29 | 主页「继续对话」改为直达 `/inbox?tab=chat`，收件箱按查询参数初始化页签，缺省仍为事件页 | 缺陷修复 P8 |
 | 2026-11-02 | 周快照的【时间】行改用日标签（`第 3 周 · 周六 08-15`），【球员】与关系人一律取 `displayName`，与界面口径一致 | M1.4 中文人名 |
+| 2026-12-27 | X03：周报与聊天支持至多两次只读工具查询，协议上限、严格校验与逐次计量 | CHG-20261227-029 |
 
 ## 2026-12-26 规则更新
 
@@ -252,3 +261,7 @@ sequenceDiagram
 ## X02 故障与回退
 
 周报和聊天共用可选 signal。取消后不重试，不把迟到响应作为本轮结果。非法 JSON、缺失工具、字段超长和模板不符共享一次校验重试。HTTP 限流按传输策略处理。周报失败保留模板，对话动作仍需白名单校验。测试见 tests/llm/msw.test.ts 和 tests/platform/http.test.ts。
+
+## X03 受限多步工具查询
+
+周报和聊天允许模型先做至多两次只读查询（`read_person` 查固定角色关系、`read_match` 查已完赛统计），再提交一次最终结果。查询串行、每轮一个调用，编号缺失/重复、越界参数、未知工具、并行提案都立即终止并走既有降级。查询额度在提交校验重试间共享；轮次历史只存活于本次任务内存，重试和下一次任务都会丢弃。每个请求逐次经 `onUsage` 计量，取消后停止发起后续请求。查询只读快照，不写世界、不落盘，最终行动仍由引擎校验并结算。测试见 tests/llm/toolTurns.test.ts，协议细节见 Agent 工具契约的 X03 节。
