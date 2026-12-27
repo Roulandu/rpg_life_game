@@ -1,3 +1,4 @@
+import { duoScorer } from './partnership'
 import { advanceSequence, automaticAction, findAction } from './sequence'
 import { clamp, displayName, round1 } from '../domain'
 import type { KeyMoment, KeyMomentOption, MatchReport, MatchSide, Player, WorldState } from '../domain'
@@ -149,6 +150,7 @@ interface PreparedMoment {
 function prepareMoment(world: WorldState, momentId: string, optionId: string): PreparedMoment | null {
   const report = world.lastMatch
   if (!report) return null
+  if (optionId.startsWith('duo:') && !duoScorer(world, report, optionId)) return null
   const pending = findPendingOption(report, momentId, optionId)
   if (!pending) return null
   const user = world.players[world.playerId]
@@ -214,6 +216,12 @@ export function resolveKeyMoment(
     optionId,
     ...outcome,
     textZh: play.text ? displayName(user) + '：' + play.text : outcomeText(moment, choice, outcome.success, displayName(user)),
+  }
+  const partner = duoScorer(world, report, optionId)
+  if (partner) {
+    moment.outcome.textZh = outcome.success
+      ? displayName(user) + '送出直塞，' + displayName(partner) + '破门！两人击掌完成双人庆祝。'
+      : displayName(partner) + '前插，传球被后卫拦截。'
   }
   const settlement = { world, report, moment, user, outcome }
   return report.status === 'live'

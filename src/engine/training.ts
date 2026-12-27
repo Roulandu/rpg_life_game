@@ -1,3 +1,4 @@
+import { trainPartner } from './partnership'
 import { activityTerms, TRAINING_ATTRS, TRAINING_LABELS, clamp, displayName, overall, round1, roundAttr, styleSynergy } from '../domain'
 import type { Club, ExtraAction, Player, TrainingFocus, WorldState } from '../domain'
 import type { Rng } from '../lib'
@@ -112,6 +113,7 @@ export function applyDailyTraining(world: WorldState, focus: TrainingFocus): voi
     }
   }
 
+  trainPartner(world, focus)
   applyConditionDeltas(user, focus)
   grantExp(world, TRAINING_EXP[focus], 'training')
   trainInjury(world, focus, rng)

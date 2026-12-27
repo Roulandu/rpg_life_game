@@ -13,12 +13,18 @@ function track(a: Archive, p: Player, contacts: Set<string>, ending: boolean) {
   if (!ending && p.seasonStats.appearances) a.stats[p.id] = p.seasonStats
 }
 
-/** 普通球员由恒定种子恢复，人员流动、重要人物和新秀不能靠初始名单推断。 */
-export function rememberLeague(w: WorldState, fee: number, ending = false) {
-  const all = w.departed ??= {}
+function trackedContacts(w: WorldState) {
   const former = Object.values(w.international?.former ?? {}).flat()
   const contacts = new Set([...Object.keys(w.relationships), ...former.map(r => r.id)])
   if (w.office?.rival) contacts.add('rel:teammate:' + w.office.rival.id)
+  for (const pair of w.office?.duo?.pairs ?? []) contacts.add('rel:teammate:' + pair.id)
+  return contacts
+}
+
+/** 普通球员由恒定种子恢复，人员流动、重要人物和新秀不能靠初始名单推断。 */
+export function rememberLeague(w: WorldState, fee: number, ending = false) {
+  const all = w.departed ??= {}
+  const contacts = trackedContacts(w)
   const a: Archive = { season: w.season, clubs: {}, players: {}, contracts: {}, stats: {} }
   const code = w.clubs[w.clubId].countryCode
   for (const club of Object.values(w.clubs)) {

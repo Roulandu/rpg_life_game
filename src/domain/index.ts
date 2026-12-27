@@ -275,3 +275,5 @@ export { openSequences, sequenceView } from './sequence'
 export { behaviorKeys, behaviorGuide, newBehavior, traitLevel, type Behavior, type BehaviorKey } from './behavior'
 
 export { chooseRival, trackedPlayer, type Rival } from './rival'
+
+export { chemistry, activePartner, partnerOnPitch, type Partnership } from './partnership'

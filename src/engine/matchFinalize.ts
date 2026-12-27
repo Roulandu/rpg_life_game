@@ -1,3 +1,4 @@
+import { recordPartnership } from './partnership'
 import { recordRivalMatch } from './rival'
 import { recordBehavior } from './behavior'
 import { displayName, userEntryMinuteOf } from '../domain'
@@ -197,6 +198,7 @@ export function finalizeLiveMatch(world: WorldState): MatchReport | null {
   closeReport(ctx, injured)
   recordBehavior(world, report, injured)
   recordRivalMatch(world, report)
+  recordPartnership(world, report)
   settleLeagueContract(ctx, available)
   return report
 }

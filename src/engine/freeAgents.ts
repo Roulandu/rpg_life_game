@@ -1,3 +1,4 @@
+import { syncPartners } from './partnership'
 import { overall, round1 } from '../domain'
 import type { Club, Player, WorldState } from '../domain'
 import { affordable } from './recruitment'
@@ -67,6 +68,7 @@ export function exchange(w: WorldState, outgoing: Player, target: Player, fee: n
   seller.squadIds[b] = outgoing.id
   switchClub(w, outgoing, seller, fee > 0)
   switchClub(w, target, buyer, fee > 0)
+  syncPartners(w)
   return true
 }
 

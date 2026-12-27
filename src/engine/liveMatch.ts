@@ -1,3 +1,4 @@
+import { duoScorer, offerCombination } from './partnership'
 import { applyBehavior } from './behavior'
 import { displayName, openSequences, userEntryMinuteOf } from '../domain'
 import type { Fixture, KeyMomentOutcome, MatchReport, MatchSide, WorldState } from '../domain'
@@ -40,6 +41,7 @@ export function startUserMatch(world: WorldState, fixture: Fixture): MatchReport
   const report = createLiveReport(fixture, setup, keyMoments, attendance)
 
   applyBehavior(world, report)
+  offerCombination(world, report)
   openSequences(report)
   fixture.status = 'live'
   fixture.homeGoals = 0
@@ -107,7 +109,7 @@ export function applyLiveKeyMomentOutcome(
   const club = side === 'home' ? world.clubs[report.homeId] : world.clubs[report.awayId]
   if (!club) return
   const rng = createRng(world.seed, 'moment-assist', report.fixtureId, momentMinute)
-  const scorer = pickScorer({
+  const scorer = duoScorer(world, report, outcome.optionId) ?? pickScorer({
     world,
     club,
     rng,

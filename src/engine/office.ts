@@ -1,3 +1,4 @@
+import { choosePartner } from './partnership'
 import { rivalChallenge } from './rival'
 import { renewStaff, staffSession, offSeasonTeam } from './staffContracts'
 import { staffTalk } from './staffRoster'
@@ -60,6 +61,7 @@ function negotiateAbroad(w: WorldState, id: string) {
 
 function apply(w: WorldState, action: CareerAction) {
   switch (action.type) {
+    case 'partner': return choosePartner(w, action.id)
     case 'negotiateAbroad': return negotiateAbroad(w, action.id)
     case 'charity': case 'camp': return activity(w, action.type === 'camp')
     case 'debrief': return debrief(w, action.id)
