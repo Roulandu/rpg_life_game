@@ -1,3 +1,4 @@
+export { createSuccessor } from './successor'
 export { createClub, makeCoach } from './clubFactory'
 export {
   ENGINE_VERSION,

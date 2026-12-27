@@ -51,6 +51,7 @@ export interface GameStore {
   cancelAi: () => void
   init: () => Promise<void>
   refreshSaves: () => Promise<void>
+  startSuccessor: (spec: import('../domain').Successor) => Promise<boolean>
   createCareer: (options: CareerCreateOptions) => Promise<void>
   loadGame: (id: string) => Promise<boolean>
   actOnCareer: (action: CareerAction) => Promise<boolean>

@@ -11,6 +11,7 @@ import {
   replaceWithBackup,
   summarizeWorld,
 } from '../db'
+import { startSuccessor } from './successor'
 import { startChallenge } from '../engine'
 import { challengeOptions, displayName } from '../domain'
 import type { CareerCreateOptions, WorldState } from '../domain'
@@ -27,6 +28,7 @@ type CareerSlice = Pick<
   | 'init'
   | 'refreshSaves'
   | 'createCareer'
+  | 'startSuccessor'
   | 'loadGame'
   | 'saveNow'
   | 'removeSave'
@@ -244,6 +246,7 @@ export const createCareerSlice: StoreSlice<CareerSlice> = (set, get) => ({
 
   init: () => init(set),
   refreshSaves: () => refreshSaves(set),
+  startSuccessor: spec => startSuccessor(set, get, spec),
   createCareer: (options) => createCareer(set, get, options),
   loadGame: (id) => loadGame(set, get, id),
   saveNow: () => saveNow(set, get),

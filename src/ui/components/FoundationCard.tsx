@@ -50,7 +50,7 @@ export function FoundationCard({ world, busy }: { world: WorldState; busy: boole
       <ChevronDown size={15} className={open ? 'rotate-180' : ''} />
     </button>
     {open && <div className="space-y-3 pb-3 text-xs leading-relaxed">
-      <p>母队 · {d.team}（{d.source}）{d.counts.pitch > 0 && ' · 球场已建成'}</p>
+      <p>母队 · {d.team}（{d.source}）{d.founder && d.founder !== world.playerId ? ' · 前代创办的学校仍在招生' : d.counts.pitch > 0 && ' · 球场已建成'}</p>
       <p className="font-semibold">累计投入 {formatMoney(d.spent)} · 可用现金 {formatMoney(world.finance.balance)}</p>
       <Alumni world={world} d={d} />
       {!world.retired && <p>建球场和办学各一次，其他项目每季各一次。点击直接出资，金额记入活动支出。</p>}

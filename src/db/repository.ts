@@ -86,6 +86,27 @@ async function readWorld(id: string, preview: boolean): Promise<WorldState | nul
   return world
 }
 
+/** 事务内再核验父档，add 确保新档撞号也不覆盖任何既有记录。 */
+export async function saveSuccessor(sourceId: string, source: WorldState, next: WorldState) {
+  const world = assertWorld(next)
+  const id = createSaveId(world)
+  const summary = summarizeWorld(world, id)
+  const parent = world.office?.heritage?.ancestors.at(-1)
+  if (world.retired || world.seed !== source.seed || parent?.id !== source.playerId || world.season !== source.season) {
+    throw new Error('传承存档与原生涯不匹配')
+  }
+  const snapshot = canonicalStringify(source)
+  await db.transaction('rw', db.saves, db.meta, async () => {
+    const original = await readWorld(sourceId, true)
+    if (!original?.retired || canonicalStringify(original) !== snapshot) {
+      throw new Error('原存档已改变或不存在，请重新载入')
+    }
+    await db.saves.add({ id, summary, world })
+    await setLastSaveId(id)
+  })
+  return summary
+}
+
 export async function listSaves(): Promise<SaveSummary[]> {
   const records = await db.saves.toArray()
   const summaries: SaveSummary[] = []

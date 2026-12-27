@@ -16,10 +16,20 @@ import { generateWorld } from '../../src/world/generator'
 import { rival } from './keyMomentRivals'
 import { TEST_NOW, testOptions } from './career'
 
+// 全部选项使用同一份固定种子样本。只缓存球员，每次深拷贝，整季模拟仍独立建世。
+let sample: Player | undefined
+
+function freshSample(): Player {
+  if (!sample) {
+    const world = generateWorld(testOptions(), TEST_NOW)
+    sample = world.players[world.playerId]
+  }
+  return structuredClone(sample)
+}
+
 /** 一个位置的样本球员：所有属性拉平，绝技按需挂满级，用来量概率而不是量运气。 */
 export function balancePlayer(level = 0, moveId = ''): Player {
-  const world = generateWorld(testOptions(), TEST_NOW)
-  const player = world.players[world.playerId] as Player
+  const player = freshSample()
   for (const key of ATTR_KEYS) player.attributes[key] = 62
   player.moves = level === 0 ? [] : [{ moveId, level, progress: 0 }]
   return player

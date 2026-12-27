@@ -41,4 +41,5 @@ export const careerSteps: MigrationStep[] = [
   { from: 58, run: w => { if (w.office) w.office.foundation ??= recoverFoundation(w) } },
   { from: 59, run: w => { if (w.office) w.office.wall ??= [] } },
   { from: 60, run: w => { if (w.office) w.office.farewells ??= [] } },
+  { from: 61, run: w => { if (w.office) w.office.heritage ??= { ancestors: [] } } },
 ]

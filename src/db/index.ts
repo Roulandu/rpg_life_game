@@ -13,6 +13,7 @@ export {
   listSaves,
   loadWorld,
   saveWorld,
+  saveSuccessor,
   replaceWithBackup,
   setLastSaveId,
   summarizeWorld,

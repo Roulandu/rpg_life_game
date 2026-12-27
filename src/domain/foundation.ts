@@ -69,7 +69,7 @@ export function foundationOptions(w: WorldState) {
     const cost = costs[id]
     const [detail, blocked, target] = info[id]
     const once = id === 'pitch' || id === 'school'
-    const used = once ? d.counts[id] : d.recent.some(r => r.id === id && r.season === w.season)
+    const used = once ? !!d.founder || d.counts[id] : d.recent.some(r => r.id === id && r.season === w.season)
     const reason = used ? (once ? '已建成' : '本季已资助') : blocked || (w.finance.balance < cost ? '余额不足' : '')
     return { id, cost, label: labels[id], detail, target, reason }
   })
@@ -96,9 +96,16 @@ function validReceipts(w: WorldState, d: Foundation) {
   return d.recent.every(r => r.season < w.season || (r.season === w.season && r.week <= w.week))
 }
 
+function validFounder(w: WorldState, d: Foundation) {
+  if (!d.founder) return !d.counts.school
+  if (d.founder === w.playerId) return !!d.counts.school
+  return !d.counts.school && w.office?.heritage?.ancestors.some(a => a.id === d.founder && a.school)
+}
+
 export function validFoundation(w: WorldState) {
   const d = w.office?.foundation
-  if (!d || d.counts.pitch > 1 || d.counts.school > d.counts.pitch || !!d.founder !== !!d.counts.school) return false
+  if (!d || d.counts.pitch > 1 || d.counts.school > d.counts.pitch) return false
+  if (!validFounder(w, d)) return false
   if (d.spent !== ids.reduce((v, id) => v + d.counts[id] * costs[id], 0)) return false
   if (new Set(d.graduates.map(g => g.id)).size !== d.graduates.length) return false
   if (new Set(d.graduates.map(g => g.season)).size !== d.graduates.length) return false

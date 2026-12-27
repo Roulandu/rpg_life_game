@@ -263,12 +263,9 @@ export type { CupGame, CupTeam, ContinentalCup } from './international'
 export { leagueRules, promotionPlaces } from './leagueRules'
 export { migrateLoan, loanPay } from './loan'
 export { personalAssetTerms, type PersonalAsset } from './personalAssets'
-
 export { entryCategory, flowKeys, flowLabels, sumFlows, summarizeFlows, weeklyFlows } from './cashFlow'
 export type { CashFlow, FlowKey } from './cashFlow'
-
 export { openSequences, sequenceView } from './sequence'
-
 export { behaviorKeys, behaviorGuide, newBehavior, traitLevel, type Behavior, type BehaviorKey } from './behavior'
 export { chooseRival, trackedPlayer, type Rival } from './rival'
 export { chemistry, activePartner, partnerOnPitch, type Partnership } from './partnership'
@@ -288,6 +285,7 @@ export { squadIdentities, makeName, reserveClubName, rosterWeights, SQUAD_POSITI
 export {
   cupDraw, cupGroups, cupQualified, cupWeeks, nextWorldCup, advanceBracket, worldStage, type WorldCup, type WorldGame,
 } from './worldCup'
+export { inheritHistory, type Successor } from './heritage'
 export { farewellGuests, farewellHosts, farewellView, type FarewellGame, type FarewellChoice } from './farewell'
 export { ceremonies, wallProgress, sealedNumbers, stadiumCaption, type WallEntry, type Ceremony } from './legendWall'
 export { newFoundation, recoverFoundation, beneficiary, foundationOptions, graduateStatus, type Project, type Foundation } from './foundation'

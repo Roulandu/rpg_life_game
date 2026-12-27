@@ -1,4 +1,5 @@
 import { clubSchema, playerSchema } from './roster'
+import { validHeritage } from '../heritage'
 import { validFarewells } from '../farewell'
 import { validWall } from '../legendWall'
 import { validFoundation } from '../foundation'
@@ -179,6 +180,7 @@ export const worldSchema = z
   .refine(w => w.version < 18 || w.international !== undefined, { message: '缺少国际比赛记录' })
   .refine(w => w.version < 17 || w.office !== undefined, { message: '存档缺少职业记录' })
   .refine(w => w.version < 34 || Boolean(w.office?.publicity), { message: '缺少社交动态' })
+  .refine(w => w.version < 61 || validHeritage(w as unknown as WorldState), { message: '传承档案与退役记录不符' })
   .refine(w => w.version < 60 || validFarewells(w as unknown as WorldState), { message: '告别赛名单或进度无效' })
   .refine(w => w.version < 59 || validWall(w as unknown as WorldState), { message: '传奇荣誉或号码封存无效' })
   .refine(w => w.version < 58 || validFoundation(w as unknown as WorldState), { message: '公益投入或青训学籍无效' })
