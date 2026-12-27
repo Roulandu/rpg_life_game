@@ -1,22 +1,14 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { loadWorld } from '../../src/db'
 import { callStructuredTool } from '../../src/llm/client'
-import { narrateTurn } from '../../src/store/aiActions'
-import { useGameStore } from '../../src/store/gameStore'
 import { testOptions } from '../fixtures/career'
+import { narrateCurrent as narrate, state } from '../fixtures/aiStore'
 import { clearStore } from '../fixtures/storeHarness'
 
-vi.mock('../../src/platform/keyStore', async importActual => ({
-  ...await importActual<typeof import('../../src/platform/keyStore')>(),
-  getLoadedApiKey: () => 'test-key',
-}))
-vi.mock('../../src/llm/client', async importActual => ({
-  ...await importActual<typeof import('../../src/llm/client')>(),
-  callStructuredTool: vi.fn(),
-}))
+vi.mock('../../src/platform/keyStore', async i => (await import('../fixtures/aiMocks')).keyStoreMock(await i()))
+vi.mock('../../src/llm/client', async i => (await import('../fixtures/aiMocks')).clientMock(await i()))
 
 const call = vi.mocked(callStructuredTool)
-const state = useGameStore.getState
 const invalid = {
   model: 'gpt-4.1-mini', text: '', input: {},
   usage: { promptTokens: 1000, completionTokens: 500 },
@@ -32,14 +24,6 @@ beforeEach(async () => {
   await state().createCareer(testOptions())
   await state().updateSettings({ aiMode: 'llm', narrativeDensity: 'standard' })
 })
-
-async function narrate() {
-  const world = state().world!
-  await narrateTurn(useGameStore.setState, state, {
-    world, match: null, event: null, live: false, seasonTransition: null,
-    seasonPlayed: world.season, weekPlayed: world.week,
-  })
-}
 
 it('回归: 对话校验重试按每次响应模型计费并保存', async () => {
   call.mockResolvedValueOnce(invalid).mockResolvedValueOnce(second)

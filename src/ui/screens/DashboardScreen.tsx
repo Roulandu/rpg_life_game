@@ -18,7 +18,9 @@ export function DashboardScreen() {
   const advanceToNextEvent = useGameStore((state) => state.advanceToNextEvent)
   const aiBusy = useGameStore((state) => state.aiBusy)
   const aiError = useGameStore((state) => state.aiError)
+  const aiStreamText = useGameStore((state) => state.aiStreamText)
   const clearAiError = useGameStore((state) => state.clearAiError)
+  const cancelAi = useGameStore((state) => state.cancelAi)
   const [plannerOpen, setPlannerOpen] = useState(false)
 
   if (!world) return null
@@ -40,11 +42,13 @@ export function DashboardScreen() {
           busy={busy}
           aiBusy={aiBusy}
           aiError={aiError}
+          aiStreamText={aiStreamText}
           onFastForward={() => void advanceToNextEvent()}
           onAdvanceDay={() => void advanceDay()}
           onPlan={() => setPlannerOpen(true)}
           onDismissError={clearAiError}
           onContinueNarrative={() => navigate(INBOX_CHAT_PATH)}
+          onCancelAi={() => cancelAi()}
         />
 
         <DashboardSideColumn world={world} data={data} />

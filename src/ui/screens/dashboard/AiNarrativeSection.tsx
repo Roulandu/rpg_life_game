@@ -7,14 +7,19 @@ export function AiNarrativeSection({
   busy,
   error,
   narrative,
+  streamText,
   onDismiss,
   onContinue,
+  onCancel,
 }: {
   busy: boolean
   error: string | null
   narrative: AiNarrative | null
+  /** 流式叙事的实时前缀；非流式时为空。 */
+  streamText: string | null
   onDismiss: () => void
   onContinue: () => void
+  onCancel: () => void
 }) {
   return (
     <section className="mb-3" data-dashboard-block="week">
@@ -27,7 +32,11 @@ export function AiNarrativeSection({
       >
         本周 GM
       </SectionTitle>
-      {busy ? <NarrativeSkeleton /> : narrative ? <NarrativeCard narrative={narrative} onContinue={onContinue} /> : null}
+      {busy ? (
+        <NarrativeSkeleton streamText={streamText} onCancel={onCancel} />
+      ) : narrative ? (
+        <NarrativeCard narrative={narrative} onContinue={onContinue} />
+      ) : null}
       {error ? <AiErrorCard error={error} onDismiss={onDismiss} /> : null}
     </section>
   )

@@ -3,13 +3,32 @@ import type { AiNarrative } from '../../../domain'
 import { formatWeekLabel } from '../../../lib'
 import { Card } from '../../components/Card'
 
-export function NarrativeSkeleton() {
+export function NarrativeSkeleton({
+  streamText,
+  onCancel,
+}: {
+  streamText: string | null
+  onCancel: () => void
+}) {
   return (
     <Card className="space-y-2 p-4" aria-live="polite">
       <div className="h-3 w-28 animate-pulse rounded bg-card-2" />
-      <div className="h-2.5 w-full animate-pulse rounded bg-card-2" />
-      <div className="h-2.5 w-5/6 animate-pulse rounded bg-card-2" />
-      <p className="pt-1 text-[10px] text-dim">GM 正在撰写这周的故事，比赛与数值已经结算完毕。</p>
+      {streamText ? (
+        <p className="whitespace-pre-line text-[12px] leading-relaxed text-muted">{streamText}</p>
+      ) : (
+        <>
+          <div className="h-2.5 w-full animate-pulse rounded bg-card-2" />
+          <div className="h-2.5 w-5/6 animate-pulse rounded bg-card-2" />
+        </>
+      )}
+      <div className="flex items-center justify-between gap-2 pt-1">
+        <p className="text-[10px] text-dim">
+          {streamText ? 'GM 正在逐段写下这周的故事……' : 'GM 正在撰写这周的故事，比赛与数值已经结算完毕。'}
+        </p>
+        <button type="button" className="shrink-0 text-[10px] text-teal" onClick={onCancel}>
+          取消
+        </button>
+      </div>
     </Card>
   )
 }

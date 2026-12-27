@@ -144,6 +144,7 @@ sequenceDiagram
 - `aiUsage` 累计 prompt/completion token、调用次数与估算美元。
 - 价格表按模型名匹配，匹配不到使用保守默认值（输入 $1 / 百万 token，输出 $3 / 百万 token）。
 - 成本只做展示，不阻断调用。周叙事和对话按每次可解析的工具响应分别估算，包含字段或事件模板校验失败的响应。回退到模板前的请求仍可能计费，未收到可解析响应时无法推算供应商费用。
+- X04 起可选封顶：设置 `aiBudgetUsd` 后，`aiUsage.costUsd` 达到预算即不再发起周报与对话请求，直接保留离线模板并提示。预算按本档生涯累计口径比较，不按自然月重置。
 - CHG-20261226-014 由 `tests/store/aiUsage.test.ts` 核验按模型累计、回退保存、断网及跨存档隔离，`tests/ui/settings.test.tsx` 核验设置说明。
 
 ### 契约（提案化）
@@ -155,6 +156,7 @@ sequenceDiagram
 读写：
 
 - `world.settings`：Provider、模型、Base URL、网络模式、token 参数、温度、叙事密度、AI 模式、`rememberKey`。
+- `world.settings.streamNarrative`（可选布尔，缺省关闭）与 `world.settings.aiBudgetUsd`（可选美元预算，缺省或 ≤0 不限）。两者是只影响请求方式与调用前闸门的兼容扩展字段，旧档缺字段按默认值运行，不升存档版本。
 - `world.aiNarrative`、`world.aiChat`、`world.aiUsage`、`world.aiAction`。
 - `events[].title/body/source`（受约束改写）。
 
@@ -185,6 +187,9 @@ sequenceDiagram
 | 模型新增事件/改 templateId | 校验失败，不写入 |
 | 模型试图改比分 | 协议没有该字段，无法写入 |
 | 写作期间玩家推进 | 通过版本校验丢弃过期结果 |
+| 流式中途取消 | 立即终止读取，按取消处理，保留本地模板，迟到分片丢弃 |
+| 费用达到预算上限 | 不再请求模型，周报与对话改用离线模板并提示 |
+| 端点忽略流式开关回整段 JSON | 按非流式响应重新解析，不影响结果 |
 | Web CORS 失败 | 提示改用代理或 Android 原生模式 |
 | 费用/额度耗尽 | 显示供应商错误，保留本地结果 |
 
@@ -214,6 +219,9 @@ sequenceDiagram
 | OpenAI/Anthropic 请求与解析 | `tests/llm/providers.test.ts` |
 | 受限多步查询：上限、编号、越权参数、用量 | `tests/llm/toolTurns.test.ts` |
 | 故障注入与取消回退（MSW） | `tests/llm/msw.test.ts` |
+| 流式回合：两协议拼装、开关、中途取消、SSE 与部分 JSON 原语 | `tests/llm/stream.test.ts` |
+| 费用预算闸门与流式预览/取消的 store 编排 | `tests/store/aiBudget.test.ts`、`tests/llm/budget.test.ts` |
+| 浏览器流式端口：分片回调、取消、非 2xx 回读、原生缺省 | `tests/platform/http.test.ts` |
 | store 编排、Key、降级、并发 | `tests/store/store.test.ts` |
 | 设置页与聊天 UI 烟测 | `tests/ui/smoke.test.tsx`、`tests/ui/settings.test.tsx`、`tests/ui/inbox.test.tsx` |
 | 主页「继续对话」直达聊天页 | `tests/ui/inboxTab.test.ts`、`tests/ui/smoke.test.tsx` |
@@ -241,6 +249,7 @@ sequenceDiagram
 | 2026-10-29 | 主页「继续对话」改为直达 `/inbox?tab=chat`，收件箱按查询参数初始化页签，缺省仍为事件页 | 缺陷修复 P8 |
 | 2026-11-02 | 周快照的【时间】行改用日标签（`第 3 周 · 周六 08-15`），【球员】与关系人一律取 `displayName`，与界面口径一致 | M1.4 中文人名 |
 | 2026-12-27 | X03：周报与聊天支持至多两次只读工具查询，协议上限、严格校验与逐次计量 | CHG-20261227-029 |
+| 2026-12-27 | X04：周报可选流式显示（SSE 拼装、逐段预览、可取消），新增费用预算上限，达到后周报与对话改走离线模板；原生传输自动退回非流式 | CHG-20261227-031 |
 
 ## 2026-12-26 规则更新
 
@@ -265,3 +274,7 @@ sequenceDiagram
 ## X03 受限多步工具查询
 
 周报和聊天允许模型先做至多两次只读查询（`read_person` 查固定角色关系、`read_match` 查已完赛统计），再提交一次最终结果。查询串行、每轮一个调用，编号缺失/重复、越界参数、未知工具、并行提案都立即终止并走既有降级。查询额度在提交校验重试间共享；轮次历史只存活于本次任务内存，重试和下一次任务都会丢弃。每个请求逐次经 `onUsage` 计量，取消后停止发起后续请求。查询只读快照，不写世界、不落盘，最终行动仍由引擎校验并结算。测试见 tests/llm/toolTurns.test.ts，协议细节见 Agent 工具契约的 X03 节。
+
+## X04 流式叙事与费用预算
+
+`streamNarrative` 打开且传输层支持时，周报的 `submit_week` 请求改带各协议流式开关（OpenAI `stream + stream_options.include_usage`，Anthropic `stream`），`src/llm/stream.ts` 解析 SSE：工具参数增量拼接、`narrativeZh` 字段用部分 JSON 前缀提取回调到 store 的 `aiStreamText`，主页叙事骨架逐段显示并提供取消。拼装完成后仍走与非流式完全相同的 Zod 校验、事件模板核对与 `applyWeekNarrative` 提交，流式只搬运预览文本，不产生任何游戏事实；中途取消按 `cancelled` 终止并保留本地模板。Android 原生 HTTP 不支持 SSE，自动退回非流式；忽略流式开关回整段 JSON 的兼容端点同样按非流式重解析。`aiBudgetUsd` 是调用前闸门：周报与对话在发起请求前比较本档 `aiUsage.costUsd`，达到预算即不再请求模型，保留离线模板并提示。测试见 tests/llm/stream.test.ts、tests/llm/budget.test.ts 与 tests/store/aiBudget.test.ts。

@@ -39,12 +39,15 @@ export interface GameStore {
   aiKeyHint: string | null
   aiBusy: boolean
   aiError: string | null
+  /** 流式叙事的实时前缀；非流式或空闲时为 null，不进入存档。 */
+  aiStreamText: string | null
   themePreference: ThemePreference
   systemScheme: ColorScheme
   setThemePreference: (preference: ThemePreference) => void
   setSystemScheme: (scheme: ColorScheme) => void
   toggleTheme: () => void
   clearAiError: () => void
+  cancelAi: () => void
   init: () => Promise<void>
   refreshSaves: () => Promise<void>
   createCareer: (options: CareerCreateOptions) => Promise<void>

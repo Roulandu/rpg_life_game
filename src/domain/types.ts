@@ -244,6 +244,10 @@ export interface WorldState {
     tokenParam?: 'max_tokens' | 'max_completion_tokens'
     temperature?: number
     rememberKey?: boolean
+    /** 周报流式显示：缺省关闭，旧档无此字段按非流式处理。 */
+    streamNarrative?: boolean
+    /** 生涯累计费用预算（美元）：缺省或 ≤0 表示不限，达到后改用离线模板。 */
+    aiBudgetUsd?: number
   }
   aiNarrative?: AiNarrative
   aiChat?: AiChatMessage[]

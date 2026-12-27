@@ -4,7 +4,7 @@ import {
   getLoadedApiKey,
   saveApiKey as storeApiKey,
 } from '../platform'
-import { narrateTurn, sendChat } from './aiActions'
+import { cancelAi, narrateTurn, sendChat } from './aiActions'
 import { messageOf } from './helpers'
 import type { GameStore, StoreGet, StoreSet, StoreSlice } from './types'
 
@@ -16,10 +16,12 @@ type AiSlice = Pick<
   | 'testAi'
   | 'sendChat'
   | 'clearAiError'
+  | 'cancelAi'
   | 'aiKeyReady'
   | 'aiKeyHint'
   | 'aiBusy'
   | 'aiError'
+  | 'aiStreamText'
 >
 
 async function setApiKey(
@@ -86,6 +88,7 @@ export const createAiSlice: StoreSlice<AiSlice> = (set, get) => ({
   aiKeyHint: null,
   aiBusy: false,
   aiError: null,
+  aiStreamText: null,
 
   narrateTurn: (result) => narrateTurn(set, get, result),
   setApiKey: (key, remember) => setApiKey(set, get, key, remember),
@@ -93,4 +96,5 @@ export const createAiSlice: StoreSlice<AiSlice> = (set, get) => ({
   testAi: () => testAi(get),
   sendChat: (message) => sendChat(set, get, message),
   clearAiError: () => set({ aiError: null }),
+  cancelAi: () => cancelAi(set, get),
 })

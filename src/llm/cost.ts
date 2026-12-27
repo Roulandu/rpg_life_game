@@ -35,3 +35,9 @@ export function addUsage(existing: AiUsage | undefined, model: string, usage: Ll
     costUsd: Math.round(((existing?.costUsd ?? 0) + cost) * 1_000_000) / 1_000_000,
   }
 }
+
+/** 预算缺省或 ≤0 视为不限；累计花费达到上限后一律改走离线模板。 */
+export function isBudgetExhausted(budgetUsd: number | undefined, usage: AiUsage | undefined): boolean {
+  if (!budgetUsd || budgetUsd <= 0) return false
+  return (usage?.costUsd ?? 0) >= budgetUsd
+}

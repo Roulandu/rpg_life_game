@@ -13,11 +13,13 @@ interface MainColumnProps {
   busy: boolean
   aiBusy: boolean
   aiError: string | null
+  aiStreamText: string | null
   onFastForward: () => void
   onAdvanceDay: () => void
   onPlan: () => void
   onDismissError: () => void
   onContinueNarrative: () => void
+  onCancelAi: () => void
 }
 
 /** 主页主列：上一场 → 本周状态 → 今天 → 下一场 → 推进。 */
@@ -27,11 +29,13 @@ export function DashboardMainColumn({
   busy,
   aiBusy,
   aiError,
+  aiStreamText,
   onFastForward,
   onAdvanceDay,
   onPlan,
   onDismissError,
   onContinueNarrative,
+  onCancelAi,
 }: MainColumnProps) {
   return (
     <div data-testid="dashboard-main" className="min-w-0">
@@ -49,8 +53,10 @@ export function DashboardMainColumn({
         aiBusy={aiBusy}
         aiError={aiError}
         narrative={world.aiNarrative ?? null}
+        aiStreamText={aiStreamText}
         onDismiss={onDismissError}
         onContinue={onContinueNarrative}
+        onCancelAi={onCancelAi}
       />
 
       <TodaySection world={world} events={data.todayEvents} />

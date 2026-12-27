@@ -24,6 +24,8 @@ export interface LlmSettingsLike {
   provider: 'openai' | 'anthropic' | 'custom'
   model: string
   narrativeDensity: 'off' | 'lean' | 'standard' | 'rich'
+  streamNarrative?: boolean
+  aiBudgetUsd?: number
   baseUrl?: string
   networkMode?: 'auto' | 'direct' | 'native' | 'proxy'
   tokenParam?: 'max_tokens' | 'max_completion_tokens'
@@ -128,6 +130,8 @@ export async function narrateWeek(options: {
   settings: LlmSettingsLike
   signal?: AbortSignal
   onUsage?: (model: string | null, usage: LlmUsage) => void
+  /** 流式叙事的增量回调：仅在开关打开且传输层支持时触发。 */
+  onNarrative?: (partial: string) => void
 }): Promise<WeekNarration> {
   const { world, match, event, apiKey, settings } = options
   if (settings.narrativeDensity === 'off') throw new LlmError('config', '叙事密度已关闭。')
@@ -147,6 +151,9 @@ export async function narrateWeek(options: {
       tool: SUBMIT_WEEK_TOOL,
       maxTokens: maxTokensForDensity(settings.narrativeDensity),
       queries: readQueries({ world, match }, options.onUsage),
+      stream: settings.streamNarrative === true,
+      textField: 'narrativeZh',
+      onText: options.onNarrative,
     },
     structured => validateWeek(structured.input, event),
     '请重新调用 submit_week，并严格遵守字段长度与 templateId 约束。',

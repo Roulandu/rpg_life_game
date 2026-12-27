@@ -3,16 +3,15 @@
 import { anthropicAdapter } from './providers/anthropic'
 import type { NormalizedTurn, ProviderAdapter, ToolSpec, TurnStep } from './providers/common'
 import { openAiAdapter } from './providers/openai'
-import { createTransport, type LlmTransport } from './transport'
+import { errorFromResponse, makeTransport, retryAttempt } from './retry'
+import { streamToolTurn } from './stream'
+import type { LlmTransport } from './transport'
 import {
   LlmError,
   type LlmConfig,
-  type LlmErrorKind,
   type LlmUsage,
   type StructuredResult,
 } from './types'
-
-const RETRY_DELAYS_MS = [500, 1_400]
 
 export interface QueryBudget {
   used: number
@@ -36,6 +35,11 @@ export interface CallToolOptions {
   maxTokens: number
   signal?: AbortSignal
   queries?: QueryRuntime
+  /** 流式开关由调用方决定；传输层不支持时自动退回非流式。 */
+  stream?: boolean
+  /** 预览字段名与增量回调，仅流式回合触发。 */
+  textField?: string
+  onText?: (partial: string) => void
 }
 
 export function adapterFor(config: LlmConfig): ProviderAdapter {
@@ -47,83 +51,15 @@ export function assertConfig(config: LlmConfig, apiKey: string): void {
   if (!config.model.trim()) throw new LlmError('config', '请先在设置里填写模型名称。')
 }
 
-function detailFromBody(bodyText: string): string {
-  try {
-    const data = JSON.parse(bodyText) as {
-      error?: { message?: string } | string
-      message?: string
-    }
-    if (typeof data.error === 'string') return data.error
-    if (data.error?.message) return data.error.message
-    if (data.message) return data.message
-  } catch {
-    // 非 JSON 响应直接用截断文本。
-  }
-  return bodyText.slice(0, 240)
-}
-
-function errorKindForStatus(status: number): LlmErrorKind {
-  if (status === 401 || status === 403) return 'auth'
-  if (status === 429) return 'rate'
-  if (status === 404) return 'config'
-  if (status >= 500) return 'server'
-  return 'invalid'
-}
-
-function errorFromResponse(response: { status: number; bodyText: string }): LlmError {
-  const kind = errorKindForStatus(response.status)
-  const detail = detailFromBody(response.bodyText)
-  const prefix =
-    kind === 'auth'
-      ? '鉴权失败'
-      : kind === 'rate'
-        ? '请求受限'
-        : kind === 'config'
-          ? '接口地址或模型不存在'
-          : kind === 'server'
-            ? '供应商错误'
-            : '请求无效'
-  return new LlmError(kind, `${prefix}（HTTP ${response.status}）：${detail}`, {
-    status: response.status,
-    retryable: kind === 'rate' || kind === 'server' || response.status === 408,
-  })
-}
-
-function sleep(ms: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const abort = () => {
-      clearTimeout(timer)
-      reject(new LlmError('cancelled', '已取消重试'))
-    }
-    const timer = setTimeout(() => {
-      signal?.removeEventListener('abort', abort)
-      resolve()
-    }, ms)
-    if (signal?.aborted) abort()
-    else signal?.addEventListener('abort', abort, { once: true })
-  })
-}
-
 export async function sendWithRetry(
   transport: LlmTransport,
   request: Parameters<LlmTransport['send']>[0],
 ): Promise<{ status: number; bodyText: string }> {
-  let lastError: unknown
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    try {
-      const response = await transport.send(request)
-      if (response.status >= 200 && response.status < 300) return response
-      const error = errorFromResponse(response)
-      if (!error.retryable || attempt === 2) throw error
-      lastError = error
-    } catch (error) {
-      if (!(error instanceof LlmError)) throw error
-      if (!error.retryable || attempt === 2) throw error
-      lastError = error
-    }
-    await sleep(RETRY_DELAYS_MS[attempt] ?? 1_400, request.signal)
-  }
-  throw lastError instanceof LlmError ? lastError : new LlmError('network', '请求失败')
+  return retryAttempt(request.signal, async () => {
+    const response = await transport.send(request)
+    if (response.status >= 200 && response.status < 300) return response
+    throw errorFromResponse(response)
+  })
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -191,13 +127,14 @@ export async function runToolTask(options: CallToolOptions): Promise<StructuredR
   const queries = options.queries
   if (!queries) throw new LlmError('config', '缺少只读查询上下文')
   const adapter = adapterFor(options.config)
-  const transport = createTransport(options.config.networkMode ?? 'auto')
+  const transport = makeTransport(options.config)
   const steps: TurnStep[] = [{ role: 'user', text: options.user }]
   const seen = new Set<string>()
 
   for (;;) {
     if (options.signal?.aborted) throw new LlmError('cancelled', '已取消工具查询')
     const left = queries.maxPerTask - queries.budget.used
+    const useStream = Boolean(options.stream) && transport.canStream
     const request = adapter.buildTurnsRequest({
       config: options.config,
       apiKey: options.apiKey,
@@ -206,9 +143,18 @@ export async function runToolTask(options: CallToolOptions): Promise<StructuredR
       tools: left > 0 ? [options.tool, ...queries.tools] : [options.tool],
       forceTool: left > 0 ? null : options.tool.name,
       maxTokens: options.maxTokens,
+      stream: useStream,
     })
-    const response = await sendWithRetry(transport, { ...request, signal: options.signal })
-    const turn = adapter.parseTurnsResponse(response.bodyText)
+    const turn = useStream
+      ? await streamToolTurn(
+          adapter,
+          transport,
+          { ...request, signal: options.signal },
+          { field: options.textField, onText: options.onText },
+        )
+      : adapter.parseTurnsResponse(
+          (await sendWithRetry(transport, { ...request, signal: options.signal })).bodyText,
+        )
     const action = classifyTurn(turn, options.tool.name)
     if (action.kind === 'submit') return action.result
     executeQuery(action, { queries, left, seen, steps, turn })

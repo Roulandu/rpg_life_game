@@ -9,6 +9,7 @@ import {
   generateChatReply,
   narrateWeek,
 } from '../llm'
+import { budgetHit, interruptTask, startTask } from './aiTask'
 import { sanitizeText } from '../llm'
 import { describeLlmError } from '../llm'
 import { getLoadedApiKey } from '../platform'
@@ -25,6 +26,7 @@ interface NarrationInput {
   season: number
   week: number
   taskId: number
+  signal?: AbortSignal
 }
 
 interface ChatInput {
@@ -35,13 +37,22 @@ interface ChatInput {
   season: number
   week: number
   taskId: number
+  signal?: AbortSignal
 }
 
 let aiTaskSeq = 0
 
 export function invalidateAi(set: StoreSet): void {
   aiTaskSeq++
-  set({ aiBusy: false, aiError: null })
+  interruptTask()
+  set({ aiBusy: false, aiError: null, aiStreamText: null })
+}
+
+/** 玩家主动终止当前 AI 任务：中断请求、丢弃迟到结果，保留本地模板。 */
+export function cancelAi(set: StoreSet, get: StoreGet): void {
+  if (!get().aiBusy) return
+  invalidateAi(set)
+  set({ aiError: 'AI 生成已取消，本周保留本地模板叙事。' })
 }
 
 function buildUserMessage(
@@ -96,7 +107,7 @@ function appendAssistantReply(
 }
 
 function clearBusyIfCurrent(set: StoreSet, taskId: number): void {
-  if (aiTaskSeq === taskId) set({ aiBusy: false })
+  if (aiTaskSeq === taskId) set({ aiBusy: false, aiStreamText: null })
 }
 
 function freshWorld(
@@ -131,7 +142,7 @@ async function commitAiWorld(
 ): Promise<void> {
   world.updatedAt = new Date().toISOString()
   if (aiTaskSeq !== taskId || get().saveId !== saveId) return
-  set({ world, aiBusy: false })
+  set({ world, aiBusy: false, aiStreamText: null })
   const result = await persist(world, saveId)
   if (aiTaskSeq !== taskId || get().saveId !== saveId) return
   if (result.ok) {
@@ -151,7 +162,7 @@ function trackUsage() {
     async failed(set: StoreSet, get: StoreGet, input: ChatInput | NarrationInput, message: string) {
       if (aiTaskSeq !== input.taskId) return
       const current = currentSaveWorld(get, input.saveId)
-      set({ aiBusy: false, aiError: message })
+      set({ aiBusy: false, aiError: message, aiStreamText: null })
       if (!current || !attempts.length) return
       const next = structuredClone(current)
       this.apply(next)
@@ -172,6 +183,10 @@ async function runNarration(set: StoreSet, get: StoreGet, input: NarrationInput)
       apiKey: input.apiKey,
       settings: input.world.settings,
       onUsage: meter.onUsage,
+      signal: input.signal,
+      onNarrative: partial => {
+        if (aiTaskSeq === input.taskId) set({ aiStreamText: partial })
+      },
     })
     const current = freshWorld(get, input.saveId, input.season, input.week)
     if (!current) {
@@ -205,11 +220,17 @@ export async function narrateTurn(
     set({ aiError: '还没有保存 API Key，本周使用本地模板叙事。' })
     return
   }
+  if (budgetHit(world)) {
+    set({ aiError: 'AI 费用已达预算上限，本周改用离线模板叙事。' })
+    return
+  }
   const season = world.season
   const week = world.week
   const taskId = ++aiTaskSeq
   set({ aiBusy: true, aiError: null })
-  await runNarration(set, get, { world, saveId, apiKey, result, season, week, taskId })
+  await runNarration(set, get, {
+    world, saveId, apiKey, result, season, week, taskId, signal: startTask(),
+  })
 }
 
 async function deliverChatReply(
@@ -225,6 +246,7 @@ async function deliverChatReply(
       apiKey: input.apiKey,
       settings: input.world.settings,
       onUsage: meter.onUsage,
+      signal: input.signal,
     })
     const current = currentSaveWorld(get, input.saveId)
     if (!current) {
@@ -258,6 +280,10 @@ export async function sendChat(set: StoreSet, get: StoreGet, message: string): P
     set({ aiError: '请先在设置里保存 API Key。' })
     return
   }
+  if (budgetHit(world)) {
+    set({ aiError: 'AI 费用已达预算上限，对话改用离线模板。' })
+    return
+  }
   const season = world.season
   const week = world.week
   const withUser = structuredClone(world)
@@ -266,6 +292,8 @@ export async function sendChat(set: StoreSet, get: StoreGet, message: string): P
     buildUserMessage(world, text, season, week, new Date().toISOString()),
   ].slice(-40)
   const taskId = ++aiTaskSeq
-  set({ world: withUser, aiBusy: true, aiError: null })
-  await deliverChatReply(set, get, { world: withUser, saveId, text, apiKey, season, week, taskId })
+  set({ world: withUser, aiBusy: true, aiError: null, aiStreamText: null })
+  await deliverChatReply(set, get, {
+    world: withUser, saveId, text, apiKey, season, week, taskId, signal: startTask(),
+  })
 }

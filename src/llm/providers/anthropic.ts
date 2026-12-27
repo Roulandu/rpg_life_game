@@ -9,11 +9,13 @@ import {
   type NormalizedCall,
   type NormalizedTurn,
   type ProviderAdapter,
+  type StreamFragments,
   type ToolRequestInput,
   type ToolSpec,
   type TurnStep,
   type TurnsRequestInput,
 } from './common'
+import { parseEventJson } from './common'
 
 interface AnthropicBlock {
   type?: string
@@ -105,7 +107,7 @@ function responseUsage(data: AnthropicResponse) {
 }
 
 export const anthropicAdapter: ProviderAdapter = {
-  buildToolRequest({ config, apiKey, system, user, tool, maxTokens }: ToolRequestInput): HttpRequest {
+  buildToolRequest({ config, apiKey, system, user, tool, maxTokens, stream }: ToolRequestInput): HttpRequest {
     return requestWithTools(
       config,
       apiKey,
@@ -115,6 +117,7 @@ export const anthropicAdapter: ProviderAdapter = {
         temperature: clampTemperature(config.temperature, 1),
         system,
         messages: [{ role: 'user', content: user }],
+        ...(stream ? { stream: true } : {}),
       },
       [tool],
       { type: 'tool', name: tool.name },
@@ -145,7 +148,7 @@ export const anthropicAdapter: ProviderAdapter = {
 
   parseTestResponse: parseModelOnly,
 
-  buildTurnsRequest({ config, apiKey, system, steps, tools, forceTool, maxTokens }: TurnsRequestInput): HttpRequest {
+  buildTurnsRequest({ config, apiKey, system, steps, tools, forceTool, maxTokens, stream }: TurnsRequestInput): HttpRequest {
     return requestWithTools(
       config,
       apiKey,
@@ -155,6 +158,7 @@ export const anthropicAdapter: ProviderAdapter = {
         temperature: clampTemperature(config.temperature, 1),
         system,
         messages: steps.map(renderTurnStep),
+        ...(stream ? { stream: true } : {}),
       },
       tools,
       forceTool ? { type: 'tool', name: forceTool } : { type: 'auto' },
@@ -170,4 +174,49 @@ export const anthropicAdapter: ProviderAdapter = {
       model: data.model ?? null,
     }
   },
+
+  streamEvent(data: string): StreamFragments {
+    const parsed = parseEventJson(data)
+    if (!parsed) return {}
+    switch (parsed.type) {
+      case 'message_start': return messageStartFrag(parsed)
+      case 'content_block_start': return blockStartFrag(parsed)
+      case 'content_block_delta': return blockDeltaFrag(parsed)
+      case 'message_delta': return usageOf(parsed)
+      default: return {}
+    }
+  },
+}
+
+function messageStartFrag(parsed: Record<string, unknown>): StreamFragments {
+  const message = parsed.message as Record<string, unknown> | undefined
+  return {
+    model: typeof message?.model === 'string' ? message.model : undefined,
+    ...usageOf({ usage: message?.usage }),
+  }
+}
+
+function blockStartFrag(parsed: Record<string, unknown>): StreamFragments {
+  const block = parsed.content_block as Record<string, unknown> | undefined
+  if (block?.type !== 'tool_use') return {}
+  return {
+    callId: typeof block.id === 'string' ? block.id : undefined,
+    callName: typeof block.name === 'string' ? block.name : undefined,
+  }
+}
+
+function blockDeltaFrag(parsed: Record<string, unknown>): StreamFragments {
+  const delta = parsed.delta as Record<string, unknown> | undefined
+  if (delta?.type === 'input_json_delta' && typeof delta.partial_json === 'string') {
+    return { argsDelta: delta.partial_json }
+  }
+  if (delta?.type === 'text_delta' && typeof delta.text === 'string') {
+    return { textDelta: delta.text }
+  }
+  return {}
+}
+
+function usageOf(parsed: Record<string, unknown>): StreamFragments {
+  const usage = parsed.usage as Record<string, unknown> | undefined
+  return usage ? { usage: usageFrom(usage.input_tokens, usage.output_tokens) } : {}
 }

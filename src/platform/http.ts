@@ -32,6 +32,8 @@ export class HttpError extends Error {
 export interface HttpPort {
   readonly kind: 'browser' | 'native'
   send(request: HttpRequest): Promise<HttpResponse>
+  /** 浏览器流式读取 SSE；原生端口不支持，缺省即能力缺失，调用方必须回退 send。 */
+  stream?(request: HttpRequest, onData: (text: string) => void): Promise<HttpResponse>
 }
 
 const DEFAULT_TIMEOUT_MS = 45_000
@@ -61,31 +63,60 @@ function browserFailure(error: unknown, signal: AbortSignal, timeoutMs: number) 
   return new HttpError('network', '网络请求失败', true)
 }
 
+async function readStreamed(response: Response, onData: (text: string) => void): Promise<string> {
+  const reader = response.body!.getReader()
+  const decoder = new TextDecoder()
+  let full = ''
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    const text = decoder.decode(value, { stream: true })
+    full += text
+    onData(text)
+  }
+  const tail = decoder.decode()
+  if (tail) full += tail
+  return full
+}
+
+async function postBrowser(
+  { url, headers, body, timeoutMs = DEFAULT_TIMEOUT_MS, signal }: HttpRequest,
+  read: (response: Response) => Promise<string>,
+): Promise<HttpResponse> {
+  if (signal?.aborted) throw cancelled()
+  const controller = new AbortController()
+  const abort = () => controller.abort()
+  signal?.addEventListener('abort', abort, { once: true })
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers,
+      body,
+      signal: controller.signal,
+    })
+    const bodyText = await read(response)
+    if (signal?.aborted) throw cancelled()
+    return { status: response.status, bodyText }
+  } catch (error) {
+    if (error instanceof HttpError) throw error
+    if (signal?.aborted) throw cancelled()
+    throw browserFailure(error, controller.signal, timeoutMs)
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', abort)
+  }
+}
+
 export const browserHttp: HttpPort = {
   kind: 'browser',
-  async send({ url, headers, body, timeoutMs = DEFAULT_TIMEOUT_MS, signal }) {
-    if (signal?.aborted) throw cancelled()
-    const controller = new AbortController()
-    const abort = () => controller.abort()
-    signal?.addEventListener('abort', abort, { once: true })
-    const timer = setTimeout(() => controller.abort(), timeoutMs)
-    try {
-      const response = await fetch(url, {
-        method: 'POST',
-        headers,
-        body,
-        signal: controller.signal,
-      })
-      const bodyText = await response.text()
-      if (signal?.aborted) throw cancelled()
-      return { status: response.status, bodyText }
-    } catch (error) {
-      if (signal?.aborted) throw cancelled()
-      throw browserFailure(error, controller.signal, timeoutMs)
-    } finally {
-      clearTimeout(timer)
-      signal?.removeEventListener('abort', abort)
-    }
+  send(request) {
+    return postBrowser(request, response => response.text())
+  },
+  // 非 2xx 或没有流：整段读回，让上层走既有的状态码错误映射。
+  stream(request, onData) {
+    return postBrowser(request, response =>
+      response.ok && response.body ? readStreamed(response, onData) : response.text())
   },
 }
 

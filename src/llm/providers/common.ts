@@ -14,6 +14,8 @@ export interface ToolRequestInput {
   user: string
   tool: ToolSpec
   maxTokens: number
+  /** 与非流式请求唯一差别是这条开关；解析端对两种响应都能处理。 */
+  stream?: boolean
 }
 
 export interface ProviderAdapter {
@@ -23,6 +25,8 @@ export interface ProviderAdapter {
   parseTestResponse(bodyText: string): { model: string | null }
   buildTurnsRequest(input: TurnsRequestInput): HttpRequest
   parseTurnsResponse(bodyText: string): NormalizedTurn
+  /** 解析一条 SSE data 负载；不是 JSON 或无法识别时返回空对象。 */
+  streamEvent(data: string): StreamFragments
 }
 
 /** 已校验的查询调用，供适配器回放助手轮次。 */
@@ -46,6 +50,8 @@ export interface TurnsRequestInput {
   tools: ToolSpec[]
   forceTool: string | null
   maxTokens: number
+  /** 为 true 时请求带各协议的流式开关；传输层不支持时由调用方自行退回非流式。 */
+  stream?: boolean
 }
 
 export interface NormalizedCall {
@@ -61,6 +67,27 @@ export interface NormalizedTurn {
   contentInput?: unknown
   usage: LlmUsage
   model: string | null
+}
+
+/** SSE 单条事件归一化后的增量碎片；字段缺省表示该事件不携带这类信息。 */
+export interface StreamFragments {
+  callId?: string
+  callName?: string
+  argsDelta?: string
+  textDelta?: string
+  usage?: LlmUsage
+  model?: string
+}
+
+export function parseEventJson(data: string): Record<string, unknown> | null {
+  try {
+    const value = JSON.parse(data) as unknown
+    return value && typeof value === 'object' && !Array.isArray(value)
+      ? value as Record<string, unknown>
+      : null
+  } catch {
+    return null
+  }
 }
 
 export function clampTemperature(value: number | undefined, max: number): number {

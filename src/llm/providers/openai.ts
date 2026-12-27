@@ -10,11 +10,13 @@ import {
   type NormalizedCall,
   type NormalizedTurn,
   type ProviderAdapter,
+  type StreamFragments,
   type ToolRequestInput,
   type ToolSpec,
   type TurnStep,
   type TurnsRequestInput,
 } from './common'
+import { parseEventJson } from './common'
 
 interface OpenAiMessage {
   content?: string | null
@@ -119,7 +121,7 @@ function responseUsage(data: OpenAiResponse) {
 }
 
 export const openAiAdapter: ProviderAdapter = {
-  buildToolRequest({ config, apiKey, system, user, tool, maxTokens }: ToolRequestInput): HttpRequest {
+  buildToolRequest({ config, apiKey, system, user, tool, maxTokens, stream }: ToolRequestInput): HttpRequest {
     return requestWithTools({
       config,
       apiKey,
@@ -127,6 +129,7 @@ export const openAiAdapter: ProviderAdapter = {
       tools: [tool],
       toolChoice: { type: 'function', function: { name: tool.name } },
       maxTokens,
+      extra: stream ? { stream: true, stream_options: { include_usage: true } } : {},
     })
   },
 
@@ -152,7 +155,7 @@ export const openAiAdapter: ProviderAdapter = {
 
   parseTestResponse: parseModelOnly,
 
-  buildTurnsRequest({ config, apiKey, system, steps, tools, forceTool, maxTokens }: TurnsRequestInput): HttpRequest {
+  buildTurnsRequest({ config, apiKey, system, steps, tools, forceTool, maxTokens, stream }: TurnsRequestInput): HttpRequest {
     return requestWithTools({
       config,
       apiKey,
@@ -160,7 +163,10 @@ export const openAiAdapter: ProviderAdapter = {
       tools,
       toolChoice: forceTool ? { type: 'function', function: { name: forceTool } } : 'auto',
       maxTokens,
-      extra: { parallel_tool_calls: false },
+      extra: {
+        parallel_tool_calls: false,
+        ...(stream ? { stream: true, stream_options: { include_usage: true } } : {}),
+      },
     })
   },
 
@@ -175,4 +181,39 @@ export const openAiAdapter: ProviderAdapter = {
       model: data.model ?? null,
     }
   },
+
+  streamEvent(data: string): StreamFragments {
+    const parsed = parseEventJson(data)
+    if (!parsed) return {}
+    const delta = readOpenAiDelta(parsed)
+    const frag: StreamFragments = {}
+    if (delta.content !== undefined) frag.textDelta = delta.content
+    if (delta.args !== undefined) frag.argsDelta = delta.args
+    if (delta.callId !== undefined) frag.callId = delta.callId
+    if (delta.callName !== undefined) frag.callName = delta.callName
+    const usage = parsed.usage as Record<string, unknown> | undefined
+    if (usage) frag.usage = usageFrom(usage.prompt_tokens, usage.completion_tokens)
+    if (typeof parsed.model === 'string') frag.model = parsed.model
+    return frag
+  },
+}
+
+function firstItem(value: unknown): Record<string, unknown> | undefined {
+  return Array.isArray(value) ? value[0] as Record<string, unknown> : undefined
+}
+
+function textOf(value: unknown): string | undefined {
+  return typeof value === 'string' ? value : undefined
+}
+
+function readOpenAiDelta(parsed: Record<string, unknown>) {
+  const delta = firstItem(parsed.choices)?.delta as Record<string, unknown> | undefined
+  const call = firstItem(delta?.tool_calls)
+  const fn = call?.function as Record<string, unknown> | undefined
+  return {
+    content: textOf(delta?.content),
+    args: textOf(fn?.arguments),
+    callId: textOf(call?.id),
+    callName: textOf(fn?.name),
+  }
 }
