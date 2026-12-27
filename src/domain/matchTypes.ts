@@ -129,6 +129,8 @@ export interface MatchReport {
   mediaReaction?: string
   stats?: MatchStats
   lineups?: MatchLineups
+  bandPass?: { minute: number; id: Id }
+  armband?: { minute: number; id: Id; name: string }[]
 }
 
 export type KeyMomentKind =

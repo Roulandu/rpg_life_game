@@ -2,6 +2,7 @@ import { computeOverall } from '../../domain'
 import { formatDayLabel } from '../../lib'
 import { useGameStore } from '../../store'
 import { PageHeader } from '../components/PageHeader'
+import { CaptainCard } from './team/CaptainCard'
 import { CoachingPlan } from './team/CoachingPlan'
 import { PartnerCard } from './team/PartnerCard'
 import { CoachCard } from './team/CoachCard'
@@ -27,6 +28,7 @@ export function TeamScreen() {
       <CoachCard club={club} user={world.players[world.playerId]} />
 
       <CoachingPlan world={world} />
+      <CaptainCard world={world} />
       <PartnerCard world={world} />
       <SquadList squad={squad} userId={world.playerId} />
     </div>

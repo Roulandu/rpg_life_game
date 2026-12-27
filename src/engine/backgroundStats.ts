@@ -3,6 +3,7 @@ import type { Club, Fixture, Id, MatchGoal, MatchReport, Player, WorldState } fr
 import type { Rng } from '../lib'
 import { createRng } from '../lib'
 
+import { settleArmband } from './captaincy'
 import { rotations } from './rotations'
 
 type Shift = ReturnType<typeof rotations>[number]
@@ -56,7 +57,9 @@ export function creditMatchStarters(world: WorldState, report: MatchReport): voi
   for (const side of ['home', 'away'] as const) {
     const club = world.clubs[side === 'home' ? report.homeId : report.awayId]
     const lineup = (report.lineups?.[side] ?? []).map(e => world.players[e.id]).filter(Boolean)
-    for (const shift of rotations(world, club, lineup, rng, report)) {
+    const shifts = rotations(world, club, lineup, rng, report)
+    if (club.id === world.clubId) settleArmband(world, report, shifts)
+    for (const shift of shifts) {
       const id = shift.player.id
       if (id !== world.playerId) recordAppearance(shift, scored.get(id) ?? 0, assisted.get(id) ?? 0, rng)
     }

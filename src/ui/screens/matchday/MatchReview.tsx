@@ -4,6 +4,7 @@ import { MatchStatsPanel } from './MatchStatsPanel'
 import { MatchTimeline } from './MatchTimeline'
 import { MediaReactionCard } from './MediaReactionCard'
 import { MomentList } from './MomentList'
+import { Armband } from './Armband'
 import { ScoreCard } from './ScoreCard'
 import { UserPerformanceCard } from './UserPerformanceCard'
 import { momentumOf, successCountOf } from './matchdayUtils'
@@ -18,6 +19,7 @@ export function MatchReview({ world, club, match }: { world: WorldState; club: C
   return (
     <>
       <ScoreCard match={match} clubId={club.id} stadium={stadium} liveMinute={null} />
+      <Armband world={world} match={match} />
       <UserPerformanceCard match={match} moments={moments} momentum={momentum} />
       {match.stats ? (
         <section className="mb-4">

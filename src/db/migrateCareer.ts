@@ -19,4 +19,5 @@ export const careerSteps: MigrationStep[] = [
   { from: 41, run: w => { if (w.office) w.office.duo ??= { pairs: [] } } },
   { from: 42, run: w => { if (w.office) w.office.scouting ??= [] } },
   { from: 43, run: w => { if (w.office) w.office.coaching ??= { plans: [], changes: [] } } },
+  { from: 44, run: w => { if (w.office) w.office.captaincy ??= { apps: 0, games: 0, minutes: 0 } } },
 ]

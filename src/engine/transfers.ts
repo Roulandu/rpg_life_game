@@ -1,3 +1,4 @@
+import { leaveCaptaincy } from './captaincy'
 import { syncPartners } from './partnership'
 import { computeClubStrength, offerDeadline, offerId, overall, windowEnd } from '../domain'
 import type { CareerAction, Club, WorldState } from '../domain'
@@ -78,6 +79,7 @@ function relocate(w: WorldState, clubId: string): void {
   delete w.office!.press
   changeContacts(w, old, club)
   syncPartners(w)
+  leaveCaptaincy(w)
 }
 
 export function returnLoan(w: WorldState, ending = false): string | null {

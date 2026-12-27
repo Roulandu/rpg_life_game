@@ -1,3 +1,4 @@
+import { applyCaptaincy, handOver } from './captaincy'
 import { acceptPlan, reviewCoach } from './coaching'
 import { choosePartner } from './partnership'
 import { rivalChallenge } from './rival'
@@ -60,16 +61,21 @@ function negotiateAbroad(w: WorldState, id: string) {
   return offer ? negotiate(w, offer, foreignOffers) : null
 }
 
+function clubAction(w: WorldState, action: CareerAction) {
+  if (action.type === 'captain') return applyCaptaincy(w, action.id)
+  if (action.type === 'coachPlan') return acceptPlan(w, action.id)
+  if (action.type === 'partner') return choosePartner(w, action.id)
+  return transferAction(w, action)
+}
+
 function apply(w: WorldState, action: CareerAction) {
   switch (action.type) {
-    case 'coachPlan': return acceptPlan(w, action.id)
-    case 'partner': return choosePartner(w, action.id)
     case 'negotiateAbroad': return negotiateAbroad(w, action.id)
     case 'charity': case 'camp': return activity(w, action.type === 'camp')
     case 'debrief': return debrief(w, action.id)
     case 'retain': return retain(w, action.id)
     case 'sponsor': case 'shoot': case 'brandVisit': case 'renewSponsor': return sponsorAction(w, action.type)
-    default: return transferAction(w, action)
+    default: return clubAction(w, action)
   }
 }
 
@@ -85,19 +91,25 @@ function dispatch(w: WorldState, action: CareerAction) {
 }
 
 export function careerAction(w: WorldState, action: CareerAction): string | null {
-  if (w.retired || matchInProgress(w) || !w.office) return null
+  if (w.retired || !w.office) return null
+  if (action.type === 'handOver') return handOver(w, action.id)
+  if (matchInProgress(w)) return null
   const outcome = dispatch(w, action)
   if (!outcome) return null
+  announce(w, action, outcome)
+  return outcome
+}
+
+function announce(w: WorldState, action: CareerAction, outcome: string) {
   if ((action.type === 'interview' && action.id === 'provocative') ||
     (action.type === 'debrief' && action.id === 'challenge')) startStory(w, 'press')
   const media = action.type === 'interview' || action.type === 'debrief'
   w.news.unshift({
-    id: ['office', w.season, w.week, w.day, action.type, w.office.sequence++].join(':'),
+    id: ['office', w.season, w.week, w.day, action.type, w.office!.sequence++].join(':'),
     season: w.season, week: w.week, day: w.day, title: media ? outcome.split('。')[0] : outcome,
     body: outcome, kind: media ? 'media' : 'club',
   })
   w.news = w.news.slice(0, 80)
-  return outcome
 }
 
 export function officeSunday(w: WorldState): void {
