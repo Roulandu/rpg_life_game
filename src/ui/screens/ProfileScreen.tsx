@@ -4,6 +4,7 @@ import { useGameStore } from '../../store'
 import { NationalRecord } from '../components/NationalRecord'
 import { CompetitionCard } from './OfficeScreen'
 import { RivalCard } from './profile/RivalCard'
+import { Farewell } from './profile/Farewell'
 import { LegendWall } from './profile/LegendWall'
 import { LegacyTitles } from '../components/LegacyTitles'
 import { ChallengeCard } from '../components/Challenge'
@@ -35,6 +36,7 @@ export function ProfileScreen() {
           <ProfileOverview user={user} clubName={club.nameZh} />
           <LegacyTitles world={world} />
           <LegendWall />
+          <Farewell />
           <ChallengeCard world={world} />
           <Museum world={world} />
           <Nicknames world={world} />

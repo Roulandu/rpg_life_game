@@ -1,3 +1,4 @@
+import { playFarewell, startFarewell } from './farewell'
 import { legendAction } from './legendWall'
 import { fund } from './foundation'
 import { designSignature, teachSignature } from './signature'
@@ -110,9 +111,15 @@ function dispatch(w: WorldState, action: CareerAction) {
 }
 
 export function careerAction(w: WorldState, action: CareerAction): string | null {
+  if (action.type === 'farewell') return startFarewell(w, action.host, action.guests)
+  if (action.type === 'exhibition') return playFarewell(w, action)
   if (action.type === 'legend') return legendAction(w, action.id)
   if (action.type === 'familyLife') return matchInProgress(w) ? null : familyAction(w, action.id)
   if (action.type === 'swapShirt') return matchInProgress(w) ? null : swapShirt(w, action)
+  return activeCareer(w, action)
+}
+
+function activeCareer(w: WorldState, action: CareerAction) {
   if (w.retired || !w.office) return null
   if (action.type === 'celebrate') return celebrate(w, action)
   if (action.type === 'handOver') return handOver(w, action.id)
