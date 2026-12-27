@@ -8,6 +8,7 @@ const season = z.number().int().positive()
 const text = z.string().min(1).max(160)
 const record = z.object({
   season, clubId: text, clubName: text, appearances: count, goals: count, assists: count,
+  tier: count.positive().optional(), averageRating: z.number().optional(),
   awards: z.array(text).max(100), leaguePosition: count, note: z.string().optional(),
 })
 type Summary = z.infer<typeof record>

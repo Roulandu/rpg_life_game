@@ -1,7 +1,8 @@
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Award, CalendarRange, TrendingUp } from 'lucide-react'
+import { ArrowLeft, Award, CalendarRange } from 'lucide-react'
+import { LegacyTitles } from '../components/LegacyTitles'
 import { useGameStore } from '../../store'
-import { displayName } from '../../domain'
+import { completedSeasons, displayName } from '../../domain'
 import { formatRating, formatSeasonLabel } from '../../lib'
 import { Card, EmptyState, SectionTitle } from '../components/Card'
 
@@ -11,7 +12,7 @@ export function TimelineScreen() {
   if (!world) return null
 
   const user = world.players[world.playerId]
-  const summaries = [...world.seasonSummaries].reverse()
+  const summaries = completedSeasons(world).reverse()
   const totalApps = user.history.reduce((sum, entry) => sum + entry.appearances, 0) + user.seasonStats.appearances
   const totalGoals = user.history.reduce((sum, entry) => sum + entry.goals, 0) + user.seasonStats.goals
   const totalAssists = user.history.reduce((sum, entry) => sum + entry.assists, 0) + user.seasonStats.assists
@@ -57,23 +58,14 @@ export function TimelineScreen() {
         ) : null}
       </Card>
 
-      {world.retired ? (
-        <Card className="mb-4 border-gold/30">
-          <p className="flex items-center gap-2 text-sm font-medium text-gold">
-            <TrendingUp size={15} /> 球员生涯已结束
-          </p>
-          <p className="mt-1 text-[11px] leading-relaxed text-muted">
-            你留下的数据与荣誉会一直保存在这条时间线上。
-          </p>
-        </Card>
-      ) : null}
+      <LegacyTitles world={world} />
 
       <section>
         <SectionTitle right={<CalendarRange size={14} className="text-dim" />}>赛季记录</SectionTitle>
         {summaries.length === 0 ? (
           <EmptyState
-            title="第一个赛季还在进行中"
-            body={`当前 ${formatSeasonLabel(world.season)} 第 ${world.week} 周。赛季结束后，这里会生成一条完整的赛季记录。`}
+            title={world.retired ? '暂无可核验的赛季记录' : '第一个赛季还在进行中'}
+            body={world.retired ? '可以在生涯页回看保留下来的藏品。' : `当前 ${formatSeasonLabel(world.season)} 第 ${world.week} 周。赛季结束后，这里会生成一条完整的赛季记录。`}
           />
         ) : (
           <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-2 lg:space-y-0">
@@ -84,11 +76,11 @@ export function TimelineScreen() {
                     <p className="font-mono text-[10px] text-dim">{formatSeasonLabel(summary.season)}</p>
                     <p className="mt-0.5 text-sm font-medium text-text">{summary.clubName}</p>
                     <p className="mt-0.5 text-[10px] text-muted">
-                      联赛第 {summary.leaguePosition || '—'} 名 · T{summary.tier}
+                      联赛第 {summary.leaguePosition || '—'} 名 · T{summary.tier ?? '—'}
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="font-mono text-lg text-text">{summary.averageRating.toFixed(1)}</p>
+                    <p className="font-mono text-lg text-text">{summary.averageRating?.toFixed(1) ?? '—'}</p>
                     <p className="text-[9px] text-dim">平均评分</p>
                   </div>
                 </div>

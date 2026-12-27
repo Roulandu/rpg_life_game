@@ -281,7 +281,7 @@ export { captainOrder, leadership, captainChoices, currentCaptain, canHandOver }
 export { initialShirts, shirtOffer } from './shirts'
 export { nicknameTitles, nicknameFor, type NickFact } from './nicknames'
 export { celebrationGuide, celebrationOptions, ownGoalToCelebrate, type CelebrationStyle } from './celebration'
-export { museumItems, type Exhibit } from './museum'
+export { museumItems, seasons as completedSeasons, type Exhibit } from './museum'
 export { careerFilm, type Chapter } from './documentary'
 export { gameCaption, matchSides, type GameSnapshot } from './souvenirs'
 export { ballGoals, type MatchBall } from './matchBalls'
@@ -293,3 +293,5 @@ export {
 } from './worldCup'
 
 export { challengeOptions, challenges, renewalBlocked, type Challenge, type ChallengeId } from './challenge'
+
+export { legacyTitles } from './legacyTitles'
