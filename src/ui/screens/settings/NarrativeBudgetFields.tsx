@@ -9,16 +9,14 @@ export function NarrativeBudgetFields({ settings }: { settings: GameSettings }) 
   const reached = budget > 0 && spent >= budget
   return (
     <>
-      <label className="flex items-center justify-between gap-2 text-[11px] text-muted">
-        <span>
-          <input
-            type="checkbox"
-            className="mr-2 h-4 w-4 accent-teal"
-            checked={settings.streamNarrative === true}
-            onChange={(event) => updateSettings({ streamNarrative: event.target.checked })}
-          />
-          周报流式显示（逐段出现，可随时取消）
-        </span>
+      <label className="flex min-h-11 cursor-pointer items-center gap-2 text-[11px] leading-relaxed text-muted">
+        <input
+          type="checkbox"
+          className="size-4 shrink-0 accent-teal"
+          checked={settings.streamNarrative === true}
+          onChange={(event) => updateSettings({ streamNarrative: event.target.checked })}
+        />
+        <span>周报流式显示（逐段出现，可随时取消）</span>
       </label>
       <div>
         <label className="label" htmlFor="ai-budget">

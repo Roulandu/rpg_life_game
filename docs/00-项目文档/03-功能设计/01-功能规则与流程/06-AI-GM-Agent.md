@@ -278,3 +278,7 @@ sequenceDiagram
 ## X04 流式叙事与费用预算
 
 `streamNarrative` 打开且传输层支持时，周报的 `submit_week` 请求改带各协议流式开关（OpenAI `stream + stream_options.include_usage`，Anthropic `stream`），`src/llm/stream.ts` 解析 SSE：工具参数增量拼接、`narrativeZh` 字段用部分 JSON 前缀提取回调到 store 的 `aiStreamText`，主页叙事骨架逐段显示并提供取消。拼装完成后仍走与非流式完全相同的 Zod 校验、事件模板核对与 `applyWeekNarrative` 提交，流式只搬运预览文本，不产生任何游戏事实；中途取消按 `cancelled` 终止并保留本地模板。Android 原生 HTTP 不支持 SSE，自动退回非流式；忽略流式开关回整段 JSON 的兼容端点同样按非流式重解析。`aiBudgetUsd` 是调用前闸门：周报与对话在发起请求前比较本档 `aiUsage.costUsd`，达到预算即不再请求模型，保留离线模板并提示。测试见 tests/llm/stream.test.ts、tests/llm/budget.test.ts 与 tests/store/aiBudget.test.ts。
+
+### 流式周报的触控与保存
+
+设置页中，点击复选框或整行文案都可切换流式周报。可点击区域高至少 44 像素，切换不改预算。tests/ui/narrativeBudgetFields.test.tsx 验证设置更新，scripts/career-e2e.cjs 在默认与大字体下测量可点击区域。
