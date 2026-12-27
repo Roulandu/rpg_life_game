@@ -6,6 +6,7 @@ import { LiveControls } from './LiveControls'
 import { LiveFeed } from './LiveFeed'
 import { MatchStatsPanel } from './MatchStatsPanel'
 import { PitchMap } from './PitchMap'
+import { Celebration } from './Celebration'
 import { Armband } from './Armband'
 import { ScoreCard } from './ScoreCard'
 
@@ -30,6 +31,9 @@ export function LiveMatchStage(props: LiveMatchStageProps) {
     <>
       <ScoreCard match={match} clubId={club.id} stadium={stadium} liveMinute={match.currentMinute} />
       <Armband world={world} match={match} paused={playback.phase === 'paused'} />
+      {playback.phase !== 'result' && playback.phase !== 'awaiting' && (
+        <Celebration fixture={match.fixtureId} hint={playback.phase === 'playing'} />
+      )}
       <FinalRoundBoard world={world} />
       <PitchMap world={world} match={match} playback={playback} />
       {match.stats ? (

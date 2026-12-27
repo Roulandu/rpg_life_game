@@ -2,6 +2,7 @@ import type { KeyMoment, MatchReport } from '../../../domain'
 import { effectsSummary, sequenceView } from '../../../domain'
 import type { LivePlayback } from '../../../store'
 import { Modal } from '../../components/Modal'
+import { Celebration } from './Celebration'
 import { KeyMomentCard } from './KeyMomentCard'
 
 function percent(value: number): string {
@@ -9,9 +10,11 @@ function percent(value: number): string {
 }
 
 function ResultBody({
+  fixture,
   moment,
   onContinue,
 }: {
+  fixture: string
   moment: KeyMoment
   onContinue: () => void
 }) {
@@ -27,6 +30,7 @@ function ResultBody({
       </p>
       <p className="mt-2 text-[10px] text-muted">成功率 {percent(option.successChance)}</p>
       <p className="mt-1 text-[10px] leading-relaxed text-dim">{effectsSummary(option)}</p>
+      {outcome.goal && <Celebration fixture={fixture} minute={moment.minute} />}
       <button type="button" className="btn-primary mt-4 w-full justify-center" onClick={onContinue}>
         继续比赛
       </button>
@@ -75,7 +79,7 @@ export function KeyMomentModal({
         description={`第 ${moment.minute} 分钟 · ${moment.titleZh}`}
         onClose={() => undefined}
       >
-        <ResultBody moment={moment} onContinue={onContinue} />
+        <ResultBody fixture={match.fixtureId} moment={moment} onContinue={onContinue} />
       </Modal>
     )
   }

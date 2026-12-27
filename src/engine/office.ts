@@ -1,3 +1,4 @@
+import { celebrate } from './celebration'
 import { chooseShirt } from './shirts'
 import { applyCaptaincy, handOver } from './captaincy'
 import { acceptPlan, reviewCoach } from './coaching'
@@ -94,6 +95,7 @@ function dispatch(w: WorldState, action: CareerAction) {
 
 export function careerAction(w: WorldState, action: CareerAction): string | null {
   if (w.retired || !w.office) return null
+  if (action.type === 'celebrate') return celebrate(w, action)
   if (action.type === 'handOver') return handOver(w, action.id)
   if (matchInProgress(w)) return null
   const outcome = dispatch(w, action)

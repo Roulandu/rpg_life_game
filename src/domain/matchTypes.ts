@@ -1,3 +1,4 @@
+import type { Celebration } from './celebration'
 import type { Id, Position } from './types'
 
 export type FixtureStatus = 'scheduled' | 'live' | 'played'
@@ -71,6 +72,7 @@ export interface MatchLineups {
 }
 
 export interface MatchGoal {
+  celebration?: Celebration
   minute: number
   side: 'home' | 'away'
   scorerId: Id

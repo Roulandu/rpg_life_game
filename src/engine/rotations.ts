@@ -37,7 +37,8 @@ function lastAction(report: MatchReport | undefined, p: Player): number {
   const handover = report?.bandPass
   const received = handover?.id === p.id ? handover.minute + 1 : 0
   return report?.goals.reduce((last, goal) =>
-    goal.scorerId === p.id || goal.assistId === p.id ? Math.max(last, goal.minute) : last, received) ?? 0
+    goal.scorerId === p.id || goal.assistId === p.id || goal.celebration?.partner === p.id
+      ? Math.max(last, goal.minute) : last, received) ?? 0
 }
 
 function injuryExit(world: WorldState, outgoing: Shift, report?: MatchReport) {

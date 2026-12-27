@@ -1,6 +1,7 @@
 import { observe } from './scouting'
 import { recordPartnership } from './partnership'
 import { recordRivalMatch } from './rival'
+import { settleCelebrations } from './celebration'
 import { recordNickname } from './nicknames'
 import { recordBehavior } from './behavior'
 import { displayName, userEntryMinuteOf } from '../domain'
@@ -198,6 +199,7 @@ export function finalizeLiveMatch(world: WorldState): MatchReport | null {
   const available = !user.injury && user.fitness >= 38
   const injured = separate ? settleCupUser(ctx) : settleUser(ctx)
   closeReport(ctx, injured)
+  settleCelebrations(world, report)
   recordNickname(world, report)
   recordBehavior(world, report, injured)
   observe(world, report)

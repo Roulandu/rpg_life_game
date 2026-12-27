@@ -287,3 +287,5 @@ export { captainOrder, leadership, captainChoices, currentCaptain, canHandOver }
 export { initialShirts, shirtOffer } from './shirts'
 
 export { nicknameTitles, nicknameFor, type NickFact } from './nicknames'
+
+export { celebrationGuide, celebrationOptions, ownGoalToCelebrate, type CelebrationStyle } from './celebration'

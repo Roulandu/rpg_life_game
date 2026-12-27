@@ -5,6 +5,7 @@ import { MatchTimeline } from './MatchTimeline'
 import { MediaReactionCard } from './MediaReactionCard'
 import { MomentList } from './MomentList'
 import { MatchNickname } from '../profile/Nicknames'
+import { CelebrationReview } from './Celebration'
 import { Armband } from './Armband'
 import { ScoreCard } from './ScoreCard'
 import { UserPerformanceCard } from './UserPerformanceCard'
@@ -20,6 +21,7 @@ export function MatchReview({ world, club, match }: { world: WorldState; club: C
   return (
     <>
       <ScoreCard match={match} clubId={club.id} stadium={stadium} liveMinute={null} />
+      <CelebrationReview world={world} match={match} />
       <MatchNickname world={world} match={match} />
       <Armband world={world} match={match} />
       <UserPerformanceCard match={match} moments={moments} momentum={momentum} />
