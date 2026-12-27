@@ -1,13 +1,14 @@
 import { useState } from 'react'
-import { Award, ChevronDown, Film, Flag, Shirt, Trophy } from 'lucide-react'
+import { Award, ChevronDown, CircleDot, Film, Flag, Shirt, Trophy } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { museumItems, type Exhibit, type WorldState } from '../../../domain'
 import { useGameStore } from '../../../store'
 import { ShirtExchange } from '../matchday/ShirtExchange'
+import { MatchBallDetail } from './MatchBallDetail'
 import { CareerFilm } from './CareerFilm'
 
-const tabs = { cup: '奖杯', medal: '奖牌与个人奖', milestone: '里程碑', shirt: '球衣' }
-const icons = { cup: Trophy, medal: Award, milestone: Flag, shirt: Shirt }
+const tabs = { cup: '奖杯', medal: '奖牌与个人奖', milestone: '里程碑', shirt: '球衣', ball: '纪念球' }
+const icons = { cup: Trophy, medal: Award, milestone: Flag, shirt: Shirt, ball: CircleDot }
 type Kind = Exhibit['kind']
 
 function lockedForMatch(world: WorldState) {
@@ -35,12 +36,13 @@ function Shelf({ world, rows }: { world: WorldState; rows: Exhibit[] }) {
       {featured && <p className="text-teal">{locked ? '本季已重温' : '上次重温'} · {featured.title}</p>}
       {canRemember && <p className="text-muted">每季可重温一件藏品，士气 +2，最高 100。</p>}
       {!items.length && <p className="py-2 text-muted">暂无记录。赛季结束时收录奖项，出场和进球可解锁里程碑。</p>}
-      <div className="max-h-80 space-y-2 overflow-y-auto">
+      <div className={items.length > 1 ? 'max-h-80 space-y-2 overflow-y-auto' : 'space-y-2'}>
         {items.map(r => <div className="card-soft flex items-center gap-2 p-3" key={r.id}>
           <Icon aria-hidden size={20} className="shrink-0 text-gold" />
           <div className="min-w-0 flex-1">
             <strong>{r.season} · {r.title}</strong>
             <p className="mt-1 leading-relaxed text-muted">{r.detail}</p>
+            {r.ball && <MatchBallDetail ball={r.ball} />}
           </div>
           {canRemember && <button type="button" className="btn-secondary shrink-0 px-2 text-xs"
             aria-label={'重温 ' + r.season + ' ' + r.title} disabled={disabled}

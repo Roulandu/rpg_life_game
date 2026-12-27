@@ -30,4 +30,5 @@ export const careerSteps: MigrationStep[] = [
     const m = w.lastMatch
     if (m && !m.lineups && s.offer?.game.fixture === m.fixtureId) delete s.offer
   } },
+  { from: 50, run: w => { if (w.office) w.office.matchBalls ??= [] } },
 ]

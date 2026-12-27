@@ -7,6 +7,7 @@ import { MomentList } from './MomentList'
 import { MatchNickname } from '../profile/Nicknames'
 import { CelebrationReview } from './Celebration'
 import { Armband } from './Armband'
+import { MatchBallAward } from './MatchBall'
 import { ShirtExchange } from './ShirtExchange'
 import { ScoreCard } from './ScoreCard'
 import { UserPerformanceCard } from './UserPerformanceCard'
@@ -26,6 +27,7 @@ export function MatchReview({ world, club, match }: { world: WorldState; club: C
       <MatchNickname world={world} match={match} />
       <Armband world={world} match={match} />
       <UserPerformanceCard match={match} moments={moments} momentum={momentum} />
+      <MatchBallAward world={world} match={match} />
       <ShirtExchange world={world} match={match} />
       {match.stats ? (
         <section className="mb-4">

@@ -294,3 +294,5 @@ export { museumItems, type Exhibit } from './museum'
 export { careerFilm, type Chapter } from './documentary'
 
 export { gameCaption, matchSides, type GameSnapshot } from './souvenirs'
+
+export { ballGoals, type MatchBall } from './matchBalls'

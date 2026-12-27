@@ -1,3 +1,4 @@
+import type { MatchBall } from './matchBalls'
 import { gameCaption } from './souvenirs'
 import { z } from 'zod'
 import type { WorldState } from './types'
@@ -10,7 +11,7 @@ const record = z.object({
   awards: z.array(text).max(100), leaguePosition: count, note: z.string().optional(),
 })
 type Summary = z.infer<typeof record>
-export type Exhibit = { id: string; kind: 'cup' | 'medal' | 'milestone' | 'shirt'; title: string; season: number; detail: string }
+export type Exhibit = { id: string; kind: 'cup' | 'medal' | 'milestone' | 'shirt' | 'ball'; ball?: MatchBall; title: string; season: number; detail: string }
 
 export const museumSchema = z.object({
   featured: z.string().min(1).max(380).optional(), season: season.optional(),
@@ -69,6 +70,11 @@ function milestones(years: Summary[]): Exhibit[] {
 export function museumItems(w: WorldState) {
   const years = leagueYears(w)
   const rows = [...years.flatMap(prizes), ...milestones(years)]
+  for (const ball of w.office?.matchBalls ?? []) {
+    const { game, goals } = ball
+    rows.push({ id: 'ball:' + game.id, kind: 'ball', ball, season: game.season,
+      title: '帽子戏法 · 单场 ' + goals.length + ' 球', detail: gameCaption(game) })
+  }
   for (const { game, player } of w.office?.souvenirs?.shirts ?? []) {
     rows.push({ id: 'shirt:' + game.id, kind: 'shirt', title: player.name + ' · ' + player.number + ' 号',
       season: game.season, detail: gameCaption(game) + ' · 我穿 ' + game.ownNumber + ' 号，该球员进球 ' + player.goals + ' 个。' })

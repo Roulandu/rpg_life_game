@@ -8,7 +8,7 @@ const positive = z.number().int().positive()
 const score = z.number().int().min(0).max(120)
 const number = positive.max(99)
 const opponent = z.object({ id: label, name: label, number, goals: score }).strict()
-const snapshot = z.object({
+export const snapshot = z.object({
   id: label, fixture: label, season: positive, week: positive.max(52), day: positive.max(7),
   ownId: label, opponentId: label, own: label, opponent: label, stage: label,
   ownNumber: number, scored: score, conceded: score,
