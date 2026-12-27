@@ -54,3 +54,5 @@ export {
 export type { SpellInput, SpellResult, SpellShot } from './liveSpell'
 
 export { previewRoster } from './leagueArchive'
+
+export { liveStandings } from './finalRound'

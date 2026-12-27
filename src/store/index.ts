@@ -9,7 +9,7 @@ export {
 export type { LiveFrame, LivePhase, LivePlayback, LiveSpeed } from './livePlayback'
 export type { LiveTrackStep } from '../domain'
 export {
-  careerOffers, foreignOffers, foreignStandings, selectionAdvice, sponsorOffer,
+  careerOffers, foreignOffers, foreignStandings, liveStandings, selectionAdvice, sponsorOffer,
   selectActionLabel,
   selectCareerPreview,
   selectClubFixtures,

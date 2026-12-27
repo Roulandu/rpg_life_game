@@ -4,7 +4,7 @@ import { createRng } from '../lib'
 import { autoResolveKeyMoments, finalizeMatchday } from './keyMoments'
 import { startUserMatch } from './liveMatch'
 import { expectedGoals } from './matchGoals'
-import { applyBackgroundMatchStats } from './backgroundStats'
+import { applyBackgroundMatchStats, type BackgroundGoal } from './backgroundStats'
 
 export function simulateUserFixture(world: WorldState, fixture: Fixture): MatchReport {
   if (fixture.report?.status === 'final') return fixture.report
@@ -15,7 +15,7 @@ export function simulateUserFixture(world: WorldState, fixture: Fixture): MatchR
   return report
 }
 
-export function simulateBackgroundFixture(world: WorldState, fixture: Fixture): void {
+export function simulateBackgroundFixture(world: WorldState, fixture: Fixture, log?: BackgroundGoal[]): void {
   if (fixture.status !== 'scheduled') return
   const homeClub = world.clubs[fixture.homeId]
   const awayClub = world.clubs[fixture.awayId]
@@ -26,7 +26,7 @@ export function simulateBackgroundFixture(world: WorldState, fixture: Fixture): 
   fixture.homeGoals = rng.poisson(homeXg)
   fixture.awayGoals = rng.poisson(awayXg)
   fixture.status = 'played'
-  if (!fixture.competitionId.startsWith('cup:')) applyBackgroundMatchStats(world, fixture, homeClub, awayClub)
+  if (!fixture.competitionId.startsWith('cup:')) applyBackgroundMatchStats(world, fixture, homeClub, awayClub, log)
 }
 
 export function simulateDayFixtures(world: WorldState): MatchReport | null {

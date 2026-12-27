@@ -3,20 +3,22 @@ import { displayName } from '../domain'
 import type { CareerEntry, Club, Id, League, Player, SeasonStat, SeasonSummary, WorldState } from '../domain'
 
 export function leagueTopScorer(world: WorldState, leagueId: Id): Player | null {
+  return rankedScorers(world, leagueId)[0] ?? null
+}
+
+export function rankedScorers(world: WorldState, leagueId: Id): Player[] {
   const league = world.leagues[leagueId]
-  if (!league) return null
+  if (!league) return []
   const clubIds = new Set(league.clubIds)
   const candidates = Object.values(world.players).filter(
     (player) => clubIds.has(player.clubId) && player.seasonStats.goals > 0,
   )
-  if (candidates.length === 0) return null
-  candidates.sort(
+  return candidates.sort(
     (a, b) =>
       b.seasonStats.goals - a.seasonStats.goals ||
       b.seasonStats.assists - a.seasonStats.assists ||
       (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
   )
-  return candidates[0]!
 }
 
 /** 同联赛同年龄段里数据最好的那一位：年轻球员奖也要有对手，不能只看主角自己的数字。 */

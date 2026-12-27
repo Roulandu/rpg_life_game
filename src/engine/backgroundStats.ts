@@ -67,7 +67,14 @@ function pickBy(rng: Rng, candidates: Player[], weightOf: (player: Player) => nu
   return rng.weighted(candidates.map((player) => ({ value: player, weight: weightOf(player) })))
 }
 
-function tallySide(world: WorldState, club: Club, goals: number, rng: Rng): void {
+export interface BackgroundGoal {
+  minute: number
+  clubId: Id
+  scorerId: Id
+  assistId?: Id
+}
+
+function tallySide(world: WorldState, club: Club, goals: number, rng: Rng, log?: BackgroundGoal[]): void {
   const lineup = selectLineup(club, world.players)
   if (lineup.length === 0) return
 
@@ -79,11 +86,14 @@ function tallySide(world: WorldState, club: Club, goals: number, rng: Rng): void
     const active = shifts.filter(s => s.from < minute && s.to >= minute).map(s => s.player)
     const scorer = pickBy(rng, active, shotWeight)
     scored.set(scorer.id, (scored.get(scorer.id) ?? 0) + 1)
+    let assistId: Id | undefined
     const passers = active.filter((player) => player.id !== scorer.id)
     if (passers.length > 0 && rng.chance(0.7)) {
       const assister = pickBy(rng, passers, passWeight)
+      assistId = assister.id
       assisted.set(assister.id, (assisted.get(assister.id) ?? 0) + 1)
     }
+    log?.push({ minute, clubId: club.id, scorerId: scorer.id, assistId })
   }
 
   for (const shift of shifts) {
@@ -101,8 +111,9 @@ export function applyBackgroundMatchStats(
   fixture: Fixture,
   homeClub: Club,
   awayClub: Club,
+  log?: BackgroundGoal[],
 ): void {
   const rng = createRng(world.seed, 'background-stats', fixture.id)
-  tallySide(world, homeClub, fixture.homeGoals ?? 0, rng)
-  tallySide(world, awayClub, fixture.awayGoals ?? 0, rng)
+  tallySide(world, homeClub, fixture.homeGoals ?? 0, rng, log)
+  tallySide(world, awayClub, fixture.awayGoals ?? 0, rng, log)
 }

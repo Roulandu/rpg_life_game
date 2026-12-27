@@ -1,6 +1,7 @@
 import type { Club, MatchReport, WorldState } from '../../../domain'
 import { SectionTitle } from '../../components/Card'
 import type { LivePlayback, LiveSpeed } from '../../../store'
+import { FinalRoundBoard } from './FinalRoundBoard'
 import { LiveControls } from './LiveControls'
 import { LiveFeed } from './LiveFeed'
 import { MatchStatsPanel } from './MatchStatsPanel'
@@ -27,6 +28,7 @@ export function LiveMatchStage(props: LiveMatchStageProps) {
   return (
     <>
       <ScoreCard match={match} clubId={club.id} stadium={stadium} liveMinute={match.currentMinute} />
+      <FinalRoundBoard world={world} />
       <PitchMap world={world} match={match} playback={playback} />
       {match.stats ? (
         <MatchStatsPanel homeName={match.homeName} awayName={match.awayName} stats={match.stats} />
