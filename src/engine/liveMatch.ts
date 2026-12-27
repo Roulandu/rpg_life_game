@@ -1,3 +1,4 @@
+import { startTrial } from './retraining'
 import { prepareDefense } from './scouting'
 import { duoScorer, offerCombination } from './partnership'
 import { applyBehavior } from './behavior'
@@ -19,6 +20,7 @@ export function startUserMatch(world: WorldState, fixture: Fixture): MatchReport
     fastForwardToAppearance(world, fixture.report)
     return fixture.report
   }
+  startTrial(world, fixture)
   const setup = prepareUserFixture(world, fixture)
   const rng = createRng(world.seed, 'keymoments', fixture.id)
   // 关键回合的概率要在生成时就锁死对手：roll 已经预抽，结算阶段不允许再改算法。

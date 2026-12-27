@@ -3,6 +3,7 @@ import { formatDayLabel } from '../../lib'
 import { useGameStore } from '../../store'
 import { PageHeader } from '../components/PageHeader'
 import { CaptainCard } from './team/CaptainCard'
+import { PositionTraining } from './team/PositionTraining'
 import { CoachingPlan } from './team/CoachingPlan'
 import { PartnerCard } from './team/PartnerCard'
 import { CoachCard } from './team/CoachCard'
@@ -29,6 +30,7 @@ export function TeamScreen() {
       <CoachCard club={club} user={world.players[world.playerId]} />
 
       <CoachingPlan world={world} />
+      <PositionTraining world={world} />
       <CaptainCard world={world} />
       <PartnerCard world={world} />
       <ShirtCard world={world} />

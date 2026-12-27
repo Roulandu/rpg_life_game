@@ -1,3 +1,4 @@
+import { practicePosition } from './retraining'
 import { coachingLesson } from './coaching'
 import { trainPartner } from './partnership'
 import { activityTerms, TRAINING_ATTRS, TRAINING_LABELS, clamp, displayName, overall, round1, roundAttr, styleSynergy } from '../domain'
@@ -106,6 +107,7 @@ export function applyDailyTraining(world: WorldState, focus: TrainingFocus): voi
   }
 
   const rng = dayRng(world, 'training')
+  practicePosition(world, focus)
   const growth = dailyGrowth(user, club, focus) * coachingLesson(world, focus)
   if (user.potential - overall(user) > 0) {
     for (const attr of TRAINING_ATTRS[focus]) {

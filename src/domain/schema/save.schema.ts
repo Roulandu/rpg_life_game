@@ -1,4 +1,5 @@
 import { clubSchema, playerSchema } from './roster'
+import { validRetraining } from '../retraining'
 import { validChallenge } from '../challenge'
 import { validCups } from '../worldCupIntegrity'
 import { validGoldenHistory } from '../goldenBall'
@@ -172,6 +173,7 @@ export const worldSchema = z
   .refine(w => w.version < 18 || w.international !== undefined, { message: '缺少国际比赛记录' })
   .refine(w => w.version < 17 || w.office !== undefined, { message: '存档缺少职业记录' })
   .refine(w => w.version < 34 || Boolean(w.office?.publicity), { message: '缺少社交动态' })
+  .refine(w => w.version < 54 || validRetraining(w as unknown as WorldState), { message: '位置适应、试踢或转型记录无效' })
   .refine(w => w.version < 53 || validChallenge(w as unknown as WorldState), { message: '挑战剧本或结算时间无效' })
   .refine(w => w.version < 52 || validCups(w as unknown as WorldState), { message: '世界大赛赛程、排名或比分无效' })
   .refine(w => w.version < 51 || validGoldenHistory(w as unknown as WorldState), { message: '历届金球奖排名或年份无效' })

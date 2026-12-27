@@ -295,3 +295,5 @@ export {
 export { challengeOptions, challenges, renewalBlocked, type Challenge, type ChallengeId } from './challenge'
 
 export { legacyTitles } from './legacyTitles'
+
+export { positionGoal, positionLocked, keeperCommitment, type Retraining } from './retraining'

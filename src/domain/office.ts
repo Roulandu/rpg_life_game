@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { retrainingSchema } from './retraining'
 import { challengeSchema } from './challenge'
 import { cupsSchema } from './worldCup'
 import { goldenHistory } from './goldenBall'
@@ -74,6 +75,7 @@ export const officeSchema = z.object({
   connections: z.record(z.string(), contactSchema).optional(),
   behavior: behaviorSchema.optional(),
   rival: rivalSchema.optional(),
+  retraining: retrainingSchema.optional(),
   challenges: challengeSchema.optional(),
   worldCups: cupsSchema.optional(),
   goldenBalls: goldenHistory.optional(),
@@ -106,10 +108,12 @@ export const officeSchema = z.object({
 export type CareerOffice = z.infer<typeof officeSchema>
 
 export function newOffice(): CareerOffice {
-  return { challenges: {}, worldCups: [], goldenBalls: [], matchBalls: [], souvenirs: { shirts: [] }, museum: {}, celebrations: { passion: 0, quiet: 0, partner: 0, respect: 0 }, nicknames: [], captaincy: { apps: 0, games: 0, minutes: 0 }, coaching: { plans: [], changes: [] }, scouting: [], duo: { pairs: [] }, behavior: newBehavior(), staffCooldown: {}, stories: { queue: [], started: {} }, memoryClock: { weeks: 0 }, publicity: { interest: 0, posts: [] }, connections: {}, market: [], transfers: [], sequence: 0, counter: {}, refused: [], memories: [], carValue: 0 }
+  return { retraining: { known: [], trials: [], changes: [] }, challenges: {}, worldCups: [], goldenBalls: [], matchBalls: [], souvenirs: { shirts: [] }, museum: {}, celebrations: { passion: 0, quiet: 0, partner: 0, respect: 0 }, nicknames: [], captaincy: { apps: 0, games: 0, minutes: 0 }, coaching: { plans: [], changes: [] }, scouting: [], duo: { pairs: [] }, behavior: newBehavior(), staffCooldown: {}, stories: { queue: [], started: {} }, memoryClock: { weeks: 0 }, publicity: { interest: 0, posts: [] }, connections: {}, market: [], transfers: [], sequence: 0, counter: {}, refused: [], memories: [], carValue: 0 }
 }
 
 export type CareerAction =
+  | { type: 'learnPosition' | 'switchPosition'; position: import('./types').Position }
+  | { type: 'cancelPosition' | 'trialPosition' | 'confirmPosition' }
   | { type: 'swapShirt'; game: string; id: string }
   | { type: 'remember'; id: string }
   | { type: 'celebrate'; fixture: string; index: number; style: CelebrationStyle }
