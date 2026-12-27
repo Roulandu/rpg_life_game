@@ -289,3 +289,6 @@ export { initialShirts, shirtOffer } from './shirts'
 export { nicknameTitles, nicknameFor, type NickFact } from './nicknames'
 
 export { celebrationGuide, celebrationOptions, ownGoalToCelebrate, type CelebrationStyle } from './celebration'
+
+export { museumItems, type Exhibit } from './museum'
+export { careerFilm, type Chapter } from './documentary'

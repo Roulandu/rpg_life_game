@@ -1,3 +1,4 @@
+import { remember } from './museum'
 import { celebrate } from './celebration'
 import { chooseShirt } from './shirts'
 import { applyCaptaincy, handOver } from './captaincy'
@@ -64,6 +65,7 @@ function negotiateAbroad(w: WorldState, id: string) {
 }
 
 function clubAction(w: WorldState, action: CareerAction) {
+  if (action.type === 'remember') return remember(w, action.id)
   if (action.type === 'shirt') return chooseShirt(w, action)
   if (action.type === 'captain') return applyCaptaincy(w, action.id)
   if (action.type === 'coachPlan') return acceptPlan(w, action.id)

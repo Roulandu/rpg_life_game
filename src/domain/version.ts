@@ -1,1 +1,1 @@
-export const CURRENT_SAVE_VERSION = 47
+export const CURRENT_SAVE_VERSION = 48

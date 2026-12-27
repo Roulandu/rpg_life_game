@@ -10,6 +10,9 @@ function RetiredCard() {
       <p className="mt-1 text-[11px] leading-relaxed text-muted">
         球员生涯已经结束。你仍然可以查看档案、时间线与本赛季的最终数据。
       </p>
+      <button type="button" className="btn-primary mt-3 w-full" onClick={() => navigate('/profile?museum')}>
+        打开荣誉室与生涯纪录片
+      </button>
       <button type="button" className="btn-secondary mt-3 w-full" onClick={() => navigate('/timeline')}>
         查看生涯时间线
       </button>
