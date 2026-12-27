@@ -1,3 +1,5 @@
+import { fameAction } from './fame'
+import { fameDeadline, reviewFame } from './fameReview'
 import { familyAction } from './family'
 import { reviewFamily } from './familyLife'
 import { positionAction } from './retraining'
@@ -70,6 +72,7 @@ function negotiateAbroad(w: WorldState, id: string) {
 
 function clubAction(w: WorldState, action: CareerAction) {
   if (action.type.endsWith('Position')) return positionAction(w, action)
+  if (action.type === 'fame') return fameAction(w, action.id)
   if (action.type === 'remember') return remember(w, action.id)
   if (action.type === 'shirt') return chooseShirt(w, action)
   if (action.type === 'captain') return applyCaptaincy(w, action.id)
@@ -134,6 +137,7 @@ export function officeSunday(w: WorldState): void {
     o.carValue = Math.round(o.carValue * 0.994)
   }
   reviewFamily(w)
+  reviewFame(w)
   maintainAssets(w)
   paidMarket(w)
   sponsorshipReview(w)
@@ -149,9 +153,13 @@ function isBidDeadline(w: WorldState) {
   return Boolean(w.office && !w.office.loan && w.office.signed !== w.season + ':' + end)
 }
 
+function expiringContract(w: WorldState) {
+  return w.week === w.totalWeeks && !w.office?.precontract && w.players[w.playerId].contract.endSeason === w.season
+}
+
 export function officeDeadline(w: WorldState): boolean {
-  if (w.day === 7 && w.week === w.totalWeeks && !w.office?.precontract &&
-      w.players[w.playerId].contract.endSeason === w.season) return true
+  if (fameDeadline(w)) return true
+  if (w.day === 7 && expiringContract(w)) return true
   return w.day === 7 && (isBidDeadline(w) || w.staff.some(m => m.approached) ||
     (w.office?.sponsor?.due === w.week && !w.office.sponsor.fulfilled))
 }

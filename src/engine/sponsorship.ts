@@ -1,4 +1,5 @@
 import { brands, clamp, sponsorRenewal, type WorldState } from '../domain'
+import { exposure } from './fameReview'
 import { settleCash } from './cash'
 import { pushFinanceLedger } from './financeDaily'
 
@@ -37,6 +38,7 @@ function attend(w: WorldState, shoot: boolean) {
   p.fitness -= shoot ? 8 : 5
   p.reputation.media = clamp(p.reputation.media + (shoot ? 3 : 1), 0, 100)
   p.reputation.fanbase = clamp(p.reputation.fanbase + (shoot ? 1 : 3), 0, 100)
+  exposure(w, shoot ? 8 : 5)
   deal.fulfilled = true
   return shoot ? '已完成本期广告拍摄，体能减少 8' : '已出席品牌见面会，体能减少 5'
 }

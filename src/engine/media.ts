@@ -1,4 +1,5 @@
 import { clamp, type MatchReport, type WorldState } from '../domain'
+import { exposure } from './fameReview'
 import { adjustRoleTrust } from './relationships'
 
 type Impact = { media: number; fans: number; team: number; brand: number }
@@ -38,6 +39,7 @@ function feedback(w: WorldState, delta: Impact) {
 function publish(w: WorldState, id: string, text: string, delta: Impact) {
   const feed = w.office!.publicity!
   const { season, week, day } = w
+  exposure(w, Math.abs(delta.media) * 2)
   const reaction = feedback(w, delta)
   feed.posts.unshift({ id, season, week, day, text, feedback: reaction })
   feed.posts = feed.posts.slice(0, 12)

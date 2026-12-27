@@ -13,6 +13,7 @@ import { ContractOwner, TransferHistory } from '../components/TransferLog'
 import { ContractTerms } from '../components/ContractTerms'
 import { OfferFit } from '../components/OfferFit'
 import { InternationalOffers, TournamentRecord } from '../components/InternationalOffice'
+import { FameCard } from '../components/FameCard'
 import { ContactRow, MediaFeed, StoryPanel } from '../components/StoryPanel'
 import { WorldTables } from '../components/WorldTables'
 import { NationalRecord } from '../components/NationalRecord'
@@ -217,7 +218,7 @@ export function OfficeScreen() {
           <TournamentRecord world={world} />
           <WorldTables world={world} />
         </div>
-        <div className="min-w-0"><Commercial world={world} /><StoryPanel world={world} /><MediaFeed world={world} /><People world={world} /></div>
+        <div className="min-w-0"><FameCard world={world} /><Commercial world={world} /><StoryPanel world={world} /><MediaFeed world={world} /><People world={world} /></div>
       </fieldset>
     </div>
   )
