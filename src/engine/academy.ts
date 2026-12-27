@@ -1,3 +1,4 @@
+import { replaceShirt } from './shirts'
 import { nationOf, nationalPools } from '../domain'
 import { ATTR_KEYS, clamp, emptyAttrInvestment, nameZhFor, overall, round1 } from '../domain'
 import type { Club, Player, WorldState } from '../domain'
@@ -64,6 +65,7 @@ export function replenishSquads(world: WorldState): void {
         history: player.history, finalGoals: player.seasonStats.goals,
       }
       club.squadIds[index] = replacement.id
+      if (club.id === world.clubId) replaceShirt(world, id, replacement.id)
       world.players[replacement.id] = replacement
       delete world.players[id]
       const relation = world.relationships['rel:teammate:' + id]

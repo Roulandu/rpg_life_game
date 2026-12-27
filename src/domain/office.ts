@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { shirtSchema } from './shirts'
 import { captaincySchema } from './captaincy'
 import { coachingSchema } from './coaching'
 import { scoutingSchema } from './scouting'
@@ -65,6 +66,7 @@ export const officeSchema = z.object({
   connections: z.record(z.string(), contactSchema).optional(),
   behavior: behaviorSchema.optional(),
   rival: rivalSchema.optional(),
+  shirts: shirtSchema.optional(),
   captaincy: captaincySchema.optional(),
   coaching: coachingSchema.optional(),
   scouting: scoutingSchema.optional(),
@@ -92,6 +94,7 @@ export function newOffice(): CareerOffice {
 }
 
 export type CareerAction =
+  | { type: 'shirt'; number: number; holder?: string }
   | { type: 'captain'; id: 'apply' | 'rally' | 'discipline' }
   | { type: 'handOver'; id: string }
   | { type: 'coachPlan'; id: string }

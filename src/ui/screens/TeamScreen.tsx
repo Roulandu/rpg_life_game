@@ -6,6 +6,7 @@ import { CaptainCard } from './team/CaptainCard'
 import { CoachingPlan } from './team/CoachingPlan'
 import { PartnerCard } from './team/PartnerCard'
 import { CoachCard } from './team/CoachCard'
+import { ShirtCard } from './team/ShirtCard'
 import { SquadList } from './team/SquadList'
 
 export function TeamScreen() {
@@ -30,7 +31,8 @@ export function TeamScreen() {
       <CoachingPlan world={world} />
       <CaptainCard world={world} />
       <PartnerCard world={world} />
-      <SquadList squad={squad} userId={world.playerId} />
+      <ShirtCard world={world} />
+      <SquadList numbers={world.office?.shirts?.byId} squad={squad} userId={world.playerId} />
     </div>
   )
 }

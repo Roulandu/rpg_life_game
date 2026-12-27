@@ -1,5 +1,6 @@
+import { initialShirts } from './shirts'
 import { overall, positionGroup } from './attributes'
-import type { Club, Id, Player, Position } from './types'
+import type { Club, Id, Player } from './types'
 import type { MatchLineups, MatchLineupPlayer, MatchReport } from './matchTypes'
 import type { WorldState } from './types'
 
@@ -85,13 +86,6 @@ export function selectLineup(
   return lineup
 }
 
-const GROUP_NUMBERS: Record<Line, number[]> = {
-  GK: [1],
-  DEF: [2, 3, 4, 5],
-  MID: [6, 7, 8, 9],
-  FWD: [10, 11],
-}
-
 function lineupPlayer(player: Player, number: number): MatchLineupPlayer {
   return {
     id: player.id,
@@ -103,25 +97,12 @@ function lineupPlayer(player: Player, number: number): MatchLineupPlayer {
   }
 }
 
-function toMatchLineup(lineup: Player[]): MatchLineupPlayer[] {
-  const used = new Set<number>()
-  const nextGroupIndex: Record<Line, number> = { GK: 0, DEF: 0, MID: 0, FWD: 0 }
-  const assignNumber = (position: Position): number => {
-    const group = positionGroup(position)
-    const candidates = GROUP_NUMBERS[group]
-    const index = nextGroupIndex[group]
-    const candidate = candidates[Math.min(index, candidates.length - 1)]
-    nextGroupIndex[group] += 1
-    if (candidate == null || used.has(candidate)) {
-      let fallback = 12
-      while (used.has(fallback)) fallback += 1
-      used.add(fallback)
-      return fallback
-    }
-    used.add(candidate)
-    return candidate
-  }
-  return lineup.map((player) => lineupPlayer(player, assignNumber(player.position)))
+function toMatchLineup(world: WorldState, club: Club, lineup: Player[]): MatchLineupPlayer[] {
+  const reg = world.office?.shirts
+  const registered = reg?.club === club.id && !world.international?.live?.tier &&
+    lineup.every(p => Object.hasOwn(reg.byId, p.id))
+  const numbers = registered ? reg.byId : initialShirts(club).byId
+  return lineup.map(p => lineupPlayer(p, numbers[p.id]))
 }
 
 type LineupReport = Pick<MatchReport, 'homeId' | 'awayId' | 'userPlayed'>
@@ -142,10 +123,10 @@ export function buildMatchLineups(world: WorldState, report: LineupReport): Matc
   const awayClub = world.clubs[report.awayId]
   return {
     home: homeClub
-      ? toMatchLineup(selectLineup(homeClub, world.players, lineupOptionsFor(world, report, homeClub.id)))
+      ? toMatchLineup(world, homeClub, selectLineup(homeClub, world.players, lineupOptionsFor(world, report, homeClub.id)))
       : [],
     away: awayClub
-      ? toMatchLineup(selectLineup(awayClub, world.players, lineupOptionsFor(world, report, awayClub.id)))
+      ? toMatchLineup(world, awayClub, selectLineup(awayClub, world.players, lineupOptionsFor(world, report, awayClub.id)))
       : [],
   }
 }

@@ -11,7 +11,7 @@ const ROLE_TONE: Record<Player['squadRole'], string> = {
   youth: 'text-dim border-line',
 }
 
-export function SquadRow({ player, isUser }: { player: Player; isUser: boolean }) {
+export function SquadRow({ player, isUser, shirt }: { player: Player; isUser: boolean; shirt?: number }) {
   const overall = computeOverall(player.position, player.attributes)
 
   return (
@@ -22,6 +22,7 @@ export function SquadRow({ player, isUser }: { player: Player; isUser: boolean }
       <span className="w-8 shrink-0 text-center font-mono text-[10px] text-dim">{overall}</span>
       <span className="min-w-0 flex-1">
         <span className="block truncate">
+          {shirt && <span className="mr-1.5 font-mono text-teal">#{shirt}</span>}
           <span className="text-text">{displayName(player)}</span>
           {isUser ? <span className="ml-1.5 text-[9px] text-accent">你</span> : null}
         </span>
@@ -46,7 +47,7 @@ export function SquadRow({ player, isUser }: { player: Player; isUser: boolean }
   )
 }
 
-export function SquadList({ squad, userId }: { squad: Player[]; userId: string }) {
+export function SquadList({ squad, userId, numbers }: { squad: Player[]; userId: string; numbers?: Record<string, number> }) {
   return (
     <section className="card p-0">
       <div className="flex items-center justify-between border-b border-line-soft px-4 py-3">
@@ -55,7 +56,7 @@ export function SquadList({ squad, userId }: { squad: Player[]; userId: string }
       </div>
       <div className="divide-y divide-line-soft">
         {squad.map((player) => (
-          <SquadRow key={player.id} player={player} isUser={player.id === userId} />
+          <SquadRow key={player.id} shirt={numbers?.[player.id]} player={player} isUser={player.id === userId} />
         ))}
       </div>
     </section>

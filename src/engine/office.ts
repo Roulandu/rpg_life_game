@@ -1,3 +1,4 @@
+import { chooseShirt } from './shirts'
 import { applyCaptaincy, handOver } from './captaincy'
 import { acceptPlan, reviewCoach } from './coaching'
 import { choosePartner } from './partnership'
@@ -62,6 +63,7 @@ function negotiateAbroad(w: WorldState, id: string) {
 }
 
 function clubAction(w: WorldState, action: CareerAction) {
+  if (action.type === 'shirt') return chooseShirt(w, action)
   if (action.type === 'captain') return applyCaptaincy(w, action.id)
   if (action.type === 'coachPlan') return acceptPlan(w, action.id)
   if (action.type === 'partner') return choosePartner(w, action.id)

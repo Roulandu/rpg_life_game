@@ -1,6 +1,6 @@
 import { leaveCaptaincy } from './captaincy'
 import { syncPartners } from './partnership'
-import { computeClubStrength, offerDeadline, offerId, overall, windowEnd } from '../domain'
+import { initialShirts, computeClubStrength, offerDeadline, offerId, overall, windowEnd } from '../domain'
 import type { CareerAction, Club, WorldState } from '../domain'
 import { createRng } from '../lib'
 import { recordDeal, recordRenewal, recordReturn, type Proposal } from './transferLog'
@@ -80,6 +80,7 @@ function relocate(w: WorldState, clubId: string): void {
   changeContacts(w, old, club)
   syncPartners(w)
   leaveCaptaincy(w)
+  w.office!.shirts = initialShirts(club)
 }
 
 export function returnLoan(w: WorldState, ending = false): string | null {

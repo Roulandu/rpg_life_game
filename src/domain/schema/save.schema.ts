@@ -1,3 +1,4 @@
+import { validShirts } from '../shirts'
 import { validCaptaincy } from '../captaincy'
 import { validCoaching } from '../coaching'
 import { validScouting } from '../scouting'
@@ -230,6 +231,7 @@ export const worldSchema = z
   .refine(w => w.version < 18 || w.international !== undefined, { message: '缺少国际比赛记录' })
   .refine(w => w.version < 17 || w.office !== undefined, { message: '存档缺少职业记录' })
   .refine(w => w.version < 34 || Boolean(w.office?.publicity), { message: '缺少社交动态' })
+  .refine(w => w.version < 45 || validShirts(w as unknown as WorldState), { message: '球衣号码与本队名册不符' })
   .refine(w => w.version < 44 || validCaptaincy(w as unknown as WorldState), { message: '队长履历或袖标交接无效' })
   .refine(w => w.version < 43 || validCoaching(w as unknown as WorldState), { message: '教练身份或转型记录无效' })
   .refine(w => w.version < 42 || validScouting(w as unknown as WorldState), { message: '球探记录或防守策略无效' })

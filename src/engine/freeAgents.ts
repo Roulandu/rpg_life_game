@@ -1,3 +1,4 @@
+import { replaceShirt } from './shirts'
 import { syncPartners } from './partnership'
 import { overall, round1 } from '../domain'
 import type { Club, Player, WorldState } from '../domain'
@@ -66,6 +67,8 @@ export function exchange(w: WorldState, outgoing: Player, target: Player, fee: n
   seller.budget += fee
   buyer.squadIds[a] = target.id
   seller.squadIds[b] = outgoing.id
+  if (buyer.id === w.clubId) replaceShirt(w, outgoing.id, target.id)
+  if (seller.id === w.clubId) replaceShirt(w, target.id, outgoing.id)
   switchClub(w, outgoing, seller, fee > 0)
   switchClub(w, target, buyer, fee > 0)
   syncPartners(w)
