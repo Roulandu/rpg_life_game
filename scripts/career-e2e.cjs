@@ -67,6 +67,8 @@ async function walk(browser, width, base) {
     await page.getByRole('button', { name: '参加拍摄' }).click()
     await page.getByText('本期已履约').waitFor()
     await page.getByRole('button', { name: '联系家人' }).click()
+    await page.getByText(/与家人谈心/).first().waitFor()
+    await page.getByText('正在保存职业进度…', { exact: true }).waitFor({ state: 'hidden' })
     await page.reload()
     await page.getByText(/与家人谈心/).first().waitFor()
   }

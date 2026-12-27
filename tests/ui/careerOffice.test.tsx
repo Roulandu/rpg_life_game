@@ -97,3 +97,14 @@ it('海外租借显示分摊与母队，窗口内可提前回归', async () => {
   expect(await screen.findByText(/母队承担 40%.*租入队承担 60%/)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: '提前回归' })).toBeEnabled()
 })
+
+it('职业中心写入期间呈现保存状态并禁用谈心', () => {
+  useGameStore.setState({ world: readyWorld(), busy: true })
+  render(<MemoryRouter><OfficeScreen /></MemoryRouter>)
+  try {
+    expect(screen.getByText('正在保存职业进度…')).toBeVisible()
+    expect(screen.getByRole('button', { name: '联系家人' })).toBeDisabled()
+  } finally {
+    useGameStore.setState({ busy: false })
+  }
+})

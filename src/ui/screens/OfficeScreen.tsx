@@ -208,6 +208,7 @@ export function OfficeScreen() {
       <button className="btn-ghost mb-2 min-h-11" onClick={() => navigate('/more')}><ArrowLeft size={16} /> 更多</button>
       <PageHeader title="职业中心" eyebrow={formatDayLabel(world.season, world.week, world.day)} />
       {locked && <p className="mb-3 text-sm text-warn">{world.retired ? '已退役' : '比赛结束后可以处理场外事务。'}</p>}
+      {busy && <p role="status" className="mb-3 text-sm text-teal">正在保存职业进度…</p>}
       <fieldset disabled={locked || busy} className="grid min-w-0 gap-3 lg:grid-cols-2">
         <div className="min-w-0"><CompetitionCard world={world} /><Offers world={world} />
           <InternationalOffers world={world} />
