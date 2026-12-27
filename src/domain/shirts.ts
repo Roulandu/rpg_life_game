@@ -1,3 +1,4 @@
+import { sealedNumbers, type WallEntry } from './legendWall'
 import { z } from 'zod'
 import type { Club, WorldState } from './types'
 
@@ -12,8 +13,11 @@ export const shirtSchema = z.object({
 // 顺序与初始名册的门将、后卫、中场、前锋位置对应。替换同一席位时沿用空出的号码。
 const defaults = [1, 13, 4, 5, 14, 15, 3, 12, 2, 22, 6, 16, 8, 17, 18, 10, 20, 11, 19, 7, 21, 9, 23]
 
-export function initialShirts(club: Club) {
-  const byId = Object.fromEntries(club.squadIds.map((id, i) => [id, defaults[i] ?? i + 1]))
+export function initialShirts(club: Club, wall?: WallEntry[]) {
+  const sealed = sealedNumbers(wall, club.id)
+  const order = [...defaults, ...Array.from({ length: 76 }, (_, i) => i + 24)].filter(n => !sealed.has(n))
+  if (order.length < club.squadIds.length) throw new Error('可注册球衣号码不足')
+  const byId = Object.fromEntries(club.squadIds.map((id, i) => [id, order[i]]))
   return { club: club.id, byId }
 }
 
@@ -36,12 +40,23 @@ function validLiveNumbers(w: WorldState) {
   return m?.status !== 'live' || !m.lineups || squads.safeParse(m.lineups).success
 }
 
+function respectsWall(w: WorldState, s: Registration) {
+  const sealed = w.office?.wall?.filter(e => e.club === s.club && e.number) ?? []
+  return sealed.every(e => !Object.values(s.byId).includes(e.number!) ||
+    (w.retired && e.player === w.playerId && s.byId[e.player] === e.number))
+}
+
 export function validShirts(w: WorldState) {
   const s = w.office?.shirts
   const ids = w.clubs[w.clubId]?.squadIds
   if (!s || s.club !== w.clubId || !ids?.includes(w.playerId)) return false
   if (!validLiveNumbers(w)) return false
   if (!validDates(w, s) || new Set(ids).size !== ids.length) return false
+  if (!respectsWall(w, s)) return false
+  return completeRegistration(w, s, ids)
+}
+
+function completeRegistration(w: WorldState, s: Registration, ids: string[]) {
   const numbers = Object.values(s.byId)
   return numbers.length === ids.length && new Set(numbers).size === ids.length &&
     ids.every(id => Object.hasOwn(s.byId, id) && w.players[id]?.clubId === w.clubId)
@@ -50,6 +65,7 @@ export function validShirts(w: WorldState) {
 export function shirtOffer(w: WorldState, number: number) {
   const s = w.office?.shirts
   if (!s || !shirt.safeParse(number).success || s.club !== w.clubId || s.changed === w.season) return null
+  if (sealedNumbers(w.office?.wall, s.club).has(number)) return null
   const holder = Object.keys(s.byId).find(id => s.byId[id] === number)
   if (!holder) return { holder, ready: true, score: 0, target: 0, waiting: false }
   if (holder === w.playerId || !w.players[holder]) return null

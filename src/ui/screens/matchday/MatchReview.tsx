@@ -1,3 +1,4 @@
+import { stadiumCaption } from '../../../domain'
 import type { Club, MatchReport, WorldState } from '../../../domain'
 import { WorldCupResult } from '../../components/WorldCup'
 import { SectionTitle } from '../../components/Card'
@@ -20,7 +21,7 @@ export function MatchReview({ world, club, match }: { world: WorldState; club: C
   const momentum = momentumOf(moments)
   const successCount = successCountOf(moments)
   const stadium = match.fixtureId.startsWith('national:world:') ? '世界大赛 · 中立场'
-    : world.clubs[match.homeId]?.stadium ?? club.stadium
+    : stadiumCaption(world, match.homeId, club.stadium)
 
   return (
     <>

@@ -82,7 +82,7 @@ function relocate(w: WorldState, clubId: string): void {
   changeContacts(w, old, club)
   syncPartners(w)
   leaveCaptaincy(w)
-  w.office!.shirts = initialShirts(club)
+  w.office!.shirts = initialShirts(club, w.office?.wall)
 }
 
 export function returnLoan(w: WorldState, ending = false): string | null {

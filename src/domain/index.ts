@@ -288,6 +288,7 @@ export { squadIdentities, makeName, reserveClubName, rosterWeights, SQUAD_POSITI
 export {
   cupDraw, cupGroups, cupQualified, cupWeeks, nextWorldCup, advanceBracket, worldStage, type WorldCup, type WorldGame,
 } from './worldCup'
+export { ceremonies, wallProgress, sealedNumbers, stadiumCaption, type WallEntry, type Ceremony } from './legendWall'
 export { newFoundation, recoverFoundation, beneficiary, foundationOptions, graduateStatus, type Project, type Foundation } from './foundation'
 export { signatureMoves, signatureName, signaturePupils, type Signature } from './signature'
 export { challengeOptions, challenges, renewalBlocked, type Challenge, type ChallengeId } from './challenge'

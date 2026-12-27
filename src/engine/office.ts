@@ -1,3 +1,4 @@
+import { legendAction } from './legendWall'
 import { fund } from './foundation'
 import { designSignature, teachSignature } from './signature'
 import { fameAction } from './fame'
@@ -109,6 +110,7 @@ function dispatch(w: WorldState, action: CareerAction) {
 }
 
 export function careerAction(w: WorldState, action: CareerAction): string | null {
+  if (action.type === 'legend') return legendAction(w, action.id)
   if (action.type === 'familyLife') return matchInProgress(w) ? null : familyAction(w, action.id)
   if (action.type === 'swapShirt') return matchInProgress(w) ? null : swapShirt(w, action)
   if (w.retired || !w.office) return null

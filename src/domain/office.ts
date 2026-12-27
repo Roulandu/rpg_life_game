@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { wallSchema } from './legendWall'
 import { foundationSchema } from './foundation'
 import { signatureSchema } from './signature'
 import { fameSchema } from './fame'
@@ -79,6 +80,7 @@ export const officeSchema = z.object({
   connections: z.record(z.string(), contactSchema).optional(),
   behavior: behaviorSchema.optional(),
   rival: rivalSchema.optional(),
+  wall: wallSchema.optional(),
   foundation: foundationSchema.optional(),
   signature: signatureSchema.optional(),
   fame: fameSchema.optional(),
@@ -117,7 +119,7 @@ export type CareerOffice = z.infer<typeof officeSchema>
 
 export function newOffice(): CareerOffice {
   return {
-    signature: {},
+    wall: [], signature: {},
     fame: { exposure: 0, privacy: 100, done: 0, missed: 0, history: [] },
     family: { romance: false, visits: 0, children: [], memories: [] },
     retraining: { known: [], trials: [], changes: [] },
@@ -126,6 +128,7 @@ export function newOffice(): CareerOffice {
 }
 
 export type CareerAction =
+  | { type: 'legend'; id: import('./legendWall').Ceremony }
   | { type: 'fund'; id: import('./foundation').Project }
   | { type: 'designSignature'; name: string; first: string; second: string }
   | { type: 'teachSignature'; id: string }

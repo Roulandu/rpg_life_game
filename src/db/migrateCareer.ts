@@ -39,4 +39,5 @@ export const careerSteps: MigrationStep[] = [
   { from: 56, run: w => { if (w.office) w.office.fame ??= { exposure: 0, privacy: 100, done: 0, missed: 0, history: [] } } },
   { from: 57, run: w => { if (w.office) w.office.signature ??= {} } },
   { from: 58, run: w => { if (w.office) w.office.foundation ??= recoverFoundation(w) } },
+  { from: 59, run: w => { if (w.office) w.office.wall ??= [] } },
 ]

@@ -101,7 +101,7 @@ function toMatchLineup(world: WorldState, club: Club, lineup: Player[]): MatchLi
   const reg = world.office?.shirts
   const registered = reg?.club === club.id && !world.international?.live?.tier &&
     lineup.every(p => Object.hasOwn(reg.byId, p.id))
-  const numbers = registered ? reg.byId : initialShirts(club).byId
+  const numbers = registered ? reg.byId : initialShirts(club, world.international?.live?.tier ? undefined : world.office?.wall).byId
   return lineup.map(p => lineupPlayer(p, numbers[p.id]))
 }
 

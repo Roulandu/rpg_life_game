@@ -1,3 +1,4 @@
+import { stadiumCaption } from '../../../domain'
 import type { Club, MatchReport, WorldState } from '../../../domain'
 import { SectionTitle } from '../../components/Card'
 import type { LivePlayback, LiveSpeed } from '../../../store'
@@ -25,7 +26,7 @@ interface LiveMatchStageProps {
 
 export function LiveMatchStage(props: LiveMatchStageProps) {
   const { world, club, match, playback, acting, onPause, onResume, onJump, onSpeed, onFinish } = props
-  const stadium = world.clubs[match.homeId]?.stadium ?? club.stadium
+  const stadium = stadiumCaption(world, match.homeId, club.stadium)
 
   return (
     <>
