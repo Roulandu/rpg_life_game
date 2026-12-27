@@ -1,4 +1,4 @@
-import { careerAction, foreignOffers, signAbroad } from '../engine'
+import { careerAction, foreignOffers, signAbroad, updateChallenge } from '../engine'
 import { createLeaguesAndClubs } from '../world'
 import type { WorldState } from '../domain'
 import { commitSettled, persistCurrent } from './helpers'
@@ -34,6 +34,7 @@ export const useGameStore = create<GameStore>()((...args) => ({
       set({ error: '当前无法执行这项操作，请检查比赛状态、期限和可用资金。' })
       return false
     }
+    updateChallenge(next)
     // 直播时钟会继续前进，先交给它处理庆祝或袖标，避免旧回执回拨分钟。
     if (world.lastMatch?.status === 'live') {
       await commitSettled(set, get, next, notice)

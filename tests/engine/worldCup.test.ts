@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { exportWorld, importWorld } from '../../src/db'
-import { cupDraw, cupWeeks, nations, cupQualified } from '../../src/domain'
+import { generateFixtures, cupDraw, cupWeeks, nations, cupQualified } from '../../src/domain'
 import { playDay } from '../../src/engine'
 import { collectAwards } from '../../src/engine/seasonAwards'
 import { worldCupDay } from '../../src/engine/worldCup'
@@ -65,4 +65,24 @@ it('完整七场后点球夺冠仅计实际参赛球员，冠军与点球可往�
   expect(importWorld(exportWorld(w)).office!.worldCups![0]).toEqual(cup)
   for (const g of cup.games) delete g.played
   expect(collectAwards(w, p, undefined, 0, 0)).not.toContain('世界大赛冠军')
+})
+
+it('真实赛历周三有联赛，资格赛改周六，直播与恢复不吞联赛或重复结算', () => {
+  const w = worldYear(28)
+  w.fixtures = generateFixtures(w.leagues, w.seed, w.season)
+  const game = cupDraw(w.seed, w.season).games.find(g => [g.home, g.away].includes('CHN'))!
+  w.week = game.week
+  w.day = 3
+  playDay(w, { autoResolve: true })
+  expect(w.lastMatch!.fixtureId).toContain('fixture:league:')
+  expect(w.office!.worldCups![0].games.find(g => g.id === game.id)?.score).toBeUndefined()
+  w.day = 6
+  w.players[w.playerId].fitness = 100
+  expect(playDay(w, { autoResolve: false }).live).toBe(true)
+  expect(w.lastMatch!.fixtureId).toBe(game.id)
+  const restored = importWorld(exportWorld(w))
+  playDay(restored, { autoResolve: true })
+  expect(restored.international!.matches.filter(m => m.week === game.week)).toHaveLength(1)
+  expect(restored.office!.worldCups![0].games.find(g => g.id === game.id)?.played).toBe(true)
+  expect(restored.players[w.playerId].seasonStats.appearances).toBe(1)
 })

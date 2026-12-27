@@ -256,6 +256,7 @@ export interface WorldState {
 }
 
 export interface CareerCreateOptions {
+  challenge?: import('./challenge').ChallengeId
   name: string
   nationality: string
   age: number

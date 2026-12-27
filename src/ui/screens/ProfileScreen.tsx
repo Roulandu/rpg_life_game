@@ -4,6 +4,7 @@ import { useGameStore } from '../../store'
 import { NationalRecord } from '../components/NationalRecord'
 import { CompetitionCard } from './OfficeScreen'
 import { RivalCard } from './profile/RivalCard'
+import { ChallengeCard } from '../components/Challenge'
 import { Museum } from './profile/Museum'
 import { Nicknames } from './profile/Nicknames'
 import { BehaviorCard } from './profile/BehaviorCard'
@@ -30,6 +31,7 @@ export function ProfileScreen() {
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6">
         <div className="min-w-0">
           <ProfileOverview user={user} clubName={club.nameZh} />
+          <ChallengeCard world={world} />
           <Museum world={world} />
           <Nicknames world={world} />
           <BehaviorCard data={world.office?.behavior} />

@@ -49,7 +49,7 @@ export function WorldCupPanel({ world }: { world: WorldState }) {
   const next = nextWorldCup(world.season)
   return <details className="mt-2 text-xs leading-relaxed">
     <summary className="min-h-11 cursor-pointer py-3 font-bold text-teal">{cup?.season ?? next} 世界大赛</summary>
-    <p>每四季一届。成年队按状态征召，比赛安排在第 {cupWeeks.join('、')} 周周三。</p>
+    <p>每四季一届。成年队按状态征召，比赛安排在第 {cupWeeks.join('、')} 周。优先周三，遇联赛冲突顺延至周六等空闲日。</p>
     {next !== cup?.season && <p>下届 · {next} 赛季</p>}
     {cup && <>
       <select aria-label="世界大赛届次" className="my-2 min-h-11 w-full rounded-xl border border-line bg-transparent px-2"

@@ -83,8 +83,8 @@ export function CareerBasicsCard({ draft }: { draft: CareerDraft }) {
       <SectionTitle>基本信息</SectionTitle>
       <div className="space-y-3">
         <CareerNameField draft={draft} />
-        <CareerNationalityField draft={draft} />
-        <CareerAgeField draft={draft} />
+        {draft.challenge !== 'nation' && <CareerNationalityField draft={draft} />}
+        {!['nation', 'contract', 'dance'].includes(draft.challenge ?? '') && <CareerAgeField draft={draft} />}
       </div>
     </Card>
   )

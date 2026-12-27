@@ -1,3 +1,4 @@
+import { updateChallenge } from './challenge'
 import { awardGoldenBall } from './goldenBall'
 import { rivalHonors, rivalSeason } from './rival'
 import { clamp, overall, round1 } from '../domain'
@@ -224,6 +225,7 @@ export function applySeasonTransition(
   replenishSquads(world)
 
   const retirement = handleRetirement(world, evaluation.summary)
+  updateChallenge(world, true, evaluation)
   recordSeasonHistory({
     endedSeason: evaluation.endedSeason,
     user,

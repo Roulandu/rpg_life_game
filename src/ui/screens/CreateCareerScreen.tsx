@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import type { ChallengeId } from '../../domain'
+import { ChallengeSelect } from '../components/Challenge'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Sparkles } from 'lucide-react'
 import { useGameStore } from '../../store'
@@ -17,7 +20,8 @@ export function CreateCareerScreen() {
   const navigate = useNavigate()
   const createCareer = useGameStore((state) => state.createCareer)
   const busy = useGameStore((state) => state.busy)
-  const draft = useCareerDraft()
+  const [challenge, choose] = useState<ChallengeId | ''>('')
+  const draft = useCareerDraft(challenge || undefined)
 
   async function handleSubmit() {
     await createCareer(draft.draftOptions())
@@ -32,16 +36,17 @@ export function CreateCareerScreen() {
       <PageHeader
         eyebrow="新建生涯"
         title="你从哪里开始？"
-        subtitle="16–21 岁，职业合同的第一天。属性、起点与种子都会影响这段人生。"
+        subtitle="普通生涯从 16–21 岁开始，也可以选择带有特定目标的挑战剧本。"
       />
 
       <div className="space-y-4">
+        <ChallengeSelect value={challenge} onChange={choose} />
         <CareerBasicsCard draft={draft} />
-        <CareerPositionCard draft={draft} />
+        {challenge !== 'keeper' && <CareerPositionCard draft={draft} />}
         <CareerArchetypeCard draft={draft} bonus={combinedBonusOf(draft.archetype, draft.background)} />
         <CareerBackgroundCard draft={draft} />
         <CareerAttributeCard draft={draft} />
-        <CareerClubCard draft={draft} />
+        {challenge !== 'bench' && challenge !== 'rescue' && <CareerClubCard draft={draft} />}
         <CareerSeedCard draft={draft} />
 
         <button
@@ -51,7 +56,7 @@ export function CreateCareerScreen() {
           onClick={() => void handleSubmit()}
         >
           <Sparkles size={16} />
-          {busy ? '正在生成世界…' : '签下第一份合同'}
+          {busy ? '正在生成世界…' : challenge ? '开始挑战' : '签下第一份合同'}
         </button>
         <p className="pb-4 text-center text-[10px] text-dim">创建后会自动保存到本机。</p>
       </div>

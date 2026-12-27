@@ -11,7 +11,8 @@ import {
   replaceWithBackup,
   summarizeWorld,
 } from '../db'
-import { displayName } from '../domain'
+import { startChallenge } from '../engine'
+import { challengeOptions, displayName } from '../domain'
 import type { CareerCreateOptions, WorldState } from '../domain'
 import { loadApiKey } from '../platform'
 import { generateWorld } from '../world'
@@ -83,7 +84,8 @@ async function createCareer(
   set({ busy: true, error: null, notice: null })
   try {
     const now = new Date().toISOString()
-    const world = generateWorld(options, now)
+    const world = generateWorld(challengeOptions(options), now)
+    if (options.challenge) startChallenge(world, options.challenge)
     world.updatedAt = now
     const saveId = createSaveId(world)
     await saveWorld(world, saveId)

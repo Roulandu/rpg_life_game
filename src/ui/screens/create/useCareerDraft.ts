@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ALLOCATION_MAX_PER_ATTR } from '../../../domain'
+import { ALLOCATION_MAX_PER_ATTR, challengeOptions, type ChallengeId } from '../../../domain'
 import type {
   Archetype,
   AttrAllocation,
@@ -51,7 +51,7 @@ function nextAllocation(current: AttrAllocation, attrKey: AttrKey, delta: number
  * `draftOptions()` 产出的对象就是最终提交给 `createCareer` 的那一份，
  * 预览也读同一份，所以「看到的」与「签下去的」不可能分叉。
  */
-export function useCareerDraft() {
+export function useCareerDraft(challenge?: ChallengeId) {
   const [name, setName] = useState('林远')
   const [nationality, setNationality] = useState<string>('英格兰')
   const [age, setAge] = useState(17)
@@ -64,8 +64,8 @@ export function useCareerDraft() {
   const [allocation, setAllocation] = useState<AttrAllocation>({})
 
   function draftOptions(): CareerCreateOptions {
-    return {
-      name: name.trim() || '无名球员',
+    return challengeOptions({
+      ...(challenge && { challenge }), name: name.trim() || '无名球员',
       nationality,
       age,
       position,
@@ -74,17 +74,18 @@ export function useCareerDraft() {
       clubId,
       seed,
       allocation,
-    }
+    })
   }
 
   return {
+    challenge,
     name,
     setName,
     nationality,
     setNationality,
     age,
     setAge,
-    position,
+    position: draftOptions().position,
     setPosition,
     archetype,
     setArchetype,

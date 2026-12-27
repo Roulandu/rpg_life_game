@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useGameStore } from '../../store'
 import { WeekPlannerModal } from '../components/WeekPlannerModal'
 import { DashboardFooter } from './dashboard/DashboardFooter'
+import { ChallengeCard } from '../components/Challenge'
 import { DashboardHeader } from './dashboard/DashboardHeader'
 import { DashboardMainColumn } from './dashboard/DashboardMainColumn'
 import { DashboardSideColumn } from './dashboard/DashboardSideColumn'
@@ -34,6 +35,7 @@ export function DashboardScreen() {
         </button>
       )}
       <DashboardHeader world={world} user={data.user} club={data.club} league={data.league} position={data.position} />
+      <ChallengeCard world={world} />
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-6">
         <DashboardMainColumn

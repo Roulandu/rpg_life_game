@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, BriefcaseBusiness, CarFront, Users } from 'lucide-react'
-import { activityTerms, upcomingStories, CAR_COST, CAR_UPKEEP, STYLE_LABELS, STYLE_TRAINING_BONUS, TRAINING_LABELS, windowEnd } from '../../domain'
+import { renewalBlocked, activityTerms, upcomingStories, CAR_COST, CAR_UPKEEP, STYLE_LABELS, STYLE_TRAINING_BONUS, TRAINING_LABELS, windowEnd } from '../../domain'
 import type { WorldState } from '../../domain'
 import { formatDayLabel, formatMoney } from '../../lib'
 import { careerOffers, selectionAdvice, useGameStore } from '../../store'
@@ -77,7 +77,8 @@ function CurrentContract({ world }: Props) {
         {loan && end > 0 && <button className={actionClass} onClick={() => void act({ type: 'recall' })}>提前回归</button>}
         {pre && <p className="mt-2 text-xs">下赛季免签加盟{world.clubs[pre.clubId].nameZh} · 周薪 {formatMoney(pre.wage)}</p>}
         {!loan && !pre && deal.endSeason <= world.season && (
-          <button className={actionClass} onClick={() => void act({ type: 'renew' })}>续约两年 · 加薪 12%</button>
+          renewalBlocked(world) ? <p className="text-xs text-teal">出场 3 次后可续约</p> :
+            <button className={actionClass} onClick={() => void act({ type: 'renew' })}>续约两年 · 加薪 12%</button>
         )}
       </Card>
   )

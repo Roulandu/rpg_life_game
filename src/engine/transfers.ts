@@ -1,6 +1,6 @@
 import { leaveCaptaincy } from './captaincy'
 import { syncPartners } from './partnership'
-import { initialShirts, computeClubStrength, offerDeadline, offerId, overall, windowEnd } from '../domain'
+import { renewalBlocked, initialShirts, computeClubStrength, offerDeadline, offerId, overall, windowEnd } from '../domain'
 import type { CareerAction, Club, WorldState } from '../domain'
 import { createRng } from '../lib'
 import { recordDeal, recordRenewal, recordReturn, type Proposal } from './transferLog'
@@ -123,6 +123,7 @@ export function sign(w: WorldState, offer: Offer, arrival = false): string {
 
 function renew(w: WorldState): string | null {
   const p = w.players[w.playerId]
+  if (renewalBlocked(w)) return null
   if (w.office?.loan || w.office?.precontract || p.contract.endSeason > w.season) return null
   p.contract.endSeason += 2
   p.contract.wageWeekly = Math.round(p.contract.wageWeekly * 1.12)

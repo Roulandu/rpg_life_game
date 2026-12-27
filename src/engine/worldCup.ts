@@ -26,7 +26,7 @@ function announce(w: WorldState, cup: WorldCup, game: WorldGame) {
     body = nationOf(winner) + '晋级下一轮。'
   }
   if (body) w.news.unshift({ id: 'result:' + game.id, kind: 'match', season: cup.season,
-    week: game.week, day: 3, title: '世界大赛 · ' + worldStage(game.week), body })
+    week: game.week, day: w.day, title: '世界大赛 · ' + worldStage(game.week), body })
 }
 
 function settle(w: WorldState, cup: WorldCup, g: WorldGame, score: [number, number]) {
@@ -43,18 +43,19 @@ function settle(w: WorldState, cup: WorldCup, g: WorldGame, score: [number, numb
   announce(w, cup, g)
 }
 
-export function worldCupDay(w: WorldState, available: boolean) {
+export function worldCupDay(w: WorldState, available: boolean, matchDays: number[] = []) {
   const cups = w.office?.worldCups
   if (!cups || nextWorldCup(w.season) !== w.season || !w.international || w.season < w.international.start) return false
   if (cups[0]?.season !== w.season) cups.unshift(cupDraw(w.seed, w.season))
-  return playRound(w, cups[0], available)
+  const date = [3, 6, 7, 5].find(d => !matchDays.includes(d)) ?? 3
+  return playRound(w, cups[0], available, date)
 }
 
-function playRound(w: WorldState, cup: WorldCup, available: boolean) {
+function playRound(w: WorldState, cup: WorldCup, available: boolean, date: number) {
   let called = false
   for (const g of cup.games) {
     if (g.score || w.international?.live?.fixtureId === g.id) continue
-    const day = (w.week - g.week) * 7 + w.day - 3
+    const day = (w.week - g.week) * 7 + w.day - date
     if (day < 0) break
     if (day === 0 && available && callForWorldCup(w, g)) called = true
     else settle(w, cup, g, background(w, g))
