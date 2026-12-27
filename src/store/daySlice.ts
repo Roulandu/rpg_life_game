@@ -87,15 +87,18 @@ async function commitDay(
 ): Promise<DayResult> {
   const world = { ...day.world, updatedAt: new Date().toISOString() }
   const result = toTurn(world, weekPlayed, day)
+  const saveId = get().saveId
   set({
     world,
     lastTurn: result,
     seasonTransition: day.seasonTransition ?? get().seasonTransition,
-    busy: false,
     notice,
     livePlayback: day.live ? playbackFor(world) : IDLE_PLAYBACK,
   })
-  await persistCurrent(set, get, world)
+  const saved = await persistCurrent(set, get, world)
+  const activeId = saveId ?? (saved.ok ? saved.summary.id : null)
+  if (get().saveId !== activeId) return day
+  set({ busy: false })
   await get().refreshSaves()
   if (get().world === world && !day.live && world.week !== weekPlayed) void get().narrateTurn(result)
   return day

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { TodaySection } from '../../src/ui/screens/dashboard/TodaySection'
 import { DashboardScreen } from '../../src/ui/screens/DashboardScreen'
 import { useGameStore } from '../../src/store/gameStore'
 import { generateWorld } from '../../src/world/generator'
@@ -40,4 +41,12 @@ describe('主页逐日推进', () => {
 
     expect(screen.getByText('训练重点')).toBeInTheDocument()
   })
+})
+
+it('写入时显示保存进度，避免把未落盘的日期作为刷新依据', () => {
+  const world = generateWorld(testOptions(), TEST_NOW)
+  world.day = 2
+  renderWithRouter(<TodaySection world={world} events={[]} busy />)
+  expect(screen.getByText('正在推进并保存…')).toBeVisible()
+  expect(screen.queryByText(/第 1 周 · 周二/)).toBeNull()
 })

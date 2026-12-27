@@ -59,7 +59,7 @@ export function DashboardMainColumn({
         onCancelAi={onCancelAi}
       />
 
-      <TodaySection world={world} events={data.todayEvents} />
+      <TodaySection world={world} events={data.todayEvents} busy={busy} />
 
       <NextMatchPanel
         world={world}

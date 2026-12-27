@@ -40,7 +40,7 @@ function planRows(world: WorldState): PlanRow[] {
   return rows
 }
 
-export function TodaySection({ world, events }: { world: WorldState; events: GameEvent[] }) {
+export function TodaySection({ world, events, busy }: { world: WorldState; events: GameEvent[]; busy?: boolean }) {
   const navigate = useNavigate()
   const rows = planRows(world)
 
@@ -58,7 +58,9 @@ export function TodaySection({ world, events }: { world: WorldState; events: Gam
         今天
       </SectionTitle>
       <Card className="p-4">
-        <p className="font-mono text-[11px] text-muted">{formatDayLabel(world.season, world.week, world.day)}</p>
+        <p className="font-mono text-[11px] text-muted" aria-live="polite">
+          {busy ? '正在推进并保存…' : formatDayLabel(world.season, world.week, world.day)}
+        </p>
         <div className="mt-2 space-y-1.5">
           {rows.map((row) => (
             <p key={row.kind} className="flex items-baseline gap-2 text-xs">
