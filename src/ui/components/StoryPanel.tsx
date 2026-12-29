@@ -42,7 +42,7 @@ export function ContactRow({ world, person, used }: { world: WorldState; person:
   const locked = used || world.players[world.playerId].fitness < 10
   const button = 'btn-secondary min-h-11 px-3 text-xs'
   return (
-    <div className="border-t border-line-soft pt-3">
+    <div className="scroll-mt-6 border-t border-line-soft pt-3" tabIndex={-1} data-focus={`visit-${person.id}`}>
       <p className="font-semibold">{person.nameZh} · {contactTitle(world, person)}</p>
       <p className="mt-1 text-muted">信任 {relationshipValue(person.trust)} · 紧张 {relationshipValue(person.tension)}</p>
       <div className="mt-2 flex flex-wrap gap-2">

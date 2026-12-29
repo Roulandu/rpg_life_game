@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom'
+import { MatchSound } from '../../components/MatchSound'
 import { ArrowLeft } from 'lucide-react'
 import type { MatchReport } from '../../../domain'
 import { formatSeasonLabel } from '../../../lib'
@@ -7,21 +8,19 @@ export function MatchdayHeader({ title, match }: { title: string; match: MatchRe
   const navigate = useNavigate()
 
   return (
-    <>
-      <button type="button" className="btn-ghost -ml-2 mb-3 px-2" onClick={() => navigate('/game')}>
-        <ArrowLeft size={16} /> 回到主页
+    <div className="mb-2 flex items-center justify-between gap-1">
+      <button type="button" aria-label="回到主页" className="btn-ghost -ml-2 px-2" onClick={() => navigate('/game')}>
+        <ArrowLeft size={18} /> <span className="hidden sm:inline">回到主页</span>
       </button>
-      <div className="mb-4 flex items-center justify-between">
-        <div>
-          <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-accent">Matchday</p>
-          <h1 className="text-xl font-semibold text-text">{title}</h1>
-        </div>
+      <div className="flex grow flex-wrap items-center justify-between gap-1">
+        <h1 className="text-base font-bold text-text sm:text-xl">{title}</h1>
         {match ? (
           <span className="chip">
             {formatSeasonLabel(match.season)} · 第 {match.week} 周
           </span>
         ) : null}
       </div>
-    </>
+      {match?.status === 'live' && <MatchSound key={match.fixtureId} home={match.homeGoals} away={match.awayGoals} />}
+    </div>
   )
 }

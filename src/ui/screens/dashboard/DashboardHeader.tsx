@@ -22,6 +22,9 @@ export function DashboardHeader({
   const navigate = useNavigate()
 
   const status = world.retired ? '已退役' : selectionAdvice(world).role
+  const action = world.lastMatch?.status === 'live'
+  const first = world.week === 1 && world.day === 1
+  const scene = action ? 'touchline' : first || user.injury || user.fitness < 45 ? 'locker' : ''
   return (
     <header className="mb-3" data-dashboard-block="header">
       <div className="mb-2 flex items-center justify-between pr-12 lg:pr-0">
@@ -33,12 +36,12 @@ export function DashboardHeader({
           </button>
         </div>
       </div>
-      <div className="training-ground rounded-2xl p-4 lg:p-6">
+      <div className={`training-ground ${scene} rounded-2xl p-4 lg:p-6`}>
         <div className="max-w-[75%]">
           <p className="text-xs font-bold text-lime-200">{club.nameZh} · {status}</p>
           <h1 className="my-1 text-3xl font-black">{displayName(user)}</h1>
           <p className="text-sm">{POSITION_LABELS[user.position]} · {user.age} 岁 · 能力 {overall(user).toFixed(1)}</p>
-          <p className="mt-1 text-xs">{league.nameZh} · 第 {position || '—'} 名</p>
+          <p className="mt-1 text-xs">{league.nameZh} · {world.week === 1 ? '揭幕周' : `第 ${position || '—'} 名`}</p>
         </div>
       </div>
       <dl className="mt-2 grid grid-cols-4 divide-x divide-line text-center text-xs text-muted lg:hidden">

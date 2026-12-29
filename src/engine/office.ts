@@ -1,3 +1,4 @@
+import { repayTeammateLoan } from './teammateLoan'
 import { playFarewell, startFarewell } from './farewell'
 import { legendAction } from './legendWall'
 import { fund } from './foundation'
@@ -27,7 +28,7 @@ import { settleCash } from './cash'
 import { pushFinanceLedger } from './financeDaily'
 import { swapShirt } from './souvenirs'
 import { matchInProgress } from './dayContext'
-import { debrief, keepAppointment, reviewPromises } from './socialStory'
+import { debrief, dueAppointment, keepAppointment, reviewPromises } from './socialStory'
 import { interview } from './media'
 import { activity, retain, staffReview } from './life'
 import { foreignOffers } from './abroad'
@@ -143,6 +144,7 @@ function announce(w: WorldState, action: CareerAction, outcome: string) {
 }
 
 export function officeSunday(w: WorldState): void {
+  repayTeammateLoan(w)
   const o = w.office
   if (!o) return
   if (o.carValue) {
@@ -172,10 +174,11 @@ function expiringContract(w: WorldState) {
 }
 
 export function officeDeadline(w: WorldState): boolean {
+  if ((w.day === 1 || w.day === 7) && dueAppointment(w)) return true
   if (fameDeadline(w)) return true
-  if (w.day === 7 && expiringContract(w)) return true
-  return w.day === 7 && (isBidDeadline(w) || w.staff.some(m => m.approached) ||
-    (w.office?.sponsor?.due === w.week && !w.office.sponsor.fulfilled))
+  if (w.day !== 7) return false
+  return expiringContract(w) || isBidDeadline(w) || w.staff.some(m => m.approached) ||
+    (w.office?.sponsor?.due === w.week && !w.office.sponsor.fulfilled)
 }
 
 export function officeSeasonEnd(w: WorldState) {

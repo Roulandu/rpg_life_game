@@ -1,3 +1,4 @@
+export { matchImpact } from './matchImpact'
 export {
   ARCHETYPE_LABELS,
   ATTR_KEYS,

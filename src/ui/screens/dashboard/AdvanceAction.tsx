@@ -1,7 +1,11 @@
+import { useEffect } from 'react'
 import { STYLE_TRAINING_BONUS, TRAINING_LABELS } from '../../../domain'
 import type { WorldState } from '../../../domain'
-import { useNavigate } from 'react-router-dom'
+import { dueAppointment } from '../../../store'
+import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, Sparkles } from 'lucide-react'
+import { liveRole } from '../story/recent'
+import { warmPitch } from '../matchday/pitchAssets'
 import { Card } from '../../components/Card'
 
 function RetiredCard() {
@@ -30,6 +34,7 @@ function PendingMatchButton({
   totalMoments: number
 }) {
   const navigate = useNavigate()
+  useEffect(warmPitch, [])
   return (
     <button
       type="button"
@@ -66,18 +71,41 @@ type DayContext = Pick<Props, 'world' | 'eventCount' | 'daysToMatch'>
 export function dayAdvice({ world, eventCount, daysToMatch }: DayContext): Advice {
   const user = world.players[world.playerId]
   if (eventCount) return { action: 'events', label: '查看待办消息', reason: `有 ${eventCount} 件事等你回应。继续推进可能错过期限。` }
+  if (world.week === world.totalWeeks && world.day === 7 && daysToMatch == null) {
+    return { action: 'play', label: '查看赛季结算', reason: '最后一周已到尾声。结束今天，回顾你的赛季。' }
+  }
   if (user.injury) return { action: 'plan', label: '查看恢复安排', reason: `还需休养 ${user.injury.daysLeft} 天。先确认训练负荷，再推进到复出。` }
   if (daysToMatch === 0) return { action: 'play', label: '推进至今日比赛', reason: '今天有比赛。推进后按实际选人结果进入比赛或查看战报。' }
+  return trainingAdvice(world)
+}
+
+function trainingAdvice(world: WorldState): Advice {
+  const p = world.players[world.playerId]
+  if (p.fitness < 45 && world.weekPlan.training !== 'recovery') {
+    return { action: 'plan', label: '调整恢复训练', reason: `体能只剩 ${Math.round(p.fitness)}，留出恢复时间，避免带着疲劳训练。` }
+  }
   if (!world.lastMatch && world.week === 1 && world.day === 1 && world.createdAt === world.updatedAt) {
     const focus = TRAINING_LABELS[STYLE_TRAINING_BONUS[world.clubs[world.clubId].style]]
     return { action: 'plan', label: '安排本周训练', reason: `想争取上场机会？试试「${focus}」，适应球队打法。你也可以沿用默认安排。` }
   }
-  return { action: 'fast', label: '推进到下一件事', reason: `本周训练为「${TRAINING_LABELS[world.weekPlan.training]}」。快进会跳过平静日，遇到事件或比赛再停下。` }
+  const tip = world.weekPlan.training === 'recovery' ? '让身体缓过来，再提高训练负荷。' : '训练与比赛按计划进行。'
+  return { action: 'fast', label: '推进到下一件事', reason: `本周训练为「${TRAINING_LABELS[world.weekPlan.training]}」。${tip}` }
 }
 
 function fixtureReminder(days: number | null) {
   if (days == null) return '暂无赛程'
   return days === 0 ? '今日比赛' : `距比赛 ${days} 天`
+}
+
+function Visit({ world }: { world: WorldState }) {
+  const person = dueAppointment(world)
+  if (!person) return null
+  return (
+    <Link className="mb-3 flex min-h-11 items-center justify-between gap-2 rounded-xl bg-gold/10 px-3 py-2 text-sm text-gold"
+      to={'/office?focus=' + encodeURIComponent('visit-' + person.id)}>
+      <span>{person.nameZh} · 本周日截止</span><strong className="shrink-0">去赴约 →</strong>
+    </Link>
+  )
 }
 
 function DayAdvanceControls(props: Props) {
@@ -92,6 +120,7 @@ function DayAdvanceControls(props: Props) {
         <span className="text-xs text-muted">{fixtureReminder(daysToMatch)}</span>
       </div>
       <p className="my-3 text-sm leading-relaxed">{reason}</p>
+      <Visit world={props.world} />
       <button className="btn-primary w-full" disabled={busy} onClick={actions[action]}>
         {busy ? '正在推进…' : label} <ArrowRight size={16} />
       </button>
@@ -107,7 +136,12 @@ function DayAdvanceControls(props: Props) {
 export function AdvanceAction(props: Props) {
   if (props.world.retired) return <RetiredCard />
   if (props.pendingMatch || props.world.lastMatch?.status === 'live') {
+    const game = props.world.lastMatch
     return <section aria-label="教练建议">
+      {game && <div className="mb-2 flex justify-between text-sm font-bold">
+        <span>{game.currentMinute}′ · {liveRole(game)} · 比赛中</span>
+        <span>{game.homeGoals} – {game.awayGoals}</span>
+      </div>}
       <PendingMatchButton resolvedMoments={props.resolvedMoments} totalMoments={props.totalMoments} />
     </section>
   }

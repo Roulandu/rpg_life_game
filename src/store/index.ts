@@ -1,4 +1,5 @@
 export { useGameStore } from './gameStore'
+export { dueAppointment } from '../engine'
 export {
   IDLE_PLAYBACK,
   LIVE_SPEEDS,

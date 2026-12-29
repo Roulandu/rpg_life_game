@@ -45,9 +45,9 @@ function UserStatBlock({ match, moments, momentum }: { match: MatchReport; momen
           <Stat label="助攻" value={String(match.userAssists)} />
         </div>
       </div>
-      <p className="mt-3 text-[11px] text-muted">
+      <p className="mt-3 text-xs text-muted">
         {match.userStarted ? '首发登场' : '替补登场'} · {match.userPosition ? POSITION_LABELS[match.userPosition] : '—'}
-        {ratingComment(match.userRating)}
+        {ratingComment(match)}
       </p>
       {moments.length > 0 ? (
         <div className="mt-3 flex flex-wrap gap-1.5">
@@ -70,11 +70,12 @@ function Stat({ label, value }: { label: string; value: string }) {
   )
 }
 
-function ratingComment(rating: number | null): string {
-  if (rating == null) return ' · 稳定完成教练布置的任务。'
+function ratingComment(match: MatchReport): string {
+  const rating = match.userRating
+  if (match.userGoals || match.userAssists || rating == null) return ''
   if (rating >= 7.5) return ' · 一场值得记住的比赛。'
   if (rating < 6.2) return ' · 这不是你想要的夜晚。'
-  return ' · 稳定完成教练布置的任务。'
+  return ''
 }
 
 function NoAppearance() {
@@ -83,8 +84,8 @@ function NoAppearance() {
       <UserX size={20} className="mt-0.5 shrink-0 text-dim" />
       <div>
         <p className="text-sm text-text">本场没有获得出场机会</p>
-        <p className="mt-1 text-[11px] leading-relaxed text-muted">
-          教练选择了其他球员。训练状态、教练信任和比赛锐度都会影响下一次的选择。
+        <p className="mt-1 text-xs leading-relaxed text-muted">
+          本场不计个人评分。下一次选人还会参考训练状态、教练信任和比赛锐度。
         </p>
       </div>
     </div>

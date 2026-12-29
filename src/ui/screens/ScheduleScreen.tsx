@@ -1,6 +1,5 @@
 import { ActionLinks } from '../components/ActionLinks'
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { useGameStore } from '../../store'
 import { computeLeagueTable } from '../../domain'
@@ -21,7 +20,9 @@ function BackHome() {
 
 export function ScheduleScreen() {
   const world = useGameStore((state) => state.world)
-  const [tab, setTab] = useState<'fixtures' | 'table'>('fixtures')
+  const [query, setQuery] = useSearchParams()
+  const tab = query.get('tab') === 'table' ? 'table' : 'fixtures'
+  const setTab = (next: string) => setQuery({ tab: next }, { replace: true })
   if (!world) return null
   const club = world.clubs[world.clubId]
   const league = world.leagues[club.leagueId]

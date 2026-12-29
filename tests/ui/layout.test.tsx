@@ -50,3 +50,17 @@ describe('responsive shell', () => {
     expect(navItems.className).toContain('lg:flex-col')
   })
 })
+
+it('赛季结算蒙层隔离底层新闻与金球得主，不能经键盘进入导航', () => {
+  const world = generateWorld(testOptions(), TEST_NOW)
+  const summary = { season: 2026, clubId: world.clubId, clubName: '伯明翰联', tier: 2, leaguePosition: 1,
+    appearances: 35, goals: 26, assists: 33, averageRating: 8.1, awards: ['金球奖'] }
+  useGameStore.setState({ world, seasonTransition: {
+    season: 2026, newSeason: 2027, summary, champion: true, promoted: true, relegated: false,
+    retired: false, retirementReason: null, awards: summary.awards,
+  } })
+  renderLayout()
+  expect(screen.getByRole('dialog')).toBeVisible()
+  expect(screen.getByText('仪表盘内容').closest('main')).toHaveAttribute('inert')
+  expect(screen.queryByRole('navigation')).toBeNull()
+})

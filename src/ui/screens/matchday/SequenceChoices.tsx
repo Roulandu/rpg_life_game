@@ -16,9 +16,9 @@ export function SequenceChoices({ moment, acting, choose }: {
       </div>
       <div aria-live="polite">
         {view.history.length > 0 && (
-          <p className="mt-1 text-[11px] text-muted">{view.history.join(' → ')}</p>
+          <p className="mt-1 text-xs text-muted">{view.history.join(' → ')}</p>
         )}
-        <p className="mt-1 text-xs leading-relaxed text-text">{view.prompt}</p>
+        <p className="mt-1 text-sm leading-relaxed text-text">{view.prompt}</p>
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2">
         {view.options.map(o => (
@@ -26,10 +26,10 @@ export function SequenceChoices({ moment, acting, choose }: {
             type="button" key={o.id} disabled={acting} onClick={() => choose(moment.id, o.id)}
             className="min-h-11 rounded-lg border border-teal/30 bg-card p-2 text-left disabled:opacity-60"
           >
-            <span className="flex items-center justify-between text-xs font-semibold text-text">
+            <span className="flex items-center justify-between text-sm font-semibold text-text">
               {o.labelZh}<ArrowRight size={13} className="text-teal" />
             </span>
-            <span className="mt-1 block text-[11px] text-teal">{Math.round(o.successChance * 100)}% · {o.descriptionZh.split(' / ')[0]}</span>
+            <span className="mt-1 block text-xs text-teal">{Math.round(o.successChance * 100)}% · {o.descriptionZh.split(' / ')[0]}</span>
             {o.successBasisZh && <span className="mt-1 block text-[11px] text-muted">{o.successBasisZh}</span>}
           </button>
         ))}

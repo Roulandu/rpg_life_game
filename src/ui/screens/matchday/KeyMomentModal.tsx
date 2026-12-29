@@ -1,9 +1,13 @@
 import type { KeyMoment, MatchReport } from '../../../domain'
-import { effectsSummary, sequenceView } from '../../../domain'
+import { sequenceView } from '../../../domain'
 import type { LivePlayback } from '../../../store'
 import { Modal } from '../../components/Modal'
 import { Celebration } from './Celebration'
 import { KeyMomentCard } from './KeyMomentCard'
+import { NetCam } from './NetCam'
+import { MomentScore } from './MomentScore'
+import { MomentumChips } from './MomentumChips'
+import { momentDelta } from './matchdayUtils'
 
 function percent(value: number): string {
   return `${Math.round(value * 100)}%`
@@ -23,15 +27,20 @@ function ResultBody({
   const option = last?.option ?? moment.options.find((item) => item.id === outcome.optionId) ?? moment.options[0]!
   return (
     <div>
-      <p className="text-[11px] leading-relaxed text-text">{outcome.textZh}</p>
-      <p className="mt-3 rounded-xl border border-line bg-card-2 px-3 py-2 text-[10px] leading-relaxed text-muted">
-        掷骰 {percent(last?.roll ?? moment.roll)} · 阈值 {percent(option.successChance)} ·{' '}
-        {outcome.success ? '成功' : '失败'}
-      </p>
-      <p className="mt-2 text-[10px] text-muted">成功率 {percent(option.successChance)}</p>
-      <p className="mt-1 text-[10px] leading-relaxed text-dim">{effectsSummary(option)}</p>
+      <p className="text-base font-semibold leading-relaxed text-text">{outcome.textZh}</p>
+      <div aria-label="本回合影响" className="mt-3 flex flex-wrap gap-2">
+        <MomentumChips momentum={momentDelta(moment)} />
+      </div>
+      <details className="mt-1 text-xs text-muted">
+        <summary className="min-h-11 cursor-pointer py-3 font-semibold">判定详情</summary>
+        <p>{option.labelZh} · 成功率 {percent(option.successChance)}</p>
+        <p className="mt-1 leading-relaxed">
+          掷骰 {percent(last?.roll ?? moment.roll)} · 阈值 {percent(option.successChance)} ·{' '}
+          {outcome.success ? '成功' : '失败'}
+        </p>
+      </details>
       {outcome.goal && <Celebration fixture={fixture} minute={moment.minute} />}
-      <button type="button" className="btn-primary mt-4 w-full justify-center" onClick={onContinue}>
+      <button type="button" className="btn-primary mt-2 w-full justify-center" onClick={onContinue}>
         继续比赛
       </button>
     </div>
@@ -64,7 +73,8 @@ export function KeyMomentModal({
         title={`第 ${moment.minute} 分钟 · 关键时刻`}
         onClose={() => undefined}
       >
-        <KeyMomentCard active={moment} acting={acting} onChoose={onChoose} onSkip={onSkip} />
+        <MomentScore match={match} minute={moment.minute} />
+        <KeyMomentCard key={moment.id} active={moment} acting={acting} onChoose={onChoose} onSkip={onSkip} />
       </Modal>
     )
   }
@@ -79,6 +89,10 @@ export function KeyMomentModal({
         description={`第 ${moment.minute} 分钟 · ${moment.titleZh}`}
         onClose={() => undefined}
       >
+        <MomentScore match={match} minute={moment.minute} />
+        {(moment.outcome.goal || moment.outcome.assist) && (
+          <NetCam key={moment.id} shot={moment.outcome.goal ? moment.outcome.optionId : undefined} home={match.goals.some(g => g.minute === moment.minute && g.side === 'home' && (g.isUser || g.isUserAssist))} />
+        )}
         <ResultBody fixture={match.fixtureId} moment={moment} onContinue={onContinue} />
       </Modal>
     )

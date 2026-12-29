@@ -112,12 +112,12 @@
   {
     "id": "fn_teammate_loan",
     "title": "队友的借款",
+    "once": true,
     "body": "{teammate}在停车场拦住你，说要借一笔不大但对他很大的钱，下周工资到账就还。他说这话时没有看你。",
     "sender": "队友",
     "weight": 3,
     "expiresDays": 2,
     "cooldownDays": 45,
-    "maxPerSeason": 2,
     "blocking": true,
     "guaranteed": false,
     "when": [
@@ -133,8 +133,8 @@
       },
       {
         "id": "half_gift",
-        "label": "给一半，另一半说是送的",
-        "description": "少一点尴尬，也少一点回收。",
+        "label": "送他一半，不用还",
+        "description": "送出 £300，帮他渡过眼下的难关。",
         "effects": [{ "op": "money", "delta": -300 }, { "op": "teammateTrust", "delta": 3 }, { "op": "confidence", "delta": 1 }]
       },
       {
@@ -145,9 +145,9 @@
       }
     ],
     "resultTexts": {
-      "lend": "他没在下周还，但在赛季最后一场给你让了队长手套的位置。",
-      "half_gift": "那三百块他后来硬塞回给你，多给了五十。",
-      "refuse": "第二天的传球练习里，他找别人配合了。"
+      "lend": "你转出 £600。他看了一眼手机，低声说会在下次约好的发薪日还你。",
+      "half_gift": "你转了 £300，告诉他这笔钱不用还。他收起手机，朝你点了点头。",
+      "refuse": "你说自己手头也紧。他轻声说了句“明白”，转身走向停车场。"
     }
   },
   {

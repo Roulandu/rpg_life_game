@@ -37,6 +37,7 @@ function EmptyMatchday({ world, clubId }: { world: WorldState; clubId: string })
 
 function titleFor(match: MatchReport | null, phase: LivePhase): string {
   if (match?.status !== 'live') return '比赛日'
+  if (phase === 'ended') return '比赛日 · 终场'
   return phase === 'awaiting' || phase === 'result' ? '比赛日 · 关键回合' : '比赛日 · 实时'
 }
 

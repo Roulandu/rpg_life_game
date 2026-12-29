@@ -1,6 +1,7 @@
 import { DAYS_PER_WEEK, TRAINING_LABELS, fixtureDayOf, weekDayRoles } from '../domain'
 import type { Fixture, WeeklyPlan, WorldState } from '../domain'
 import {
+  dueAppointment,
   playDay,
   getUserFixtureOnDay,
   hasPendingKeyMoments,
@@ -65,7 +66,9 @@ function matchPreview(world: WorldState): string {
 }
 
 function fastForwardNotice(world: WorldState, fast: FastForwardResult): string {
-  return `推进 ${fast.days.length} 天 · ${fast.quietDays} 个平静日 · ${matchPreview(world)}`
+  const person = dueAppointment(world)
+  const reason = person ? `与${person.nameZh}的约定 · 周日结束前赴约` : matchPreview(world)
+  return `推进 ${fast.days.length} 天 · ${fast.quietDays} 个平静日 · ${reason}`
 }
 
 /** 停下来时告诉玩家这一天做了什么，避免快进看起来像凭空跳过了几天。 */
@@ -133,6 +136,11 @@ async function advanceDay(set: StoreSet, get: StoreGet): Promise<DayResult | nul
 
 async function advanceToNextEvent(set: StoreSet, get: StoreGet): Promise<FastForwardResult | null> {
   return guardedRun(set, get, async (world) => {
+    const person = dueAppointment(world)
+    if (world.day === DAYS_PER_WEEK && person) {
+      set({ busy: false, notice: `今天是与${person.nameZh}赴约的最后一天。若要放弃，请选择「推进一天」。` })
+      return { days: [], stopReason: 'milestone', quietDays: 0 }
+    }
     set({ fastForwarding: true })
     try {
       const fast = await runForward(world, get)

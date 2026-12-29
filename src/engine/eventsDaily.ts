@@ -5,6 +5,18 @@ import { dayRng } from './dayContext'
 import { buildDraftContext, renderEventDraft } from './data/eventTemplates'
 import { buildEventScope, scopeMatches } from './eventCondition'
 import { eventNewsKindOf } from './eventNewsKind'
+import { getUserFixtureOnDay } from './match'
+import { selectionAdvice } from './matchUser'
+import { rememberPreviousLoan } from './teammateLoan'
+
+const PREMATCH = 'mw_coach_role_call'
+
+function hasUpcomingRole(world: WorldState) {
+  const fixture = getUserFixtureOnDay(world, world.day + 1)
+  if (fixture?.status !== 'scheduled') return false
+  const { role } = selectionAdvice(world)
+  return ['首发热门', '竞争首发', '替补竞争'].includes(role)
+}
 
 /**
  * 无保证候选时的日掷骰概率。周粒度时代是 0.72，摊到七天约 0.103；
@@ -87,11 +99,14 @@ export function generateDailyEvents(
   match: MatchReport | null,
 ): GameEvent[] {
   const today = absoluteDay(world.week, world.day)
-  if (Object.values(world.events).some((event) => event.season === world.season && event.createdAtDay === today)) return []
+  const events = Object.values(world.events)
+  rememberPreviousLoan(world, events)
+  if (events.some((event) => event.season === world.season && event.createdAtDay === today)) return []
 
   const scope = buildEventScope(world, match)
   const ready = EVENT_TEMPLATES.filter(
-    (template) => isReady(world, template, today) && scopeMatches(scope, template.when),
+    (template) => isReady(world, template, today) && scopeMatches(scope, template.when)
+      && (template.id !== PREMATCH || hasUpcomingRole(world)),
   )
   const forced = ready.filter((template) => template.guaranteed)
   const story = forced.length ? undefined : dueStory(world)
@@ -115,6 +130,7 @@ export function expireEvents(world: WorldState): void {
   for (const event of Object.values(world.events)) {
     if (event.status !== 'open') continue
     const expiresDay = event.expiresDay ?? absoluteDay(event.expiresWeek, DAYS_PER_WEEK)
-    if (expiresDay < today) event.status = 'expired'
+    // 赛前选择只在开球前有效。即使玩家跳过，进入当天的晨间结算后也不能追溯表态。
+    if (expiresDay < today || (event.templateId === PREMATCH && expiresDay === today)) event.status = 'expired'
   }
 }

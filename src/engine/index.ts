@@ -1,5 +1,6 @@
 export { applyChatActionProposal } from './chatAction'
 export { careerAction, sponsorOffer } from './office'
+export { dueAppointment } from './socialStory'
 export { foreignStandings } from './foreignStandings'
 export { foreignOffers, signAbroad } from './abroad'
 export { careerOffers } from './transfers'

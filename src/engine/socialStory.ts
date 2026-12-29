@@ -8,6 +8,14 @@ function weekIndex(w: WorldState) {
   return w.season * w.totalWeeks + w.week
 }
 
+/** 只匹配本周需兑现的约定。教练换队后不沿用旧俱乐部关系。 */
+export function dueAppointment(w: WorldState): Relationship | undefined {
+  const bonds = w.office?.connections
+  if (!bonds || w.retired) return undefined
+  const current = weekIndex(w)
+  return Object.values(w.relationships).find(r => bonds[contactKey(r, w.clubId)]?.due === current)
+}
+
 function appointment(w: WorldState, r: Relationship): string {
   if (r.role === 'family') return '留一晚和家人吃饭'
   if (r.role === 'agent') return '一起复核合同条款'

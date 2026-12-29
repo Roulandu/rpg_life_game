@@ -264,6 +264,16 @@ button, [role='button'], summary, select, a[href] {
     #102119 url('/training.png') center 57% / cover;
 }
 
+.training-ground.locker, .training-ground.touchline {
+  background: linear-gradient(90deg, #061610ed 0%, #061610ba 38%, #0616100d 81%),
+    #102119 var(--scene) center 44% / cover;
+}
+.training-ground.locker { --scene: url('/locker.webp'); }
+.training-ground.touchline { --scene: url('/touchline.webp'); }
+@media (min-width: 1024px) {
+  .training-ground.locker, .training-ground.touchline { min-height: 192px; background-position: center 38%; }
+}
+
 body { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 button:enabled, summary { cursor: pointer; }
 :is(button, a, select, summary) { touch-action: manipulation; }

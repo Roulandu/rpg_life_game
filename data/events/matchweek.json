@@ -2,14 +2,18 @@
   {
     "id": "mw_coach_role_call",
     "title": "赛前的定位讲话",
-    "body": "{coach}在战术板前留下最后一句话：这场你需要做的不是出彩，而是把该赢的对抗赢下来。",
+    "body": "{coach}在战术板前叫住你：“这场如果有机会上场，我想让你先稳住球。你打算怎么踢？”",
     "sender": "教练",
     "weight": 6,
     "expiresDays": 1,
     "cooldownDays": 5,
+    "maxPerSeason": 1,
     "blocking": true,
     "guaranteed": true,
-    "when": [{ "field": "isMatchDay", "op": "eq", "value": true }],
+    "when": [
+      { "field": "isMatchDay", "op": "eq", "value": false },
+      { "field": "injuryDaysLeft", "op": "eq", "value": 0 }
+    ],
     "choices": [
       {
         "id": "discipline",
@@ -25,8 +29,8 @@
       }
     ],
     "resultTexts": {
-      "discipline": "你把讲话里的每一条都记住了，场上没再做多余的决定。",
-      "freedom": "{coach}耸了耸肩，把右半边场地交给了你。"
+      "discipline": "你答应先把球传稳。教练在战术板上点了点接应的位置。",
+      "freedom": "{coach}收起战术笔：“可以自己判断，但丢球后要第一时间回追。”"
     }
   },
   {

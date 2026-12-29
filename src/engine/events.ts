@@ -5,6 +5,7 @@ import { continueStory } from './afterHours'
 import { eventTemplateById } from '../domain'
 import { applyEffects } from './effects'
 import { eventNewsKindOf } from './eventNewsKind'
+import { recordLoanChoice } from './teammateLoan'
 
 /** 选项结算：效果落地 + 生活方式购置的资产登记。 */
 export function resolveEvent(
@@ -31,6 +32,7 @@ export function resolveEvent(
   event.status = 'resolved'
   continueStory(world, event.templateId, choice.id)
   event.resultText = resultText
+  if (event.templateId === 'fn_teammate_loan') recordLoanChoice(world, event, choice)
   world.news.unshift({
     id: `news:event:resolved:${event.id}`,
     season: world.season,

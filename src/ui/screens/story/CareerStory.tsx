@@ -1,19 +1,19 @@
 import { Link } from 'react-router-dom'
-import type { WorldState } from '../../../domain'
+import type { WorldState, LeagueTableRow } from '../../../domain'
 import { careerChapter, development } from './chapter'
 import { chaptersRemembered } from './memories'
 
-export function CareerStory({ world, expanded = false }: { world: WorldState; expanded?: boolean }) {
-  const chapter = careerChapter(world)
-  const memories = chaptersRemembered(world)
+export function CareerStory({ world, expanded = false, table }: { world: WorldState; expanded?: boolean; table?: LeagueTableRow[] }) {
+  const chapter = careerChapter(world, table)
+  const memories = chaptersRemembered(world, expanded)
   const live = Boolean(world.pendingDayPlan) || world.lastMatch?.status === 'live'
   const link = live ? '/match' : chapter.to
   return (
-    <section className="mb-4 border-l-2 border-accent pl-4" aria-label="我的生涯主线">
+    <section className="mb-4 border-b border-line px-1 pb-2 pt-1" aria-label="我的生涯主线">
       <p className="text-xs font-bold tracking-wide text-accent">生涯 · {chapter.title}</p>
-      <h2 className="mt-1 text-lg font-bold">{chapter.goal}</h2>
+      <h2 className="mt-1 text-xl font-bold tracking-tight">{chapter.goal}</h2>
       <p className="mt-1 text-sm leading-relaxed">{chapter.scene}</p>
-      {!expanded && memories[0] && <p className="mt-2 text-sm text-muted">{memories[0]}</p>}
+      {!expanded && !live && memories[0] && <p className="mt-2 text-sm text-muted">{memories[0]}</p>}
       {expanded && <ChapterDetails world={world} goal={chapter.goal} memories={memories} />}
       <StoryActions link={link} live={live} action={chapter.action} expanded={expanded} retired={world.retired} />
     </section>

@@ -13,8 +13,14 @@ function date(page, elapsed) {
   )
 }
 
+async function checkResult(page) {
+  await page.getByText('判定详情', { exact: true }).click()
+  await page.getByText(/掷骰.*阈值/).waitFor()
+  await page.getByRole('dialog').getByText(/成功率 \d+%/).waitFor()
+}
+
 async function playSequence(page, section) {
-  const result = page.getByText(/掷骰.*阈值/)
+  const result = page.getByText('判定详情', { exact: true })
   await section.getByRole('button').first().click()
   await section.getByText('第 2 步').waitFor()
   const saved = await section.innerText()
@@ -24,7 +30,7 @@ async function playSequence(page, section) {
   for (let i = 2; i <= 4; i++) {
     await section.getByRole('button').first().click()
     await result.or(section.getByText('第 ' + (i + 1) + ' 步')).waitFor()
-    if (await result.isVisible()) return
+    if (await result.isVisible()) return checkResult(page)
   }
   throw new Error('连续攻防超过四步')
 }
@@ -53,7 +59,7 @@ async function matchday(page) {
         await exit.waitFor()
       } else {
         await page.getByRole('dialog').getByRole('button', { name: /%/ }).first().click()
-        await page.getByText(/掷骰.*阈值/).waitFor()
+        await checkResult(page)
         await button(page, '继续比赛').click()
         selected = true
       }

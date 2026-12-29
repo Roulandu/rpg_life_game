@@ -1,4 +1,7 @@
 import { challenges, TRAINING_LABELS, type WorldState } from '../../../domain'
+import type { LeagueTableRow } from '../../../domain'
+import { seasonRace } from './race'
+import { nextStart, onMatchday, priorSeason, recentMoment } from './recent'
 import { selectionAdvice } from '../../../store'
 
 export interface Chapter {
@@ -21,7 +24,7 @@ function chapterTitle(world: WorldState) {
 
 function nextChapter(world: WorldState): Chapter {
   const p = world.players[world.playerId]
-  const { starts, appearances, minutes } = p.seasonStats
+  const { appearances, minutes } = p.seasonStats
   const title = chapterTitle(world)
   const club = world.clubs[world.clubId]
   const coach = club.coach.nameZh
@@ -36,9 +39,9 @@ function nextChapter(world: WorldState): Chapter {
         ? '你已经签下预合同。离队前，还有哪些约定没有兑现？'
         : `与${club.nameZh}的合同进入尾声。留下争取位置，还是去新的更衣室？`, to: '/office?focus=contracts', action: '查看合同与报价' }
     case '巅峰之路':
-      return { title, goal: '把稳定出场变成球队荣誉', scene: `本季 ${starts} 次首发。下一场，你能帮${club.nameZh}再往前走一步吗？`, to: '/schedule', action: '查看争冠形势' }
+      return { title, ...nextStart(world), ...review }
     case '赢得信任':
-      return { title, goal: '向单季 15 次首发迈进', scene: `已有 ${starts} 次首发，还差 ${15 - starts} 次。想让${coach}继续把你写进首发名单，别忽略赛前体能。`, ...review }
+      return { title, ...nextStart(world), ...review }
     case '证明自己':
       return { title, goal: '争取本赛季第一次首发', scene: `本季出场 ${appearances} 次、${minutes} 分钟。下一张首发名单上，会有你的名字吗？`, ...review }
     default:
@@ -46,20 +49,15 @@ function nextChapter(world: WorldState): Chapter {
   }
 }
 
-function setback(world: WorldState) {
-  const match = world.lastMatch
-  if (!match || match.status !== 'final' || match.season !== world.season) return ''
-  if (![match.homeId, match.awayId].includes(world.clubId)) return ''
-  if (!match.userPlayed) return '上场比赛你未出场。看看同位置竞争，再决定本周练什么。'
-  const goals = (match.homeGoals - match.awayGoals) * (world.clubId === match.homeId ? 1 : -1)
-  if (goals < 0) return '上场失利。回看你在场上的选择，挑一个环节重新练。'
-  if (!match.userStarted) return `上场替补出战 ${match.userMinutes} 分钟。短暂的机会，也是下一次首发的起点。`
-  return ''
+function currentTarget(world: WorldState, chapter: Chapter, table?: LeagueTableRow[]) {
+  if (chapter.title === '职业抉择' || chapter.title === '传奇与告别') return chapter
+  return priorSeason(world) ?? seasonRace(world, table) ?? chapter
 }
 
-export function careerChapter(world: WorldState): Chapter {
+export function careerChapter(world: WorldState, table?: LeagueTableRow[]): Chapter {
   const chapter = nextChapter(world)
   if (world.retired) return chapter
+  if (world.lastMatch?.status === 'live') return onMatchday(world, world.lastMatch)
   const challenge = world.office?.challenges?.current
   if (challenge?.status === 'active') {
     const [title, goal] = challenges[challenge.id]
@@ -68,8 +66,9 @@ export function careerChapter(world: WorldState): Chapter {
   const injury = world.players[world.playerId].injury
   if (injury) return { title: chapter.title, goal: '先把身体养好', scene: `${injury.kind}，预计还要休养 ${injury.daysLeft} 天。复出前，恢复比加练重要。`,
     to: '/game?plan=1', action: '调整恢复计划' }
-  const turn = setback(world)
-  return turn ? { ...chapter, scene: turn + chapter.scene } : chapter
+  const active = currentTarget(world, chapter, table)
+  const turn = recentMoment(world)
+  return turn ? { ...active, scene: turn + active.scene } : active
 }
 
 export function development(world: WorldState) {

@@ -86,6 +86,8 @@ describe('live matchday stage completion', () => {
 
     renderWithRouter(<MatchdayScreen />)
     await waitFor(() => expect(useGameStore.getState().livePlayback.phase).toBe('ended'))
+    expect(screen.getByText('比赛日 · 终场')).toBeVisible()
+    expect(screen.queryByText('进行中 · 第 90 分钟')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: '完成比赛' }))
 

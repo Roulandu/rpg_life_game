@@ -1,7 +1,7 @@
 import { DAYS_PER_WEEK, absoluteDay, computeClubStrength, weekDayRoles } from '../domain'
 import type { Fixture, GameEvent, MatchReport, WeekDayRoles, WorldState } from '../domain'
 import { officeSunday, officeDeadline } from './office'
-import { postMatchReaction } from './socialStory'
+import { dueAppointment, postMatchReaction } from './socialStory'
 import { finishInternational } from './internationalMatch'
 import { continentalDay } from './continental'
 import { updateChallenge } from './challenge'
@@ -189,6 +189,9 @@ export function advanceDay(input: WorldState): DayResult {
 export function advanceUntilDecision(input: WorldState, limit: number): FastForwardResult {
   const world = structuredClone(input)
   const days: DayResult[] = []
+  if (world.day === DAYS_PER_WEEK && !isPendingDay(world) && dueAppointment(world)) {
+    return { days, stopReason: 'milestone', quietDays: 0 }
+  }
   let quietDays = 0
   for (let index = 0; index < limit; index += 1) {
     if (world.retired) break

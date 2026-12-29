@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowRight, LoaderCircle } from 'lucide-react'
-import { TRAINING_DESCRIPTIONS, TRAINING_LABELS } from '../../domain'
+import { STYLE_TRAINING_BONUS, TRAINING_DESCRIPTIONS, TRAINING_LABELS } from '../../domain'
 import type { ExtraAction, Player, TrainingFocus, WorldState } from '../../domain'
 import { useGameStore } from '../../store'
 import clsx from 'clsx'
@@ -57,7 +57,7 @@ function OptionGrid<T extends string>({ title, options, active, tone, onSelect }
             <span className={clsx('block text-xs font-semibold', active === option.value ? style.text : 'text-text')}>
               {option.label}
             </span>
-            <span className="mt-0.5 block text-[10px] leading-relaxed text-muted">{option.description}</span>
+            <span className="mt-0.5 block text-xs leading-relaxed text-muted">{option.description}</span>
           </button>
         ))}
       </div>
@@ -137,6 +137,20 @@ function PlannerBody({ user, training, extra, slot, onTraining, onExtra, onSlot 
   )
 }
 
+function CoachPlan({ world, choose }: { world: WorldState; choose: (value: TrainingFocus) => void }) {
+  const p = world.players[world.playerId]
+  const suggested = p.injury || p.fitness < 45 ? 'recovery' : STYLE_TRAINING_BONUS[world.clubs[world.clubId].style]
+  return (
+    <div className="mb-3 flex items-center justify-between gap-2 rounded-xl bg-accent/10 px-3 py-2 text-xs">
+      <div>
+        <p className="font-bold text-accent">教练推荐 · {TRAINING_LABELS[suggested]}</p>
+        <p className="mt-1 text-muted">已保存 · {TRAINING_LABELS[world.weekPlan.training]}</p>
+      </div>
+      <button type="button" className="btn-secondary shrink-0 text-xs" onClick={() => choose(suggested)}>采用建议</button>
+    </div>
+  )
+}
+
 export function WeekPlannerModal({ open, world, onClose }: WeekPlannerModalProps) {
   const navigate = useNavigate()
   const setWeekPlan = useGameStore((state) => state.setWeekPlan)
@@ -168,6 +182,7 @@ export function WeekPlannerModal({ open, world, onClose }: WeekPlannerModalProps
       description="训练日按计划执行，比赛日自动让开。只保存可留在今天，快进会在下一件事停下。"
       footer={<PlannerFooter busy={busy} onSave={(advance) => void handleSave(advance)} />}
     >
+      <CoachPlan world={world} choose={setTraining} />
       <PlannerBody
         user={user}
         training={training}

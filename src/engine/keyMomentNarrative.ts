@@ -1,4 +1,5 @@
 import type { KeyMoment, KeyMomentOption, MatchReport, WorldState } from '../domain'
+import { matchImpact } from '../domain'
 
 interface OutcomeVariant {
   success: string
@@ -161,13 +162,18 @@ export function buildMediaReaction(
   const opponentGoals = userIsHome ? report.awayGoals : report.homeGoals
   const resultNote =
     userGoals === opponentGoals
-      ? '球队只拿到一场平局。'
+      ? '双方最终战平。'
       : userGoals > opponentGoals
         ? '球队拿到了胜利。'
         : '球队的结果并不理想。'
 
   if (!report.userPlayed) {
     return `${playerName} 本场未出场，评论员只谈球队的结果。${resultNote}`
+  }
+  // 终场媒体稿早于状态字段落盘，按终场比分判断制胜球。
+  const impact = matchImpact({ ...report, status: 'final' })
+  if (impact) {
+    return `第 ${impact.minute} 分钟，${playerName}${contribution(impact)}（${impact.score}）。${momentNote}${resultNote}`
   }
   if (rating >= 8.3) {
     return `《比赛日》把 ${playerName} 选入本轮焦点，认为他几乎凭一己之力改变了比赛。${momentNote}`
@@ -179,4 +185,9 @@ export function buildMediaReaction(
     return `评论认为 ${playerName} 完成了教练布置的任务，但还没有真正决定比赛。${momentNote}${resultNote}`
   }
   return `评论员对 ${playerName} 的表现提出疑问，认为他在关键回合里显得有些犹豫。${momentNote}${resultNote}`
+}
+
+function contribution(impact: NonNullable<ReturnType<typeof matchImpact>>) {
+  if (impact.label.endsWith('制胜球') || impact.label.endsWith('制胜')) return impact.label
+  return (impact.kind === 'goal' ? '破门，帮球队' : '送出助攻，帮球队') + impact.label
 }

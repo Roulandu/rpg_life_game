@@ -1,7 +1,7 @@
-import { stadiumCaption } from '../../../domain'
+import { matchImpact, stadiumCaption, userEntryMinuteOf } from '../../../domain'
 import type { Club, MatchReport, WorldState } from '../../../domain'
 import { WorldCupResult } from '../../components/WorldCup'
-import { SectionTitle } from '../../components/Card'
+import { GoalReplay } from './GoalReplay'
 import { MatchStatsPanel } from './MatchStatsPanel'
 import { MatchTimeline } from './MatchTimeline'
 import { MediaReactionCard } from './MediaReactionCard'
@@ -26,40 +26,61 @@ export function MatchReview({ world, club, match }: { world: WorldState; club: C
   return (
     <>
       <ScoreCard match={match} clubId={club.id} stadium={stadium} liveMinute={null} />
+      <TurningPoint world={world} match={match} />
+      <UserPerformanceCard match={match} moments={moments} momentum={momentum} />
+      <p className="mb-4 border-l-2 border-accent pl-3 text-sm leading-relaxed">{nextFocus(world, match)}</p>
+      <GoalReplay key={match.fixtureId} match={match} />
+      {match.mediaReaction ? <MediaReactionCard text={match.mediaReaction} /> : null}
       <WorldCupResult world={world} fixture={match.fixtureId} />
       <CelebrationReview world={world} match={match} />
       <MatchNickname world={world} match={match} />
       <Armband world={world} match={match} />
-      <UserPerformanceCard match={match} moments={moments} momentum={momentum} />
-      <p className="mb-4 border-l-2 border-accent pl-3 text-sm leading-relaxed">{nextFocus(world, match)}</p>
       <MatchBallAward world={world} match={match} />
       <ShirtExchange world={world} match={match} />
       {match.stats ? (
-        <section className="mb-4">
-          <SectionTitle>数据统计</SectionTitle>
+        <details className="mb-2 border-t border-line">
+          <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold">数据统计</summary>
           <MatchStatsPanel homeName={match.homeName} awayName={match.awayName} stats={match.stats} />
-        </section>
+        </details>
       ) : null}
-      {match.mediaReaction ? <MediaReactionCard text={match.mediaReaction} /> : null}
       {moments.length > 0 ? (
-        <section className="mb-4">
-          <SectionTitle
-            right={
-              <span className="chip">
-                {successCount}/{moments.length} 成功
-              </span>
-            }
-          >
-            关键回合回顾
-          </SectionTitle>
+        <details className="mb-2 border-t border-line">
+          <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold">
+            关键回合回顾<span className="chip ml-2">{successCount}/{moments.length} 成功</span>
+          </summary>
           <MomentList moments={moments} />
-        </section>
+        </details>
       ) : null}
-      <section className="mb-4">
-        <SectionTitle>文字直播</SectionTitle>
+      <details className="mb-4 border-t border-line">
+        <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold">文字直播</summary>
         <MatchTimeline events={match.events} />
-      </section>
+      </details>
     </>
+  )
+}
+
+function isLeagueDebut(world: WorldState, match: MatchReport) {
+  const user = world.players[world.playerId]
+  return world.season === match.season && world.fixtures[match.fixtureId]?.competitionId.startsWith('league:')
+    && user.seasonStats.appearances === 1 && !user.history.some(row => row.appearances > 0)
+}
+
+function TurningPoint({ world, match }: { world: WorldState; match: MatchReport }) {
+  if (!match.userPlayed) return null
+  const impact = matchImpact(match)
+  const debut = isLeagueDebut(world, match)
+  if (!impact && !debut) return null
+  const entry = match.userStarted ? '首发' : `${userEntryMinuteOf(match)}′ 替补`
+  return (
+    <section aria-label="本场转折" className="mb-4 rounded-xl border border-accent/30 bg-accent/10 p-4">
+      <p className="text-xs font-bold text-accent">{debut ? '联赛首秀' : '本场转折'} · {entry}</p>
+      {impact ? (
+        <p className="mt-1 flex flex-wrap items-center justify-between gap-1 text-lg font-bold">
+          <span>{impact.minute}′ {impact.kind === 'assist' ? '助攻' : '进球'} · {impact.label}</span>
+          <strong className="font-mono tabular-nums">{impact.score}</strong>
+        </p>
+      ) : <p className="mt-1 text-sm">你的第一场联赛，踢了 {match.userMinutes} 分钟。</p>}
+    </section>
   )
 }
 

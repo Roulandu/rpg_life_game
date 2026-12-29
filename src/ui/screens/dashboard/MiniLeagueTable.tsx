@@ -22,6 +22,7 @@ export function MiniLeagueTable({
     if (userRow) miniTable.push(userRow)
   }
   const row = table[position - 1]
+  const started = table.some(team => team.played > 0)
 
   return (
     <section className="mb-4" data-dashboard-block="league">
@@ -39,18 +40,22 @@ export function MiniLeagueTable({
         联赛排名
       </SectionTitle>
       <Card className="p-3">
-        <LeagueSummary row={row} position={position} />
-        <div className="space-y-0.5">
-          {miniTable.map((tableRow) => (
-            <LeagueTableLine
-              key={tableRow.clubId}
-              tableRow={tableRow}
-              index={table.findIndex((item) => item.clubId === tableRow.clubId) + 1}
-              name={world.clubs[tableRow.clubId]?.nameZh ?? tableRow.clubId}
-              isUserClub={tableRow.clubId === clubId}
-            />
-          ))}
-        </div>
+        <LeagueSummary row={row} position={started ? position : 0} />
+        {!started ? (
+          <p className="text-sm text-muted">联赛尚未开赛，首轮结束后查看排名。</p>
+        ) : (
+          <div className="space-y-0.5">
+            {miniTable.map((tableRow) => (
+              <LeagueTableLine
+                key={tableRow.clubId}
+                tableRow={tableRow}
+                index={table.findIndex((item) => item.clubId === tableRow.clubId) + 1}
+                name={world.clubs[tableRow.clubId]?.nameZh ?? tableRow.clubId}
+                isUserClub={tableRow.clubId === clubId}
+              />
+            ))}
+          </div>
+        )}
       </Card>
     </section>
   )

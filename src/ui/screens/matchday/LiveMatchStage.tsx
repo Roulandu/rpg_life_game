@@ -10,6 +10,7 @@ import { PitchMap } from './PitchMap'
 import { Celebration } from './Celebration'
 import { Armband } from './Armband'
 import { ScoreCard } from './ScoreCard'
+import { LiveIdentity } from './MomentScore'
 
 interface LiveMatchStageProps {
   world: WorldState
@@ -30,21 +31,32 @@ export function LiveMatchStage(props: LiveMatchStageProps) {
 
   return (
     <>
-      <ScoreCard match={match} clubId={club.id} stadium={stadium} liveMinute={match.currentMinute} />
+      <ScoreCard match={match} clubId={club.id} stadium={stadium} liveMinute={match.currentMinute}
+        ended={playback.phase === 'ended'} />
+      <LiveIdentity match={match} />
       <Armband world={world} match={match} paused={playback.phase === 'paused'} />
       {playback.phase !== 'result' && playback.phase !== 'awaiting' && (
         <Celebration fixture={match.fixtureId} hint={playback.phase === 'playing'} />
       )}
       <FinalRoundBoard world={world} />
       <PitchMap world={world} match={match} playback={playback} />
-      <LiveControls
-        phase={playback.phase}
-        speed={playback.speed}
-        onPause={onPause}
-        onResume={onResume}
-        onJump={onJump}
-        onSpeed={onSpeed}
-      />
+      {playback.phase === 'ended' ? (
+        <div className="mb-4 text-center">
+          <p className="mb-2 text-sm text-muted" role="status">终场哨响，确认后查看评分与赛后报道。</p>
+          <button type="button" className="btn-primary w-full justify-center" disabled={acting} onClick={onFinish}>
+            完成比赛
+          </button>
+        </div>
+      ) : (
+        <LiveControls
+          phase={playback.phase}
+          speed={playback.speed}
+          onPause={onPause}
+          onResume={onResume}
+          onJump={onJump}
+          onSpeed={onSpeed}
+        />
+      )}
       {match.stats ? (
         <MatchStatsPanel homeName={match.homeName} awayName={match.awayName} stats={match.stats} />
       ) : null}
@@ -58,22 +70,6 @@ export function LiveMatchStage(props: LiveMatchStageProps) {
         </SectionTitle>
         <LiveFeed events={match.events} />
       </section>
-      {playback.phase === 'ended' ? (
-        <div className="card mb-4 p-5 text-center">
-          <p className="text-sm font-medium text-text">第 90 分钟，比赛等待结算</p>
-          <p className="mt-1 text-[11px] leading-relaxed text-muted">
-            所有关键回合都已处理，完成比赛后会生成评分、媒体反应与新闻。
-          </p>
-          <button
-            type="button"
-            className="btn-primary mt-4 w-full justify-center"
-            disabled={acting}
-            onClick={onFinish}
-          >
-            完成比赛
-          </button>
-        </div>
-      ) : null}
     </>
   )
 }
