@@ -75,6 +75,11 @@ export function dayAdvice({ world, eventCount, daysToMatch }: DayContext): Advic
   return { action: 'fast', label: '推进到下一件事', reason: `本周训练为「${TRAINING_LABELS[world.weekPlan.training]}」。快进会跳过平静日，遇到事件或比赛再停下。` }
 }
 
+function fixtureReminder(days: number | null) {
+  if (days == null) return '暂无赛程'
+  return days === 0 ? '今日比赛' : `距比赛 ${days} 天`
+}
+
 function DayAdvanceControls(props: Props) {
   const navigate = useNavigate()
   const { busy, daysToMatch, onPlan, onAdvanceDay, onFastForward } = props
@@ -84,7 +89,7 @@ function DayAdvanceControls(props: Props) {
     <section aria-label="教练建议" data-dashboard-block="advance" className="card mb-3 p-4">
       <div className="flex items-center justify-between gap-2">
         <h2 className="section-title">教练建议</h2>
-        <span className="text-xs text-muted">{daysToMatch == null ? '暂无赛程' : `距上场 ${daysToMatch} 天`}</span>
+        <span className="text-xs text-muted">{fixtureReminder(daysToMatch)}</span>
       </div>
       <p className="my-3 text-sm leading-relaxed">{reason}</p>
       <button className="btn-primary w-full" disabled={busy} onClick={actions[action]}>
