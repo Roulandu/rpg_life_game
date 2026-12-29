@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useGameStore } from '../../store'
 import { WeekPlannerModal } from '../components/WeekPlannerModal'
 import { DashboardFooter } from './dashboard/DashboardFooter'
@@ -22,6 +22,7 @@ export function DashboardScreen() {
   const aiStreamText = useGameStore((state) => state.aiStreamText)
   const clearAiError = useGameStore((state) => state.clearAiError)
   const cancelAi = useGameStore((state) => state.cancelAi)
+  const [params, setParams] = useSearchParams()
   const [plannerOpen, setPlannerOpen] = useState(false)
 
   if (!world) return null
@@ -35,7 +36,7 @@ export function DashboardScreen() {
         </button>
       )}
       <DashboardHeader world={world} user={data.user} club={data.club} league={data.league} position={data.position} />
-      <ChallengeCard world={world} />
+
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-6">
         <DashboardMainColumn
@@ -53,12 +54,22 @@ export function DashboardScreen() {
           onCancelAi={() => cancelAi()}
         />
 
-        <DashboardSideColumn world={world} data={data} />
+        <div className="min-w-0">
+          <ChallengeCard world={world} />
+          <DashboardSideColumn world={world} data={data} />
+        </div>
       </div>
 
       <DashboardFooter balance={world.finance.balance} season={world.season} week={world.week} />
 
-      <WeekPlannerModal open={plannerOpen} world={world} onClose={() => setPlannerOpen(false)} />
+      <WeekPlannerModal
+        open={(plannerOpen || params.get('plan') === '1') && !world.retired && !data.pendingMatch}
+        world={world}
+        onClose={() => {
+          setPlannerOpen(false)
+          if (params.has('plan')) setParams({}, { replace: true })
+        }}
+      />
     </div>
   )
 }

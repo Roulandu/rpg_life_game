@@ -1,3 +1,4 @@
+import { ActionLinks } from '../components/ActionLinks'
 import { FoundationCard } from '../components/FoundationCard'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, BriefcaseBusiness, CarFront, Users } from 'lucide-react'
@@ -212,15 +213,25 @@ export function OfficeScreen() {
       <PageHeader title="职业中心" eyebrow={formatDayLabel(world.season, world.week, world.day)} />
       {locked && <p className="mb-3 text-sm text-warn">{world.retired ? '已退役' : '比赛结束后可以处理场外事务。'}</p>}
       {busy && <p role="status" className="mb-3 text-sm text-teal">正在保存职业进度…</p>}
+      <ActionLinks items={{ 转会谈判: '/office?focus=contracts', 国家队赛事: '/office?focus=national',
+        商业活动: '/office?focus=business', 约见与采访: '/office?focus=people' }} />
       <FoundationCard world={world} busy={busy} />
       <fieldset disabled={locked || busy} className="grid min-w-0 gap-3 lg:grid-cols-2">
-        <div className="min-w-0"><CompetitionCard world={world} /><Offers world={world} />
+        <div className="min-w-0"><CompetitionCard world={world} />
+          <div data-focus="contracts" tabIndex={-1}><Offers world={world} /></div>
           <InternationalOffers world={world} />
-          <NationalRecord world={world} />
+
+          <div data-focus="national" tabIndex={-1}><NationalRecord world={world} /></div>
           <TournamentRecord world={world} />
-          <WorldTables world={world} />
+
+          <div data-focus="rank" tabIndex={-1}><WorldTables world={world} /></div>
         </div>
-        <div className="min-w-0"><FameCard world={world} /><Commercial world={world} /><StoryPanel world={world} /><MediaFeed world={world} /><People world={world} /></div>
+        <div className="min-w-0"><FameCard world={world} />
+          <div data-focus="business" tabIndex={-1}><Commercial world={world} /></div>
+          <StoryPanel world={world} />
+          <MediaFeed world={world} />
+          <div data-focus="people" tabIndex={-1}><People world={world} /></div>
+        </div>
       </fieldset>
     </div>
   )

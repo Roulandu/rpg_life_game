@@ -24,17 +24,17 @@ describe('dashboard responsive layout', () => {
 
     expect(blockOrder(document.body)).toEqual([
       'header',
-      'last',
-      'week',
+      'advance',
       'today',
       'next',
-      'advance',
+      'last',
+      'week',
       'form',
       'league',
       'news',
       'footer',
     ])
-    expect(blockOrder(screen.getByTestId('dashboard-main'))).toEqual(['last', 'week', 'today', 'next', 'advance'])
+    expect(blockOrder(screen.getByTestId('dashboard-main'))).toEqual(['advance', 'today', 'next', 'last', 'week'])
     expect(blockOrder(screen.getByTestId('dashboard-side'))).toEqual(['form', 'league', 'news'])
   })
 })

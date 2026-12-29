@@ -1,3 +1,4 @@
+import { ActionLinks } from '../components/ActionLinks'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Wallet } from 'lucide-react'
@@ -99,6 +100,7 @@ export function FinanceScreen() {
         right={<span className="chip font-mono">{formatMoney(finance.balance)}</span>}
       />
 
+      <ActionLinks items={{ 家庭生活: '/finance?family=1', 个人团队: '/staff', 代言与资产: '/office?focus=business' }} />
       {Boolean(finance.debt) && (
         <Card className="mb-3 text-sm text-warn">欠款 {formatMoney(finance.debt ?? 0)} · 收入优先还款</Card>
       )}

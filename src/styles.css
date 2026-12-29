@@ -1,22 +1,22 @@
 @import "tailwindcss";
 
 @theme {
-  --color-pitch: #090c0a;
-  --color-pitch-2: #0d120e;
-  --color-card: #131a15;
-  --color-card-2: #18211b;
-  --color-line: #26352b;
-  --color-line-soft: #1c2820;
+  --color-pitch: #071210;
+  --color-pitch-2: #0b1916;
+  --color-card: #10211d;
+  --color-card-2: #182e28;
+  --color-line: #2d443d;
+  --color-line-soft: #243932;
   --color-text: #ecf4ed;
-  --color-muted: #8c9c90;
-  --color-dim: #607065;
-  --color-accent: #c9f56b;
+  --color-muted: #b8ccc4;
+  --color-dim: #99b2aa;
+  --color-accent: #bcf869;
   --color-accent-strong: #b6f03a;
   --color-accent-ink: #1a2507;
   --color-teal: #5eead4;
   --color-danger: #ff7f7f;
   --color-gold: #ffd166;
-  --color-violet: #b8a1ff;
+  --color-violet: #c6baff;
   --color-danger-surface: #2a1010;
   --color-overlay: rgba(0, 0, 0, 0.7);
   --color-glow-accent: rgba(201, 245, 107, 0.08);
@@ -25,28 +25,28 @@
   --color-shadow: rgba(0, 0, 0, 0.16);
   --font-sans: "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
-  --radius-card: 1.15rem;
+  --radius-card: 1rem;
 }
 
 @supports (color: light-dark(#000, #fff)) {
   :root {
     color-scheme: light dark;
-    --color-pitch: light-dark(#f2f7f0, #090c0a);
-    --color-pitch-2: light-dark(#e9f0e6, #0d120e);
-    --color-card: light-dark(#ffffff, #131a15);
-    --color-card-2: light-dark(#f6faf4, #18211b);
-    --color-line: light-dark(#cfddca, #26352b);
-    --color-line-soft: light-dark(#e2ebe0, #1c2820);
+    --color-pitch: light-dark(#f2f7f0, #071210);
+    --color-pitch-2: light-dark(#e9f0e6, #0b1916);
+    --color-card: light-dark(#ffffff, #10211d);
+    --color-card-2: light-dark(#f6faf4, #182e28);
+    --color-line: light-dark(#cfddca, #2d443d);
+    --color-line-soft: light-dark(#e2ebe0, #243932);
     --color-text: light-dark(#17231b, #ecf4ed);
-    --color-muted: light-dark(#52645a, #8c9c90);
-    --color-dim: light-dark(#66756a, #607065);
-    --color-accent: light-dark(#3f7a12, #c9f56b);
+    --color-muted: light-dark(#52645a, #b8ccc4);
+    --color-dim: light-dark(#50665b, #99b2aa);
+    --color-accent: light-dark(#326810, #bcf869);
     --color-accent-strong: light-dark(#2f5e0b, #b6f03a);
     --color-accent-ink: light-dark(#f8fdf3, #1a2507);
     --color-teal: light-dark(#0f766e, #5eead4);
     --color-danger: light-dark(#b42318, #ff7f7f);
     --color-gold: light-dark(#8a5a00, #ffd166);
-    --color-violet: light-dark(#6d4fd1, #b8a1ff);
+    --color-violet: light-dark(#6d4fd1, #c6baff);
     --color-danger-surface: light-dark(#fdecea, #2a1010);
     --color-overlay: light-dark(rgba(12, 23, 16, 0.35), rgba(0, 0, 0, 0.7));
     --color-glow-accent: light-dark(rgba(74, 128, 26, 0.12), rgba(201, 245, 107, 0.08));
@@ -126,7 +126,7 @@
   }
 
   .card {
-    @apply rounded-[var(--radius-card)] border border-line bg-card/95 shadow-[0_10px_35px_var(--color-shadow)];
+    @apply rounded-[var(--radius-card)] border border-line bg-card/95 shadow-[0_3px_12px_var(--color-shadow)];
   }
 
   .card-soft {
@@ -170,7 +170,7 @@
   }
 
   .section-title {
-    @apply text-[13px] font-semibold uppercase tracking-[0.16em] text-muted;
+    @apply text-sm font-bold tracking-wide text-text;
   }
 
   .stat-value {
@@ -251,3 +251,33 @@ button, [role='button'], summary, select, a[href] {
     scroll-behavior: auto !important;
   }
 }
+
+/* 关键场景固定白字。双主题下均保留实色底，断图不丢信息。 */
+.tunnel, .training-ground {
+  color: white;
+  background: linear-gradient(0deg, #04110ff5, #04110f00 85%),
+    linear-gradient(90deg, #03120ed9, transparent 85%),
+    #071914 url('/tunnel.png') 82% center / cover;
+}
+.training-ground {
+  background: linear-gradient(90deg, #04130ff5, #04130fb5 55%, #04130f18),
+    #102119 url('/training.png') center 57% / cover;
+}
+
+body { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+button:enabled, summary { cursor: pointer; }
+:is(button, a, select, summary) { touch-action: manipulation; }
+:is(.btn-primary, .btn-secondary):enabled:active { transform: translateY(1px); }
+.btn-primary { min-height: 48px; font-weight: 700; }
+.section-title { display: flex; align-items: center; gap: .5rem; }
+.section-title::before { content: ''; width: 3px; height: 1em; background: var(--color-accent); }
+:is([class*='text-[10px]'], [class*='text-[11px]']) { font-size: .75rem; line-height: 1.5; }
+.game-shell { padding-bottom: calc(var(--bottom-nav-h) + 1.25rem); }
+.game-shell main { scroll-margin-top: 1rem; }
+@media (min-width: 1024px) {
+  .game-shell { padding-bottom: 0; }
+  .tunnel { background-position: 76% center; }
+}
+
+[data-focus] { scroll-margin-block-start: max(1rem, env(safe-area-inset-top)); }
+[data-focus]:focus { outline: 2px solid var(--color-accent); outline-offset: 3px; border-radius: var(--radius-card); }

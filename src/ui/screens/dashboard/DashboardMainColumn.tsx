@@ -1,3 +1,4 @@
+import { CareerStory } from '../story/CareerStory'
 import type { WorldState } from '../../../domain'
 import { AdvanceAction } from './AdvanceAction'
 import type { DashboardData } from './dashboardData'
@@ -22,7 +23,7 @@ interface MainColumnProps {
   onCancelAi: () => void
 }
 
-/** 主页主列：上一场 → 本周状态 → 今天 → 下一场 → 推进。 */
+/** 主页主列：行动 → 今天 → 下一场 → 回顾。 */
 export function DashboardMainColumn({
   world,
   data,
@@ -39,6 +40,30 @@ export function DashboardMainColumn({
 }: MainColumnProps) {
   return (
     <div data-testid="dashboard-main" className="min-w-0">
+      <AdvanceAction
+        world={world}
+        eventCount={data.todayEvents.length}
+        pendingMatch={data.pendingMatch}
+        resolvedMoments={data.resolvedMoments}
+        totalMoments={data.totalMoments}
+        busy={busy}
+        daysToMatch={daysUntilNextFixture(world)}
+        onFastForward={onFastForward}
+        onAdvanceDay={onAdvanceDay}
+        onPlan={onPlan}
+      />
+      <CareerStory world={world} />
+      <TodaySection world={world} events={data.todayEvents} busy={busy} />
+
+      <NextMatchPanel
+        world={world}
+        club={data.club}
+        next={data.next}
+        opponent={data.opponent}
+        isHome={data.isHome}
+        opponentFormLabel={data.opponentFormLabel}
+      />
+
       {data.last ? (
         <LastMatchCard
           last={data.last}
@@ -57,29 +82,6 @@ export function DashboardMainColumn({
         onDismiss={onDismissError}
         onContinue={onContinueNarrative}
         onCancelAi={onCancelAi}
-      />
-
-      <TodaySection world={world} events={data.todayEvents} busy={busy} />
-
-      <NextMatchPanel
-        world={world}
-        club={data.club}
-        next={data.next}
-        opponent={data.opponent}
-        isHome={data.isHome}
-        opponentFormLabel={data.opponentFormLabel}
-      />
-
-      <AdvanceAction
-        retired={world.retired ?? false}
-        pendingMatch={data.pendingMatch}
-        resolvedMoments={data.resolvedMoments}
-        totalMoments={data.totalMoments}
-        busy={busy}
-        daysToMatch={daysUntilNextFixture(world)}
-        onFastForward={onFastForward}
-        onAdvanceDay={onAdvanceDay}
-        onPlan={onPlan}
       />
     </div>
   )

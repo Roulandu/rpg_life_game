@@ -1,3 +1,4 @@
+import { ActionLinks } from '../components/ActionLinks'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { useGameStore } from '../../store'
@@ -32,22 +33,25 @@ export function ProfileScreen() {
         <ArrowLeft size={16} /> 回到主页
       </button>
 
+      <ActionLinks items={{ 属性投资: '/profile?focus=invest', 绝技修炼: '/moves',
+        ...(!world.retired && !world.pendingDayPlan && world.lastMatch?.status !== 'live' ? { 周训练: '/game?plan=1' } : {}),
+        生涯履历: '/timeline' }} />
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6">
         <div className="min-w-0">
           <ProfileOverview user={user} clubName={club.nameZh} />
+          <div data-focus="invest" tabIndex={-1}><ProfileGrowth world={world} user={user} /></div>
           <LegacyTitles world={world} />
           <LegendWall />
           <Farewell />
           <Heritage />
           <ChallengeCard world={world} />
-          <Museum world={world} />
+          <div data-focus="museum" tabIndex={-1}><Museum world={world} /></div>
           <Nicknames world={world} />
           <BehaviorCard data={world.office?.behavior} />
           <RivalCard world={world} />
-          <ProfileGrowth world={world} user={user} />
         </div>
         <div className="min-w-0">
-          <CompetitionCard world={world} />
+          <div data-focus="coach" tabIndex={-1}><CompetitionCard world={world} /></div>
           <button className="btn-secondary mb-3 min-h-11 w-full" onClick={() => navigate('/office')}>职业中心 · 转会与场外生活</button>
           <ProfileFinance world={world} user={user} />
           <ProfileSeason world={world} user={user} />

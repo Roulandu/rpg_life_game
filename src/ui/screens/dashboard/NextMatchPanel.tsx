@@ -26,7 +26,7 @@ export function NextMatchPanel({
         <span className="flex items-center gap-1.5 text-[11px] text-muted">
           <CalendarDays size={13} /> 下一场 · 第 {next?.week ?? '—'} 周
         </span>
-        <span className={clsx('chip', isHome ? 'border-accent/30 text-accent' : '')}>{isHome ? '主场' : '客场'}</span>
+        {next && <span className={clsx('chip', isHome ? 'border-accent/30 text-accent' : '')}>{isHome ? '主场' : '客场'}</span>}
       </div>
       {next && opponent ? (
         <NextMatchBody world={world} club={club} next={next} opponent={opponent} isHome={isHome} label={opponentFormLabel} />

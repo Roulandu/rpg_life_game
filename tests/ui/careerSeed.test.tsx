@@ -32,6 +32,8 @@ function spyCreate(): Mock {
 beforeEach(() => {
   resetUiStore()
   renderWithRouter(<CreateCareerScreen />)
+  for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole('button', { name: '下一步' }))
+  fireEvent.click(screen.getByText('高级设置'))
 })
 
 afterEach(() => {

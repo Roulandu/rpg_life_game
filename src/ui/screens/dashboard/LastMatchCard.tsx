@@ -36,7 +36,7 @@ export function LastMatchCard({
         <p className={clsx('text-[10px] uppercase tracking-[0.14em]', pendingMatch ? 'text-teal' : 'text-dim')}>
           {pendingMatch ? '比赛日进行中' : '上轮结果'}
         </p>
-        <p className="mt-0.5 truncate text-sm font-medium text-text">
+        <p className="mt-0.5 text-sm font-medium text-text">
           {last.homeName} {last.homeGoals}-{last.awayGoals} {last.awayName}
           {progress}
         </p>

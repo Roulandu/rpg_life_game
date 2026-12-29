@@ -18,7 +18,7 @@ export function ScoreCard({
   const live = liveMinute != null
 
   return (
-    <Card className="mb-3 overflow-hidden p-0">
+    <Card className="mb-3 overflow-hidden border-t-2 border-t-accent p-0">
       <div className="flex items-center justify-between border-b border-line-soft px-4 py-2.5 text-[10px] text-dim">
         <span className="flex items-center gap-1.5">
           <CalendarDays size={12} /> {stadium}
@@ -35,7 +35,7 @@ export function ScoreCard({
         </p>
         <p
           data-testid="score-line"
-          className={clsx('font-mono font-semibold tabular-nums text-text', live ? 'text-2xl' : 'text-3xl')}
+          className={clsx('font-mono font-semibold tabular-nums text-text', live ? 'text-3xl' : 'text-4xl')}
         >
           {match.homeGoals} - {match.awayGoals}
         </p>

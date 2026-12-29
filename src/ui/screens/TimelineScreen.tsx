@@ -1,3 +1,5 @@
+import { CareerStory } from './story/CareerStory'
+import { ActionLinks } from '../components/ActionLinks'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Award, CalendarRange } from 'lucide-react'
 import { LegacyTitles } from '../components/LegacyTitles'
@@ -24,14 +26,16 @@ export function TimelineScreen() {
       <button type="button" className="btn-ghost -ml-2 mb-3 px-2" onClick={() => navigate('/more')}>
         <ArrowLeft size={16} /> 更多
       </button>
-      <div className="mb-4">
-        <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-accent">Career Timeline</p>
-        <h1 className="text-xl font-semibold text-text">生涯时间线</h1>
-        <p className="mt-1 text-xs text-muted">
+      <div className="training-ground mb-4 rounded-2xl p-5">
+        <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-lime-200">Career Timeline</p>
+        <h1 className="text-2xl font-black">生涯时间线</h1>
+        <p className="mt-1 text-sm">
           {displayName(user)} · {user.nationality} · {user.age} 岁
         </p>
       </div>
 
+      <CareerStory world={world} expanded />
+      <ActionLinks items={{ 荣誉与纪念品: '/profile?museum', 球员档案: '/profile' }} />
       <Card className="mb-4">
         <div className="grid grid-cols-3 gap-2 text-center">
           <div>

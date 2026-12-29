@@ -117,11 +117,12 @@ describe('队伍页', () => {
 })
 
 describe('底部导航第三槽', () => {
-  it('换成队伍入口，不再直接暴露收件箱', () => {
+  it('世界进入队伍，消息中心独立于五项主导航', () => {
     renderNav(withSquad())
 
-    expect(screen.getByRole('link', { name: /队伍/ })).toHaveAttribute('href', '/team')
+    expect(screen.getByRole('link', { name: /世界/ })).toHaveAttribute('href', '/team')
     expect(screen.queryByRole('link', { name: /收件箱/ })).toBeNull()
+    expect(screen.getByRole('link', { name: '消息中心' })).toHaveAttribute('href', '/inbox')
   })
 
   it('有未处理事件时徽标挂在主页槽', () => {
@@ -129,8 +130,9 @@ describe('底部导航第三槽', () => {
     world.events['event:test:nav'] = openEvent(world)
     renderNav(world)
 
-    const home = screen.getByRole('link', { name: /主页/ })
+    const home = screen.getByRole('link', { name: /今天/ })
     expect(home).toContainElement(screen.getByText('1'))
     expect(screen.queryByRole('link', { name: /收件箱/ })).toBeNull()
+    expect(screen.getByRole('link', { name: '消息中心' })).toHaveAttribute('href', '/inbox')
   })
 })

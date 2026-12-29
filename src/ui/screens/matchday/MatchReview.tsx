@@ -31,6 +31,7 @@ export function MatchReview({ world, club, match }: { world: WorldState; club: C
       <MatchNickname world={world} match={match} />
       <Armband world={world} match={match} />
       <UserPerformanceCard match={match} moments={moments} momentum={momentum} />
+      <p className="mb-4 border-l-2 border-accent pl-3 text-sm leading-relaxed">{nextFocus(world, match)}</p>
       <MatchBallAward world={world} match={match} />
       <ShirtExchange world={world} match={match} />
       {match.stats ? (
@@ -60,4 +61,13 @@ export function MatchReview({ world, club, match }: { world: WorldState; club: C
       </section>
     </>
   )
+}
+
+export function nextFocus(world: WorldState, match: MatchReport) {
+  if (world.retired) return '球员生涯已经结束。去荣誉室回看你走过的路。'
+  const user = world.players[world.playerId]
+  if (user.injury) return `目前伤停 ${user.injury.daysLeft} 天。回到今天，调整本周的恢复安排。`
+  if (!match.userPlayed) return '这场没有出场。去成长查看教练评估，再为下一次机会安排训练。'
+  if (!match.userStarted) return `替补出场 ${match.userMinutes} 分钟。回顾关键回合，再去成长查看同位置竞争。`
+  return user.fitness < 45 ? '首发后体能偏低，建议先安排恢复。' : '这场你首发登场。去成长查看可用经验，为下一场补强。'
 }

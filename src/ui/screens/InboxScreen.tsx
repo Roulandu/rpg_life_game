@@ -45,6 +45,7 @@ export function InboxScreen() {
     >
       <InboxHeader season={world.season} openCount={open.length} tab={tab} onChange={setTab} />
       {tab === 'events' && <TransferInbox world={world} />}
+      <ReturnToDay tab={tab} count={open.length} />
       <InboxTabBody
         tab={tab}
         open={open}
@@ -64,4 +65,10 @@ export function InboxScreen() {
       />
     </div>
   )
+}
+
+function ReturnToDay({ tab, count }: { tab: InboxTab; count: number }) {
+  const navigate = useNavigate()
+  if (tab !== 'events' || count) return null
+  return <button className="btn-secondary mb-4 w-full" onClick={() => navigate('/game')}>返回今天，继续生涯</button>
 }

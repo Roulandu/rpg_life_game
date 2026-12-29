@@ -2,7 +2,8 @@ import { useNavigate } from 'react-router-dom'
 import { Settings } from 'lucide-react'
 import { POSITION_LABELS, displayName, overall } from '../../../domain'
 import type { Club, League, Player, WorldState } from '../../../domain'
-import { formatMoneyShort, formatSeasonLabel } from '../../../lib'
+import { formatSeasonLabel } from '../../../lib'
+import { selectionAdvice } from '../../../store'
 import { ThemeToggle } from '../../components/ThemeToggle'
 
 export function DashboardHeader({
@@ -20,47 +21,32 @@ export function DashboardHeader({
 }) {
   const navigate = useNavigate()
 
+  const status = world.retired ? '已退役' : selectionAdvice(world).role
   return (
-    <header className="mb-4" data-dashboard-block="header">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <div
-            className="grid size-11 shrink-0 place-items-center rounded-xl border text-base font-black"
-            style={{
-              backgroundColor: club.colors.secondary,
-              borderColor: club.colors.primary,
-              color: club.colors.primary,
-            }}
-            aria-hidden="true"
-          >
-            {club.nameZh.slice(0, 1)}
-          </div>
-          <div className="min-w-0">
-            <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-accent">
-              {formatSeasonLabel(world.season)} · 第 {world.week} 周
-            </p>
-            <h1 className="truncate text-xl font-semibold leading-tight text-text">{club.nameZh}</h1>
-            <p className="mt-0.5 text-[11px] text-muted">
-              {league.nameZh} · 第 {position || '—'} 名
-            </p>
-          </div>
-        </div>
-        <div className="flex items-start gap-1">
-          <div className="text-right">
-            <p className="text-[10px] text-dim">能力</p>
-            <p className="font-mono text-3xl font-semibold leading-none text-accent">{overall(user).toFixed(1)}</p>
-            <p className="mt-1 font-mono text-[10px] text-muted">{formatMoneyShort(world.finance.balance)}</p>
-          </div>
+    <header className="mb-3" data-dashboard-block="header">
+      <div className="mb-2 flex items-center justify-between pr-12 lg:pr-0">
+        <p className="text-sm font-bold">{formatSeasonLabel(world.season)} · 第 {world.week} 周</p>
+        <div className="flex">
           <ThemeToggle />
-          <button type="button" className="btn-ghost -mr-2 min-w-11 px-2" aria-label="设置" onClick={() => navigate('/settings')}>
-            <Settings size={17} />
+          <button type="button" className="btn-ghost min-w-11 px-2" aria-label="设置" onClick={() => navigate('/settings')}>
+            <Settings size={18} />
           </button>
         </div>
       </div>
-      <p className="mt-2 text-xs text-muted">
-        {displayName(user)} · {POSITION_LABELS[user.position]} · {user.age} 岁
-        {user.injury ? <span className="ml-2 text-danger">伤停 {user.injury.daysLeft} 天</span> : null}
-      </p>
+      <div className="training-ground rounded-2xl p-4 lg:p-6">
+        <div className="max-w-[75%]">
+          <p className="text-xs font-bold text-lime-200">{club.nameZh} · {status}</p>
+          <h1 className="my-1 text-3xl font-black">{displayName(user)}</h1>
+          <p className="text-sm">{POSITION_LABELS[user.position]} · {user.age} 岁 · 能力 {overall(user).toFixed(1)}</p>
+          <p className="mt-1 text-xs">{league.nameZh} · 第 {position || '—'} 名</p>
+        </div>
+      </div>
+      <dl className="mt-2 grid grid-cols-4 divide-x divide-line text-center text-xs text-muted lg:hidden">
+        {Object.entries({ 体能: user.fitness, 士气: user.morale, 锐度: user.sharpness, 状态: user.form }).map(([label, value]) =>
+          <div key={label} className="flex items-center justify-center gap-1">
+            <dt>{label}</dt><dd className="text-base font-bold text-text">{Math.round(value)}</dd>
+          </div>)}
+      </dl>
     </header>
   )
 }

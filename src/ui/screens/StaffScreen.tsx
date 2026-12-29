@@ -1,3 +1,4 @@
+import { ActionLinks } from '../components/ActionLinks'
 import { buildStaffPool, staffFactors, staffWeeklyTotal } from '../../domain'
 import { formatDayLabel, formatMoney } from '../../lib'
 import { useGameStore } from '../../store'
@@ -23,6 +24,7 @@ export function StaffScreen() {
         )}`}
       />
 
+      <ActionLinks items={{ 资金运用: '/finance', 教练评估: '/office' }} />
       <RosterSection
         roster={roster}
         factors={staffFactors(roster)}

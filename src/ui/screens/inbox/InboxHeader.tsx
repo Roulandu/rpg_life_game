@@ -19,7 +19,7 @@ export function InboxHeader({
       <PageHeader
         eyebrow={formatSeasonLabel(season)}
         title="收件箱"
-        subtitle="教练、队友、经纪人和媒体都在这里等你回应。"
+        subtitle={openCount ? `还有 ${openCount} 件事等你回应，请留意截止日期。` : '查看近期消息，或回到今天继续训练。'}
         right={openCount > 0 ? <span className="chip border-accent/30 text-accent">{openCount} 待处理</span> : undefined}
       />
       <InboxTabs tab={tab} onChange={onChange} />

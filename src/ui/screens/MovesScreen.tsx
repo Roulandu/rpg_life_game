@@ -1,3 +1,4 @@
+import { ActionLinks } from '../components/ActionLinks'
 import { MOVE_PACK_NAMES, allMoves, moveById, moveFitsPosition, moveLevelOf } from '../../domain'
 import type { MoveDefinition, Player } from '../../domain'
 import { formatDayLabel } from '../../lib'
@@ -51,6 +52,7 @@ export function MovesScreen() {
         subtitle={`${user.exp} 点经验可用 · 只有位置对得上的绝技才会出现在这里`}
       />
 
+      <ActionLinks items={{ 成长投资: '/profile?focus=invest', 位置训练: '/team' }} />
       <SignatureCard world={world} locked={locked || !!world.retired} />
       <section className="mb-3">
         <SectionTitle right={<span className="chip">{held.length} 招</span>}>我在练的</SectionTitle>

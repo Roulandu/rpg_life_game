@@ -9,14 +9,22 @@ export function GameLayout() {
   const location = useLocation()
 
   useEffect(() => {
-    window.scrollTo({ top: 0 })
-  }, [location.pathname])
+    const params = new URLSearchParams(location.search)
+    const focus = params.has('museum') ? 'museum' : params.get('focus')
+    const target = Array.from(document.querySelectorAll<HTMLElement>('main [data-focus]'))
+      .find(node => node.dataset.focus === focus)
+    if (target) {
+      target.focus({ preventScroll: true })
+      target.scrollIntoView?.({ block: 'start' })
+    } else window.scrollTo({ top: 0 })
+  }, [location.pathname, location.search, location.key])
 
   if (!world) return <Navigate to="/" replace />
 
   return (
-    <div className="app-shell game-shell lg:pb-0">
+    <div className="app-shell game-shell relative lg:pb-0">
       <main className="min-w-0 lg:mx-auto lg:w-full lg:max-w-[var(--content-max)]">
+        {location.pathname !== '/game' && <div className="flex h-12 items-center border-b border-line-soft px-4 text-sm font-bold tracking-widest lg:hidden">绿茵人生</div>}
         <Outlet />
       </main>
       <BottomNav />

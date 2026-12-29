@@ -1,3 +1,4 @@
+import { ActionLinks } from '../components/ActionLinks'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
@@ -37,6 +38,7 @@ export function ScheduleScreen() {
         right={<BackHome />}
       />
 
+      <ActionLinks items={{ 最近比赛: '/match', 各国联赛: '/office?focus=rank', 国家队赛事: '/office?focus=national' }} />
       <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl border border-line bg-card-2 p-1 lg:hidden">
         <button
           type="button"
@@ -69,13 +71,7 @@ export function ScheduleScreen() {
           <FixtureListCard world={world} club={club} fixtures={fixtures} />
         </div>
         <div data-testid="schedule-table" className={clsx(tab === 'table' ? '' : 'hidden', 'lg:block')}>
-          <LeagueTableCard
-            world={world}
-            league={league}
-            table={table}
-            clubId={club.id}
-            userPosition={userPosition}
-          />
+          <LeagueTableCard world={world} league={league} table={table} clubId={club.id} userPosition={userPosition} />
         </div>
       </div>
     </div>

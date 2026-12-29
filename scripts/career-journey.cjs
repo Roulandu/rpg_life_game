@@ -143,6 +143,8 @@ async function journey(browser, base, width) {
   try {
     await page.goto(base)
     await button(page, '新建生涯').click()
+    for (let i = 0; i < 3; i++) await page.getByRole('button', { name: '下一步' }).click()
+    await page.getByText('高级设置', { exact: true }).click()
     await page.getByLabel('世界种子').fill('42')
     await button(page, '签下第一份合同').click()
     const decisions = await fourWeeks(page)

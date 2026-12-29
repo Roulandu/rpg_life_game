@@ -14,7 +14,7 @@ export function NewsFeed({ news }: { news: NewsItem[] }) {
           <button
             type="button"
             className="inline-flex min-h-[44px] items-center text-[11px] text-muted hover:text-text"
-            onClick={() => navigate('/inbox')}
+            onClick={() => navigate('/inbox?tab=news')}
           >
             全部消息
           </button>

@@ -1,3 +1,4 @@
+import { ActionLinks } from '../components/ActionLinks'
 import { useNavigate } from 'react-router-dom'
 import { useGameStore } from '../../store'
 import { displayName } from '../../domain'
@@ -24,6 +25,7 @@ export function MoreScreen() {
         right={<span className="chip">{formatMoneyShort(world.finance.balance)}</span>}
       />
 
+      <ActionLinks items={{ 荣誉室: '/profile?museum', 人物往来: '/office?focus=people', 存档管理: '/settings?focus=saves' }} />
       <div data-testid="more-grid" className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6">
         <div className="min-w-0">
           <MorePrimaryColumn world={world} />

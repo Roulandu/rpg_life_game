@@ -37,9 +37,6 @@ export function LiveMatchStage(props: LiveMatchStageProps) {
       )}
       <FinalRoundBoard world={world} />
       <PitchMap world={world} match={match} playback={playback} />
-      {match.stats ? (
-        <MatchStatsPanel homeName={match.homeName} awayName={match.awayName} stats={match.stats} />
-      ) : null}
       <LiveControls
         phase={playback.phase}
         speed={playback.speed}
@@ -48,6 +45,10 @@ export function LiveMatchStage(props: LiveMatchStageProps) {
         onJump={onJump}
         onSpeed={onSpeed}
       />
+      {match.stats ? (
+        <MatchStatsPanel homeName={match.homeName} awayName={match.awayName} stats={match.stats} />
+      ) : null}
+
       {playback.phase === 'paused' ? (
         <p className="mb-3 px-1 text-[11px] text-muted">比赛已暂停，点击继续恢复实时播放。</p>
       ) : null}

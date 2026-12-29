@@ -10,6 +10,12 @@ import { MoveSlotPicker } from '../screens/moves/MoveSlotPicker'
 import { EXTRA_ACTION_LABELS } from '../labels'
 
 const TRAINING_OPTIONS: TrainingFocus[] = ['physical', 'technical', 'tactical', 'recovery']
+const TRADEOFF: Record<TrainingFocus, string> = {
+  physical: '增强身体和锐度，体能消耗最大。密集赛程中要留出休息日。',
+  technical: '积累锐度并打磨脚下技术，需要消耗体能。',
+  tactical: '提升锐度和士气，比身体强化更节省体能。',
+  recovery: '补充体能、减少锐度，属性成长也会放慢。',
+}
 const EXTRA_OPTIONS: ExtraAction[] = ['none', 'rest', 'media', 'agent', 'social', 'family', 'charity', 'camp']
 
 const TONE_STYLES = {
@@ -41,6 +47,7 @@ function OptionGrid<T extends string>({ title, options, active, tone, onSelect }
           <button
             key={option.value}
             type="button"
+            aria-pressed={active === option.value}
             onClick={() => onSelect(option.value)}
             className={clsx(
               'rounded-xl border px-3 py-2.5 text-left transition',
@@ -103,6 +110,9 @@ function PlannerBody({ user, training, extra, slot, onTraining, onExtra, onSlot 
           description: TRAINING_DESCRIPTIONS[value],
         }))}
       />
+      <p className="rounded-xl bg-card-2 p-3 text-sm" aria-live="polite">
+        训练取舍 · {user?.injury ? '伤停时以康复为主，训练收益会降低。' : TRADEOFF[training]}
+      </p>
       {user?.injury ? (
         <p className="-mt-2 text-[11px] leading-relaxed text-gold">
           你正在伤停中，本周会以恢复为主，训练成长收益较低。
@@ -155,7 +165,7 @@ export function WeekPlannerModal({ open, world, onClose }: WeekPlannerModalProps
       onClose={onClose}
       dismissible={!busy}
       title={`安排第 ${world.week} 周`}
-      description="这一周每天都会按这个模板自动执行：训练带来成长，额外安排影响关系、状态与收入，周三特训攒绝技进度。推进后如果遇到比赛日会停下来等你处理关键回合。"
+      description="训练日按计划执行，比赛日自动让开。只保存可留在今天，快进会在下一件事停下。"
       footer={<PlannerFooter busy={busy} onSave={(advance) => void handleSave(advance)} />}
     >
       <PlannerBody

@@ -1,3 +1,4 @@
+import { ActionLinks } from '../components/ActionLinks'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { useGameStore } from '../../store'
@@ -39,8 +40,6 @@ export function SettingsScreen() {
   const aiKeyReady = useGameStore((state) => state.aiKeyReady)
   const aiKeyHint = useGameStore((state) => state.aiKeyHint)
   const aiError = useGameStore((state) => state.aiError)
-  const saveNow = useGameStore((state) => state.saveNow)
-  const exportCurrent = useGameStore((state) => state.exportCurrent)
   const form = useSettingsForm(world?.settings)
   const doctor = useSaveDoctor()
 
@@ -56,27 +55,48 @@ export function SettingsScreen() {
       </button>
       <PageHeader eyebrow="Settings" title="设置" subtitle="叙事偏好、本地数据与隐私。" />
 
+      <ActionLinks items={{ 存档与备份: '/settings?focus=saves', 叙事设置: '/settings?focus=ai' }} />
       <AppearanceSection />
       <TextPreference />
 
-      <AiSettingsSection
-        settings={settings}
-        aiEnabled={settings.aiMode === 'llm'}
-        keyReady={aiKeyReady}
-        keyHint={aiKeyHint}
-        aiError={aiError}
-        testState={form.testState}
-        form={aiKeyForm}
-        onChangeProvider={form.changeProvider}
-        onTest={() => void form.handleTest()}
-      />
-
+      <div data-focus="ai" tabIndex={-1}>
+        <AiSettingsSection
+          settings={settings}
+          aiEnabled={settings.aiMode === 'llm'}
+          keyReady={aiKeyReady}
+          keyHint={aiKeyHint}
+          aiError={aiError}
+          testState={form.testState}
+          form={aiKeyForm}
+          onChangeProvider={form.changeProvider}
+          onTest={() => void form.handleTest()}
+        />
+      </div>
       {usage && usage.calls > 0 ? <UsageSection usage={usage} /> : null}
       <PrivacySection native={form.native} />
       {form.dialog}
+      <SavePanel form={form} doctor={doctor} season={world.season} week={world.week} />
+      {doctor.picker}
+      <DangerZone saveId={saveId} onRemoved={() => navigate('/')} />
+      <SettingsFooter engineVersion={world.engineVersion} />
+    </div>
+  )
+}
+
+function SavePanel({ form, doctor, season, week }: {
+  form: ReturnType<typeof useSettingsForm>
+  doctor: ReturnType<typeof useSaveDoctor>
+  season: number
+  week: number
+}) {
+  const navigate = useNavigate()
+  const saveNow = useGameStore((state) => state.saveNow)
+  const exportCurrent = useGameStore((state) => state.exportCurrent)
+  return (
+    <div data-focus="saves" tabIndex={-1}>
       <LocalDataSection
-        season={world.season}
-        week={world.week}
+        season={season}
+        week={week}
         fileRef={form.fileRef}
         onSave={() => void saveNow()}
         onExport={exportCurrent}
@@ -89,9 +109,6 @@ export function SettingsScreen() {
           onBackup: () => void doctor.downloadBackup(), onRepaired: () => void doctor.downloadRepaired(),
         }}
       />
-      {doctor.picker}
-      <DangerZone saveId={saveId} onRemoved={() => navigate('/')} />
-      <SettingsFooter engineVersion={world.engineVersion} />
     </div>
   )
 }

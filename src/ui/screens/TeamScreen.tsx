@@ -1,3 +1,4 @@
+import { ActionLinks } from '../components/ActionLinks'
 import { computeOverall } from '../../domain'
 import { formatDayLabel } from '../../lib'
 import { useGameStore } from '../../store'
@@ -27,6 +28,8 @@ export function TeamScreen() {
         subtitle={club.nameZh}
       />
 
+      <ActionLinks items={{ 球队名单: '/team?focus=squad', 合同转会: '/office?focus=contracts',
+        人物关系: '/office?focus=people', 国家队: '/office?focus=national', 世界排名: '/office?focus=rank', 新闻: '/inbox?tab=news' }} />
       <CoachCard club={club} user={world.players[world.playerId]} />
 
       <CoachingPlan world={world} />
@@ -34,7 +37,7 @@ export function TeamScreen() {
       <CaptainCard world={world} />
       <PartnerCard world={world} />
       <ShirtCard world={world} />
-      <SquadList numbers={world.office?.shirts?.byId} squad={squad} userId={world.playerId} />
+      <div data-focus="squad" tabIndex={-1}><SquadList numbers={world.office?.shirts?.byId} squad={squad} userId={world.playerId} /></div>
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { useGameStore } from '../../store'
 import { Upload } from 'lucide-react'
 import { useSavePicker } from '../components/ImportDecision'
 import { ThemeToggle } from '../components/ThemeToggle'
@@ -5,6 +6,7 @@ import { TitleAside } from './title/TitleAside'
 import { TitleHero } from './title/TitleHero'
 
 export function TitleScreen() {
+  const hasSaves = useGameStore(state => state.saves.length > 0)
   const { chooseFile, picker } = useSavePicker()
 
   return (
@@ -34,7 +36,7 @@ export function TitleScreen() {
 
       <div
         data-testid="title-grid"
-        className="lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-6"
+        className={`mt-5 lg:grid lg:items-start ${hasSaves ? 'lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-6' : 'lg:grid-cols-1'}`}
       >
         <TitleHero />
         <div data-testid="title-aside">
@@ -44,7 +46,6 @@ export function TitleScreen() {
 
       <footer className="mt-8 px-2 text-center text-[10px] leading-relaxed text-dim">
         <p>非官方作品，与任何真实联赛、俱乐部或机构无关。联赛、俱乐部与球员均为化名。</p>
-        <p className="mt-1">v0.1 · 确定性引擎 + 模板事件</p>
       </footer>
 
       {picker}

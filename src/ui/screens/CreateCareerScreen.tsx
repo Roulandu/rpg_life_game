@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { challenges, POSITION_LABELS, ARCHETYPE_LABELS, BACKGROUND_LABELS } from '../../domain'
 import type { ChallengeId } from '../../domain'
 import { ChallengeSelect } from '../components/Challenge'
 import { useNavigate } from 'react-router-dom'
@@ -16,7 +17,21 @@ import { CareerClubCard, CareerSeedCard } from './create/CareerStartCards'
 import { combinedBonusOf } from './create/careerChoices'
 import { useCareerDraft } from './create/useCareerDraft'
 
+const steps = [
+  ['你的身份', '首次体验推荐普通生涯。年龄影响成长空间，国籍决定未来代表哪支国家队。'],
+  ['位置与风格', '先选场上位置，再选擅长的踢法。默认的技术型中场适合组织进攻。'],
+  ['出身与能力', '背景决定初始加成。可直接沿用默认属性，也可以把点数花在擅长的动作上。'],
+  ['确认签约', '选择你的第一家俱乐部。竞争越激烈，争取出场机会就越难。'],
+]
+
 export function CreateCareerScreen() {
+  const [step, setStep] = useState(0)
+  const heading = useRef<HTMLDivElement>(null)
+  function go(index: number) {
+    setStep(index)
+    heading.current?.focus()
+    heading.current?.scrollIntoView?.({ block: 'start' })
+  }
   const navigate = useNavigate()
   const createCareer = useGameStore((state) => state.createCareer)
   const busy = useGameStore((state) => state.busy)
@@ -30,36 +45,67 @@ export function CreateCareerScreen() {
 
   return (
     <div className="app-shell px-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))] sm:max-w-[var(--focus-max)]">
-      <button type="button" className="btn-ghost -ml-2 mb-3 px-2" onClick={() => navigate('/')}>
-        <ArrowLeft size={16} /> 返回
+      <button type="button" className="btn-ghost -ml-2 mb-3 px-2" disabled={busy} onClick={() => step ? go(step - 1) : navigate('/')}>
+        <ArrowLeft size={16} /> {step ? '上一步' : '返回'}
       </button>
-      <PageHeader
-        eyebrow="新建生涯"
-        title="你从哪里开始？"
-        subtitle="普通生涯从 16–21 岁开始，也可以选择带有特定目标的挑战剧本。"
-      />
-
+      <div ref={heading} className="scroll-mt-20" tabIndex={-1} aria-live="polite">
+        <div className="mb-4 flex gap-1" aria-hidden="true">
+          {steps.map(([label], i) => <div key={label} className={`h-1 flex-1 rounded ${i <= step ? 'bg-accent' : 'bg-line'}`} />)}
+        </div>
+        <PageHeader eyebrow={`新建生涯　0${step + 1} / 04`} title={steps[step][0]} subtitle={steps[step][1]} />
+      </div>
       <div className="space-y-4">
-        <ChallengeSelect value={challenge} onChange={choose} />
-        <CareerBasicsCard draft={draft} />
-        {challenge !== 'keeper' && <CareerPositionCard draft={draft} />}
-        <CareerArchetypeCard draft={draft} bonus={combinedBonusOf(draft.archetype, draft.background)} />
-        <CareerBackgroundCard draft={draft} />
-        <CareerAttributeCard draft={draft} />
-        {challenge !== 'bench' && challenge !== 'rescue' && <CareerClubCard draft={draft} />}
-        <CareerSeedCard draft={draft} />
-
-        <button
-          type="button"
-          className="btn-primary w-full"
-          disabled={busy || !draft.preview.ok || draft.seedIssue !== null}
-          onClick={() => void handleSubmit()}
-        >
-          <Sparkles size={16} />
-          {busy ? '正在生成世界…' : challenge ? '开始挑战' : '签下第一份合同'}
-        </button>
-        <p className="pb-4 text-center text-[10px] text-dim">创建后会自动保存到本机。</p>
+        {step === 0 && <div className="space-y-4">
+          <ChallengeSelect value={challenge} onChange={choose} />
+          <CareerBasicsCard draft={draft} />
+        </div>}
+        <div hidden={step !== 1} className="space-y-4">
+          {challenge !== 'keeper' && <CareerPositionCard draft={draft} />}
+          <CareerArchetypeCard draft={draft} bonus={combinedBonusOf(draft.archetype, draft.background)} />
+        </div>
+        <div hidden={step !== 2} className="space-y-4">
+          <CareerBackgroundCard draft={draft} />
+          <CareerAttributeCard draft={draft} />
+        </div>
+        {step === 3 ? <Signing draft={draft} busy={busy} onSubmit={() => void handleSubmit()} /> : (
+          <button className="btn-primary w-full" disabled={step === 2 && !draft.preview.ok} onClick={() => go(step + 1)}>
+            下一步
+          </button>
+        )}
       </div>
     </div>
+  )
+}
+
+
+function Signing({ draft, busy, onSubmit }: {
+  draft: ReturnType<typeof useCareerDraft>
+  busy: boolean
+  onSubmit: () => void
+}) {
+  const challenge = draft.challenge
+  return (
+    <>
+      <div className="training-ground rounded-2xl p-5 text-sm">
+        <strong className="block text-xl">{draft.draftOptions().name} · {challenge ? challenges[challenge][0] : draft.age + ' 岁'}</strong>
+        {POSITION_LABELS[draft.position]} · {ARCHETYPE_LABELS[draft.archetype]} · {BACKGROUND_LABELS[draft.background]}
+      </div>
+      {challenge && <p className="text-sm text-muted">{challenges[challenge][1]}</p>}
+      {challenge !== 'bench' && challenge !== 'rescue' && <CareerClubCard draft={draft} />}
+      <details open={draft.seedIssue ? true : undefined}>
+        <summary className="min-h-11 py-3 text-sm text-muted">高级设置</summary>
+        <CareerSeedCard draft={draft} />
+      </details>
+      <button
+        type="button"
+        className="btn-primary w-full"
+        disabled={busy || !draft.preview.ok || draft.seedIssue !== null}
+        onClick={onSubmit}
+      >
+        <Sparkles size={16} />
+        {busy ? '正在生成世界…' : challenge ? '开始挑战' : '签下第一份合同'}
+      </button>
+      <p className="pb-4 text-center text-[10px] text-dim">创建后会自动保存到本机。</p>
+    </>
   )
 }

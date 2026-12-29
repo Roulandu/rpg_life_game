@@ -10,12 +10,16 @@ export function MorePrimaryColumn({ world }: { world: WorldState }) {
 
   return (
     <>
+      <SectionTitle>场外生活</SectionTitle>
       <Card className="mb-3 p-0">
         <MenuRow icon={<BriefcaseBusiness size={16} />} label="职业中心" hint="转会谈判、合同、代言与关系" onClick={() => navigate('/office')} />
         <MenuRow icon={<Sparkles size={16} />} label="绝技" hint="招牌动作与修炼进度" onClick={() => navigate('/moves')} />
         <MenuRow icon={<House size={16} />} label="家庭生活" hint="家人、感情与异国生活" onClick={() => navigate('/finance?family=1')} />
         <MenuRow icon={<Wallet size={16} />} label="资金运用" hint="存款、投资与账本" onClick={() => navigate('/finance')} />
         <MenuRow icon={<HeartHandshake size={16} />} label="个人团队" hint="队医、心理咨询师与私人教练" onClick={() => navigate('/staff')} />
+      </Card>
+      <SectionTitle>档案与设置</SectionTitle>
+      <Card className="mb-3 p-0">
         <MenuRow icon={<Landmark size={16} />} label="生涯时间线" hint="赛季记录与荣誉" onClick={() => navigate('/timeline')} />
         <MenuRow icon={<Settings size={16} />} label="设置" hint="AI、叙事与数据" onClick={() => navigate('/settings')} />
       </Card>

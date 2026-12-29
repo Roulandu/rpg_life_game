@@ -54,7 +54,7 @@ export function Modal({ open, title, description, onClose, children, footer, dis
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-overlay px-3 pb-3 backdrop-blur-sm sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-overlay px-3 pb-[max(.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:items-center"
       onMouseDown={(event) => {
         if (dismissible && event.target === event.currentTarget) onClose()
       }}
@@ -63,7 +63,7 @@ export function Modal({ open, title, description, onClose, children, footer, dis
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="card max-h-[88svh] w-full max-w-[460px] overflow-y-auto p-5 animate-fade-up sm:max-w-[560px]"
+        className={`card max-h-[88svh] w-full max-w-[460px] overflow-y-auto overscroll-contain px-5 pt-5 animate-fade-up sm:max-w-[560px] ${footer ? '' : 'pb-5'}`}
       >
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
@@ -82,7 +82,11 @@ export function Modal({ open, title, description, onClose, children, footer, dis
           ) : null}
         </div>
         {children}
-        {footer ? <div className="mt-5">{footer}</div> : null}
+        {footer ? (
+          <footer className="sticky bottom-0 z-10 -mx-5 mt-4 border-t border-line bg-card px-5 py-3">
+            {footer}
+          </footer>
+        ) : null}
       </div>
     </div>
   )

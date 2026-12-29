@@ -15,6 +15,8 @@ it('默认普通生涯，能看八个剧本和目标并提交选择', () => {
     expect(input.value).toBe('')
     fireEvent.change(input, { target: { value: 'dance' } })
     expect(screen.getByText(/35 岁/)).toBeTruthy()
+    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole('button', { name: '下一步' }))
+    expect(screen.getByText(/35 岁/)).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: '开始挑战' }))
     expect(createCareer).toHaveBeenCalledWith(expect.objectContaining({ challenge: 'dance' }))
   } finally {

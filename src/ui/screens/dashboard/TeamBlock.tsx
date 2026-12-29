@@ -18,7 +18,7 @@ export function TeamBlock({
       >
         {name.slice(0, 1)}
       </div>
-      <span className={clsx('min-w-0 truncate text-xs font-medium text-text', align === 'right' && 'text-right')}>
+      <span className={clsx('min-w-0 text-xs font-medium text-text', align === 'right' && 'text-right')}>
         {name}
       </span>
     </div>
