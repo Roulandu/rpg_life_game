@@ -1,5 +1,5 @@
 /** 全新浏览器上下文，不接触玩家真实存档。 */
-const { journey } = require('./career-journey.cjs')
+const { journey, expectDate } = require('./career-journey.cjs')
 const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
 const path = require('node:path')
@@ -66,9 +66,9 @@ async function walk(browser, width, base) {
   await saveOnly.click()
   await page.getByText('推进到下一件事', { exact: true }).waitFor()
   await page.getByText('推进一天', { exact: true }).click()
-  await page.getByText(/周二/).first().waitFor()
+  await expectDate(page, 1)
   await page.reload()
-  await page.getByText(/周二/).first().waitFor()
+  await expectDate(page, 1)
   const routes = ['game', 'office', 'more', 'profile', 'inbox', 'schedule', 'team', 'match', 'moves',
     'finance', 'staff', 'settings', 'timeline']
   for (const route of routes) {
@@ -80,12 +80,14 @@ async function walk(browser, width, base) {
     await page.getByText(/国家队档案/).waitFor()
     await page.getByText('洲际杯', { exact: true }).waitFor()
     await page.getByRole('button', { name: '签署代言' }).click()
-    await page.getByRole('button', { name: '参加拍摄' }).click()
-    await page.getByText('本期已履约').waitFor()
+    await page.getByText('本季代言', { exact: true }).waitFor()
+    await page.getByText(/签约后自动结算到赛季末/).waitFor()
+    assert.equal(await page.getByRole('button', { name: /参加拍摄|品牌见面会|签署代言/ }).count(), 0)
     await page.getByRole('button', { name: '联系家人' }).click()
     await page.getByText(/与家人谈心/).first().waitFor()
     await page.getByText('正在保存职业进度…', { exact: true }).waitFor({ state: 'hidden' })
     await page.reload()
+    await page.getByText('本季代言', { exact: true }).waitFor()
     await page.getByText(/与家人谈心/).first().waitFor()
   }
   await page.goto(base + '#/settings')

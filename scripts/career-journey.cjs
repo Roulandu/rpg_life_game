@@ -13,6 +13,13 @@ function date(page, elapsed) {
   )
 }
 
+async function expectDate(page, elapsed) {
+  const label = date(page, elapsed)
+  await label.waitFor({ state: 'attached' })
+  if (!await label.isVisible()) await page.getByText('今日训练与安排', { exact: true }).click()
+  await label.waitFor()
+}
+
 async function checkResult(page) {
   await page.getByText('判定详情', { exact: true }).click()
   await page.getByText(/掷骰.*阈值/).waitFor()
@@ -21,14 +28,14 @@ async function checkResult(page) {
 
 async function playSequence(page, section) {
   const result = page.getByText('判定详情', { exact: true })
-  await section.getByRole('button').first().click()
+  await section.getByRole('button', { name: /\d+%/ }).first().click()
   await section.getByText('第 2 步').waitFor()
   const saved = await section.innerText()
   await page.reload()
   await section.getByText('第 2 步').waitFor()
   assert.equal(await section.innerText(), saved, '刷新改变了连续回合')
   for (let i = 2; i <= 4; i++) {
-    await section.getByRole('button').first().click()
+    await section.getByRole('button', { name: /\d+%/ }).first().click()
     await result.or(section.getByText('第 ' + (i + 1) + ' 步')).waitFor()
     if (await result.isVisible()) return checkResult(page)
   }
@@ -77,12 +84,12 @@ async function fourWeeks(page) {
   let decisions = 0
   const live = button(page, /^继续比赛日/)
   for (let elapsed = 0; elapsed < 28; elapsed++) {
-    await date(page, elapsed).waitFor()
+    await expectDate(page, elapsed)
     await button(page, '推进一天').click()
     const tomorrow = date(page, elapsed + 1)
-    await tomorrow.or(live).waitFor()
+    await tomorrow.or(live).waitFor({ state: 'attached' })
     if (await live.isVisible() && await matchday(page)) decisions++
-    await tomorrow.waitFor()
+    await expectDate(page, elapsed + 1)
   }
   assert.ok(decisions > 0, '四周内未亲自选择关键回合')
   return decisions
@@ -133,9 +140,9 @@ async function roundTrip(page, base) {
   await picker.setFiles({ name: 'career.json', mimeType: 'application/json', buffer: await readFile(saved.file) })
   await page.getByText('发现同一生涯的存档').waitFor()
   await button(page, '另存为新生涯').click()
-  await date(page, 28).waitFor()
+  await expectDate(page, 28)
   await page.reload()
-  await date(page, 28).waitFor()
+  await expectDate(page, 28)
   const copy = await downloadSave(page, base)
   assert.notEqual(copy.saveId, saved.saveId)
   assert.deepEqual(copy.world, { ...saved.world, updatedAt: copy.world.updatedAt })
@@ -162,4 +169,4 @@ async function journey(browser, base, width) {
   }
 }
 
-module.exports = { journey }
+module.exports = { journey, expectDate }
