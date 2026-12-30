@@ -83,11 +83,8 @@ describe('renderEventDraft 媒体与生活类模板', () => {
     expect(draft.choices.map((choice) => choice.id)).toEqual(['respond', 'fightBack', 'logout'])
   })
 
-  it('agent_sponsor', () => {
-    const draft = renderEventDraft('agent_sponsor', ctx)
-    expect(draft.title).toBe('经纪人的赞助邀约')
-    expect(draft.body).toBe('经纪人带来一份本地运动品牌的赞助邀请，需要你参加两次拍摄。')
-    expect(draft.choices[0]!.effects).toEqual([{ op: 'money', delta: 500 }, { op: 'agentTrust', delta: 2 }, { op: 'mediaRep', delta: 1 }, { op: 'fitness', delta: -1 }])
+  it('agent_sponsor 从事件包移除', () => {
+    expect(renderEventDraft('agent_sponsor', ctx).templateId).toBe('teammate_dinner')
   })
 
   it('agent_call', () => {
@@ -104,12 +101,8 @@ describe('renderEventDraft 媒体与生活类模板', () => {
     expect(draft.choices.map((choice) => choice.id)).toEqual(['welcome', 'focus'])
   })
 
-  it('lifestyle_purchase', () => {
-    const draft = renderEventDraft('lifestyle_purchase', ctx)
-    expect(draft.title).toBe('第一笔像样的积蓄')
-    expect(draft.body).toBe('你的账户里终于有了一笔像样的积蓄。经纪人说，是时候考虑一下生活方式了。')
-    expect(draft.choices.map((choice) => choice.id)).toEqual(['car', 'apartment', 'save'])
-    expect(draft.choices[0]!.effects).toEqual([{ op: 'money', delta: -5000 }, { op: 'fanRep', delta: 2 }, { op: 'morale', delta: 4 }])
+  it('lifestyle_purchase 从事件包移除', () => {
+    expect(renderEventDraft('lifestyle_purchase', ctx).templateId).toBe('teammate_dinner')
   })
 
   it('injury_concern 有与无休息', () => {
@@ -138,7 +131,7 @@ describe('resultTextFor', () => {
   it('返回对应模板与选项的结果文案', () => {
     expect(resultTextFor('coach_praise', 'humble')).toBe('教练点了点头。你知道，这种认可要靠下一场继续挣。')
     expect(resultTextFor('injury_concern', 'rush')).toBe('你坚持提前复出。风险会由你的身体来承担。')
-    expect(resultTextFor('lifestyle_purchase', 'save')).toBe('你看着账户余额，决定再等等。')
+    expect(resultTextFor('lifestyle_purchase', 'save')).toBeUndefined()
   })
 
   it('未知模板或选项返回 undefined', () => {

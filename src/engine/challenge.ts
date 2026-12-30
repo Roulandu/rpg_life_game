@@ -37,10 +37,9 @@ function nation({ w, c }: Check): Outcome {
   return [year + ' · 资格赛出场 ' + games + ' 次 · ' + result, games > 0 && through, qualified.length > 0 || w.season > year]
 }
 
-function money({ w, c, end }: Check): Outcome {
-  const net = w.finance.balance - (w.finance.debt ?? 0) - c.initialCash
+function money({ w, end }: Check): Outcome {
   const count = w.players[w.playerId].seasonStats.starts
-  return ['净增 £' + Math.floor(net / 100) + '/18,000 · 首发 ' + count + '/12', net >= 1800000 || count >= 12, !!end]
+  return ['首发 ' + count + '/12', count >= 12, !!end]
 }
 
 function keeper({ w, closing }: Check): Outcome {

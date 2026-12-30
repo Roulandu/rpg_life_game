@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CURRENT_SAVE_VERSION } from '../../src/domain'
 import type { Finance, WorldState } from '../../src/domain/types'
 import { advanceDay } from '../../src/engine'
+import { migrateFinance } from '../../src/db/migrateFinance'
 import { migrateWorld } from '../../src/db/migrate'
 import { exportWorld, importWorld } from '../../src/db/repository'
 import { generateWorld } from '../../src/world/generator'
@@ -15,8 +16,8 @@ function financeOf(world: WorldState): FinanceView {
   return world.finance as FinanceView
 }
 
-describe('存档迁移 v10 -> v11 待入账与投资账本', () => {
-  it('老档补出零待入账与空投资账本，余额一分不动', () => {
+describe('存档迁移 v10 -> v11 待入账', () => {
+  it('老档补出零待入账，余额一分不动', () => {
     const world = v10World()
     const balance = world.finance.balance
     expect(financeOf(world).pendingIncome).toBeUndefined()
@@ -27,7 +28,7 @@ describe('存档迁移 v10 -> v11 待入账与投资账本', () => {
     expect(migrated.version).toBe(CURRENT_SAVE_VERSION)
     expect(financeOf(migrated).pendingIncome).toBe(0)
     expect(financeOf(migrated).pendingExpenses).toBe(0)
-    expect(financeOf(migrated).investments).toEqual([])
+    expect(financeOf(migrated).investments).toBeUndefined()
     expect(migrated.finance.balance).toBe(balance)
   })
 
@@ -46,15 +47,17 @@ describe('存档迁移 v10 -> v11 待入账与投资账本', () => {
     expect(migrated.finance.weeklyWage).toBeGreaterThan(0)
   })
 
-  it('已经带投资与待入账的脏档原样保留，迁移不重开仓也不清仓', () => {
+  it('历史流水保留，退出投资不修改现金和待入账', () => {
     const world = v10HalfWorld()
-    const principal = world.finance.investments?.[0]?.principal ?? 0
+    const balance = world.finance.balance
 
+    migrateFinance(world)
+    expect(world.finance.pendingIncome).toBe(9000)
+    expect(world.finance.balance).toBe(balance)
     const migrated = migrateWorld(world)
 
-    expect(migrated.finance.investments).toHaveLength(1)
-    expect(migrated.finance.investments[0]?.id).toBe('inv:v10:saving')
-    expect(migrated.finance.investments[0]?.principal).toBe(principal)
+    expect(migrated.finance.balance).toBe(balance)
+    expect(migrated.finance).not.toHaveProperty('investments')
     expect(financeOf(migrated).pendingIncome).toBe(9000)
     expect(migrated.finance.ledger[0]?.type).toBe('investment')
   })
@@ -70,7 +73,7 @@ describe('v11 财务结构的导出导入与新世界', () => {
 
     expect(restored).toEqual(migrated)
     expect(twice).toBe(migrated)
-    expect(financeOf(restored).investments).toEqual([])
+    expect(financeOf(restored).investments).toBeUndefined()
   })
 
   it('v10 文件直接导入时一并完成迁移', () => {
@@ -87,15 +90,15 @@ describe('v11 财务结构的导出导入与新世界', () => {
     const result = advanceDay(migrated)
 
     expect(result.world.lastMatch?.status).toBe('final')
-    expect(financeOf(result.world).investments).toEqual([])
+    expect(financeOf(result.world).investments).toBeUndefined()
   })
 
-  it('新生成的世界自带待入账与投资账本，不需要迁移介入', () => {
+  it('新生成的世界自带待入账，不需要迁移介入', () => {
     const world = generateWorld(testOptions({ seed: 2026 }), TEST_NOW)
 
     expect(world.version).toBe(CURRENT_SAVE_VERSION)
     expect(financeOf(world).pendingIncome).toBe(0)
     expect(financeOf(world).pendingExpenses).toBe(0)
-    expect(world.finance.investments).toEqual([])
+    expect(financeOf(world).investments).toBeUndefined()
   })
 })

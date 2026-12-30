@@ -5,11 +5,11 @@ import { WeekPlannerModal } from '../../src/ui/components/WeekPlannerModal'
 import { readyWorld } from '../fixtures/matchday'
 import { renderWithRouter } from './renderScreen'
 
-it('周计划写明公益和训练营的重复费用，可保存选择', async () => {
+it('周计划写明训练营的重复费用，可保存选择', async () => {
   const world = readyWorld()
   useGameStore.setState({ world, saveId: 'save:test', hydrated: true, saves: [] })
   renderWithRouter(<WeekPlannerModal open world={world} onClose={vi.fn()} />)
-  expect(screen.getByRole('button', { name: /社区公益.*£150/ })).toBeVisible()
+  expect(screen.queryByRole('button', { name: /社区公益/ })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: /专项训练营.*£300/ }))
   expect(screen.getByText(/每周重复/)).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: '只保存本周安排' }))

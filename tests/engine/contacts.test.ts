@@ -99,21 +99,21 @@ it('越界、非有限数、伪造人物与提案重放不会产生额外效果'
 })
 it('接近上限只记录实际获得的信任与士气，失约时同样按边界报告', () => {
   const w = readyWorld(42)
-  const family = Object.values(w.relationships).find(r => r.role === 'family')!
-  const visit = { type: 'visit', id: family.id } as const
-  family.trust = 99
+  const agentContact = Object.values(w.relationships).find(r => r.role === 'agent')!
+  const visit = { type: 'visit', id: agentContact.id } as const
+  agentContact.trust = 99
   expect(careerAction(w, visit)).toContain('信任 +1')
   w.week++
   w.players[w.playerId].morale = 99
   expect(careerAction(w, visit)).toContain('信任 +0、士气 +1')
-  expect(w.office!.connections![family.id].facts![0].text).toContain('信任 +0')
+  expect(w.office!.connections![agentContact.id].facts![0].text).toContain('信任 +0')
   w.week++
   careerAction(w, visit)
   w.week++
-  family.trust = 1
-  family.tension = 99
+  agentContact.trust = 1
+  agentContact.tension = 99
   reviewPromises(w)
-  expect(w.office!.connections![family.id].facts![0].text).toContain('信任 −1、紧张 +1')
+  expect(w.office!.connections![agentContact.id].facts![0].text).toContain('信任 −1、紧张 +1')
 })
 
 it('摘要跨季按实际四周滚动，七次回顾后只保留最近六期', () => {

@@ -94,14 +94,13 @@ export function computeUserRating(input: UserRatingInput): number | null {
   const resultBonus = input.goalsFor > input.goalsAgainst ? 0.3 : input.goalsFor < input.goalsAgainst ? -0.25 : 0
   let rating =
     6.35 +
-    input.goals * 0.95 +
-    input.assists * 0.65 +
     resultBonus +
-    (input.keyMomentDelta ?? 0) +
     input.rng.normal(0, 0.35)
   if (user.position === 'GK') rating += input.goalsAgainst === 0 ? 0.7 : -0.15 * input.goalsAgainst
   if (positionGroup(user.position) === 'DEF') rating += input.goalsAgainst === 0 ? 0.35 : 0
   if (input.minutes < 90) rating = 6 + (rating - 6) * (input.minutes / 90)
+  // 出场时间只折算常规表现，实际改变战局的贡献完整计入。
+  rating += input.goals * 0.95 + input.assists * 0.65 + (input.keyMomentDelta ?? 0)
   return clamp(round1(rating), 4.3, 9.9)
 }
 

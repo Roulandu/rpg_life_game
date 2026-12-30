@@ -1,7 +1,7 @@
 import { createHashRouter, Navigate } from 'react-router-dom'
 import { App } from './app/App'
 import { GameLayout } from './app/GameLayout'
-import { CreateCareerScreen } from './ui'
+import { AcademyScreen, CreateCareerScreen } from './ui'
 import { DashboardScreen } from './ui'
 import { FinanceScreen } from './ui'
 import { InboxScreen } from './ui'
@@ -25,6 +25,7 @@ export const router = createHashRouter([
     element: <App />,
     children: [
       { index: true, element: <TitleScreen /> },
+      { path: 'academy', element: <AcademyScreen /> },
       { path: 'create', element: <CreateCareerScreen /> },
       {
         element: <GameLayout />,

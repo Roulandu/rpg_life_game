@@ -64,7 +64,7 @@ function prior27() {
   w.engineVersion = '0.35.0'
   // 迁移前导出的 v27 首轮加薪职业中心快照。
   w.office = { connections: {}, market: [], sequence: 1, counter: { '2026:4:club:ENG:2:20:transfer': 1 },
-    refused: [], memories: [], carValue: 0 }
+    refused: [], memories: [] }
   return w
 }
 
@@ -174,33 +174,13 @@ it('v24 不采信未定义的出场奖，迁移后再次加载不重写合同', 
   expect(importWorld(exportWorld(loaded))).toEqual(loaded)
 })
 
-it('v30 重名持仓升级后保留两笔现值、日期与现金，新档拒绝再次重复', () => {
-  const source = prior30()
+it.each([prior30, prior31])('历史经营字段退出后不影响余额和读写 · %s', sourceOf => {
+  const source = sourceOf()
   const w = importWorld(exportWorld(source))
-  const [a, b] = w.finance.investments
-  expect(a.id).not.toBe(b.id)
-  expect([a.openedSeason, b.openedSeason]).toEqual([2026, 2026])
-  expect([a.value, b.value]).toEqual([700000, 400000])
+  expect(w.finance).not.toHaveProperty('assets')
+  expect(w.finance).not.toHaveProperty('investments')
   expect(w.finance.balance).toBe(source.finance.balance)
   expect(importWorld(exportWorld(w))).toEqual(w)
-  b.id = a.id
-  expect(() => importWorld(exportWorld(w))).toThrow(/持仓/)
-})
-
-it('v31 自有资产逐件迁移，租住不折现，新档拒绝重复编号和负估值', () => {
-  const source = prior31()
-  const w = importWorld(exportWorld(source))
-  expect(w.finance.assets).toEqual(['一间租来的公寓'])
-  const items = w.finance.personalAssets!
-  expect(items.map(item => item.value)).toEqual([500000, 300000, 500000])
-  expect(new Set(items.map(item => item.id)).size).toBe(3)
-  expect(w.finance.balance).toBe(source.finance.balance)
-  expect(importWorld(exportWorld(w))).toEqual(w)
-  items[0].value = -1
-  expect(() => importWorld(exportWorld(w))).toThrow()
-  items[0].value = 500000
-  items[0].id = items[1].id
-  expect(() => importWorld(exportWorld(w))).toThrow()
 })
 
 it('v32 留下经核实的税费与旧合计，拒绝跨项伪造或重复月份', () => {
@@ -267,4 +247,12 @@ it('v36 保留在职员工和工资，拒绝重复角色与未来服务', () => 
   w.staff.pop()
   w.staff[0].lastSession = 2
   expect(() => importWorld(exportWorld(w))).toThrow()
+})
+
+it('跨版本的比赛档再导出不带理财、资产、家庭经营或品牌履约状态', () => {
+  const restored = importWorld(exportWorld(v12LiveWorld()))
+  expect(restored.lastMatch?.status).toBe('live')
+  expect(restored.finance).not.toHaveProperty('investments')
+  for (const key of ['assets', 'family', 'fame', 'foundation']) expect(restored.office).not.toHaveProperty(key)
+  expect(importWorld(exportWorld(restored)).lastMatch).toEqual(restored.lastMatch)
 })

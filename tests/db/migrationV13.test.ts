@@ -38,7 +38,7 @@ describe('存档迁移 v12 -> v13 跨季清理', () => {
     const migrated = migrateWorld(world)
 
     expect(migrated.version).toBe(CURRENT_SAVE_VERSION)
-    expect(CURRENT_SAVE_VERSION).toBe(61)
+    expect(CURRENT_SAVE_VERSION).toBe(62)
     expect(fixturesOfSeason(migrated, previous)).toBe(0)
     expect(fixturesOfSeason(migrated, migrated.season)).toBe(fixturesOfSeason(world, world.season))
   }, REPLAY_TIMEOUT)

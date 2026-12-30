@@ -121,7 +121,7 @@ export function createRelationships(
 
 export function createFinance(user: Player): Finance {
   const weeklyWage = user.contract.wageWeekly
-  const weeklyExpenses = Math.round(weeklyWage * 0.18) + 15000
+  const weeklyExpenses = 0
   const signingBonus = user.contract.signingBonus ?? weeklyWage * 4
   return {
     debt: 0,
@@ -131,7 +131,6 @@ export function createFinance(user: Player): Finance {
     weeklyExpenses,
     pendingIncome: 0,
     pendingExpenses: 0,
-    investments: [],
     ledger: [
       {
         week: 0,
@@ -155,8 +154,6 @@ export function createFinance(user: Player): Finance {
         label: '个人积蓄',
       },
     ],
-    assets: ['一间租来的公寓'],
-    personalAssets: [],
     sponsorships: [],
   }
 }

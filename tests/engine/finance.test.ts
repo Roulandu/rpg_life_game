@@ -30,12 +30,12 @@ const BONUSES = { appearances: 10, goals: 5, assists: 3, champion: true, promote
 describe('engine finance helpers', () => {
   const world = generateWorld(testOptions(), TEST_NOW)
 
-  it('recomputes weekly expenses from the user wage', () => {
+  it('does not charge living costs on wages', () => {
     const next: WorldState = { ...world, finance: { ...world.finance } }
     refreshWeeklyRates(next)
     const wage = next.players[next.playerId].contract.wageWeekly
     expect(next.finance.weeklyWage).toBe(wage)
-    expect(next.finance.weeklyExpenses).toBe(Math.round(wage * 0.18) + 15000)
+    expect(next.finance.weeklyExpenses).toBe(0)
   })
 
   it('estimates a rounded transfer value that scales with age', () => {

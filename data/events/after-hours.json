@@ -1,8 +1,8 @@
 [
   {
     "id": "off_family",
-    "title": "家里要搬走了",
-    "body": "家人打来电话，租住多年的公寓要收回了。搬家那天你有训练，家里想知道该怎样安排。",
+    "title": "家乡的看台",
+    "body": "家里翻出了你第一次踢球的录像。要不要和青训伙伴一起看？",
     "sender": "家人",
     "weight": 1,
     "expiresDays": 4,
@@ -14,30 +14,34 @@
     "choices": [
       {
         "id": "accept",
-        "label": "帮忙联系搬运，约好两周后一起整理",
+        "label": "约好一起看球",
         "effects": [
-          { "op": "familyTrust", "delta": 4 },
-          { "op": "morale", "delta": -1 }
+          {
+            "op": "morale",
+            "delta": 2
+          }
         ]
       },
       {
         "id": "decline",
-        "label": "把决定交给家人，先专注比赛",
+        "label": "专心准备比赛",
         "effects": [
-          { "op": "familyTrust", "delta": -1 },
-          { "op": "sharpness", "delta": 1 }
+          {
+            "op": "fitness",
+            "delta": 1
+          }
         ]
       }
     ],
     "resultTexts": {
-      "accept": "你接下搬家的安排，两周后要一起整理旧物。",
-      "decline": "家人自己安排了搬家，约好安顿后再联系。"
+      "accept": "家人约好两周后和你一起重温那场球。",
+      "decline": "家人祝你在下一场比赛中好运。"
     }
   },
   {
     "id": "off_family_return",
-    "title": "没拆的最后一只箱子",
-    "body": "家人从旧箱子里翻出了你小时候的训练笔记。视频通话那头，大家等你决定把它放在哪儿。",
+    "title": "第一双球鞋",
+    "body": "视频里，穿着大一号球鞋的你第一次在家乡球场登场。",
     "sender": "家人",
     "weight": 1,
     "expiresDays": 4,
@@ -49,31 +53,34 @@
     "choices": [
       {
         "id": "finish",
-        "label": "一起整理成家庭相册",
+        "label": "向家人道谢",
         "effects": [
-          { "op": "familyTrust", "delta": 4 },
-          { "op": "morale", "delta": 4 },
-          { "op": "fitness", "delta": -2 }
+          {
+            "op": "morale",
+            "delta": 2
+          }
         ]
       },
       {
         "id": "decline",
-        "label": "请家人代为保管，早点休息",
+        "label": "把录像留在自己手里",
         "effects": [
-          { "op": "fitness", "delta": 4 },
-          { "op": "familyTrust", "delta": 1 }
+          {
+            "op": "fitness",
+            "delta": 1
+          }
         ]
       }
     ],
     "resultTexts": {
-      "finish": "那几页歪歪扭扭的笔记留在了相册里。",
-      "decline": "笔记收进书柜，你也补上了睡眠。"
+      "finish": "家人的支持让你找回了最初的勇气。",
+      "decline": "你把那天的画面记在心里。"
     }
   },
   {
     "id": "off_work",
-    "title": "镜头里的训练日",
-    "body": "经纪人递来一份拍摄邀请。你可以先参与脚本讨论，两周后选择拍摄方式和报酬。",
+    "title": "经纪人的录像课",
+    "body": "经纪人挑了两场同位置球员的比赛，想和你研究如何争取更多出场时间。",
     "sender": "经纪人",
     "weight": 1,
     "expiresDays": 4,
@@ -85,31 +92,35 @@
     "choices": [
       {
         "id": "accept",
-        "label": "和品牌一起准备脚本",
+        "label": "约好一起复盘",
         "effects": [
-          { "op": "agentTrust", "delta": 2 },
-          { "op": "fitness", "delta": -2 }
+          {
+            "op": "sharpness",
+            "delta": 2
+          }
         ]
       },
       {
         "id": "decline",
-        "label": "婉拒邀约，留出恢复时间",
+        "label": "按教练的计划训练",
         "effects": [
-          { "op": "fitness", "delta": 3 },
-          { "op": "morale", "delta": 1 }
+          {
+            "op": "fitness",
+            "delta": 1
+          }
         ]
       }
     ],
     "resultTexts": {
-      "accept": "你把个人训练细节留在脚本里，两周后再确定拍法。",
-      "decline": "这次档期让给了别人。"
+      "accept": "两周后经纪人会带着剪好的片段来找你。",
+      "decline": "你决定专心完成队内训练。"
     }
   },
   {
     "id": "off_work_return",
-    "title": "训练日开拍",
-    "body": "脚本通过了。品牌愿意为全天拍摄支付 £600，也可以只录一段 £200 的短访谈。",
-    "sender": "赞助商",
+    "title": "如何争取机会",
+    "body": "经纪人把两段接球画面停在同一秒。你发现空当出现得比想象中更早。",
+    "sender": "经纪人",
     "weight": 1,
     "expiresDays": 4,
     "cooldownDays": 0,
@@ -120,26 +131,28 @@
     "choices": [
       {
         "id": "finish",
-        "label": "参加全天拍摄",
+        "label": "研究无球跑位",
         "effects": [
-          { "op": "money", "delta": 600 },
-          { "op": "fitness", "delta": -8 },
-          { "op": "mediaRep", "delta": 3 }
+          {
+            "op": "sharpness",
+            "delta": 2
+          }
         ]
       },
       {
         "id": "decline",
-        "label": "只录短访谈",
+        "label": "向教练请教",
         "effects": [
-          { "op": "money", "delta": 200 },
-          { "op": "fitness", "delta": -2 },
-          { "op": "agentTrust", "delta": 1 }
+          {
+            "op": "fitness",
+            "delta": 1
+          }
         ]
       }
     ],
     "resultTexts": {
-      "finish": "拍摄按时结束，£600 酬劳已经结算。",
-      "decline": "你录完访谈就离开了现场，收到 £200 酬劳。"
+      "finish": "你记住了接球前观察身后的细节。",
+      "decline": "你带着录像找到了教练。"
     }
   },
   {
@@ -159,17 +172,32 @@
         "id": "accept",
         "label": "提供原片，约两周后回访",
         "effects": [
-          { "op": "mediaRep", "delta": -2 },
-          { "op": "teammateTrust", "delta": 2 },
-          { "op": "morale", "delta": -2 }
+          {
+            "op": "mediaRep",
+            "delta": -2
+          },
+          {
+            "op": "teammateTrust",
+            "delta": 2
+          },
+          {
+            "op": "morale",
+            "delta": -2
+          }
         ]
       },
       {
         "id": "decline",
         "label": "不再回应，回到训练场",
         "effects": [
-          { "op": "fanRep", "delta": -2 },
-          { "op": "sharpness", "delta": 2 }
+          {
+            "op": "fanRep",
+            "delta": -2
+          },
+          {
+            "op": "sharpness",
+            "delta": 2
+          }
         ]
       }
     ],
@@ -195,17 +223,32 @@
         "id": "finish",
         "label": "向被卷入的队友道歉",
         "effects": [
-          { "op": "teammateTrust", "delta": 4 },
-          { "op": "fanRep", "delta": 3 },
-          { "op": "mediaRep", "delta": 1 }
+          {
+            "op": "teammateTrust",
+            "delta": 4
+          },
+          {
+            "op": "fanRep",
+            "delta": 3
+          },
+          {
+            "op": "mediaRep",
+            "delta": 1
+          }
         ]
       },
       {
         "id": "decline",
         "label": "只澄清原话，结束采访",
         "effects": [
-          { "op": "mediaRep", "delta": 3 },
-          { "op": "morale", "delta": 1 }
+          {
+            "op": "mediaRep",
+            "delta": 3
+          },
+          {
+            "op": "morale",
+            "delta": 1
+          }
         ]
       }
     ],
@@ -231,15 +274,24 @@
         "id": "accept",
         "label": "开始记录，两周后复盘",
         "effects": [
-          { "op": "coachTrust", "delta": 1 },
-          { "op": "sharpness", "delta": -1 }
+          {
+            "op": "coachTrust",
+            "delta": 1
+          },
+          {
+            "op": "sharpness",
+            "delta": -1
+          }
         ]
       },
       {
         "id": "decline",
         "label": "按原计划调整",
         "effects": [
-          { "op": "morale", "delta": 1 }
+          {
+            "op": "morale",
+            "delta": 1
+          }
         ]
       }
     ],
@@ -265,16 +317,28 @@
         "id": "finish",
         "label": "留出更长的恢复时间",
         "effects": [
-          { "op": "fitness", "delta": 6 },
-          { "op": "sharpness", "delta": -2 }
+          {
+            "op": "fitness",
+            "delta": 6
+          },
+          {
+            "op": "sharpness",
+            "delta": -2
+          }
         ]
       },
       {
         "id": "decline",
         "label": "和教练回看比赛录像",
         "effects": [
-          { "op": "coachTrust", "delta": 2 },
-          { "op": "confidence", "delta": 2 }
+          {
+            "op": "coachTrust",
+            "delta": 2
+          },
+          {
+            "op": "confidence",
+            "delta": 2
+          }
         ]
       }
     ],

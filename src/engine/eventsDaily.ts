@@ -7,7 +7,6 @@ import { buildEventScope, scopeMatches } from './eventCondition'
 import { eventNewsKindOf } from './eventNewsKind'
 import { getUserFixtureOnDay } from './match'
 import { selectionAdvice } from './matchUser'
-import { rememberPreviousLoan } from './teammateLoan'
 
 const PREMATCH = 'mw_coach_role_call'
 
@@ -100,7 +99,6 @@ export function generateDailyEvents(
 ): GameEvent[] {
   const today = absoluteDay(world.week, world.day)
   const events = Object.values(world.events)
-  rememberPreviousLoan(world, events)
   if (events.some((event) => event.season === world.season && event.createdAtDay === today)) return []
 
   const scope = buildEventScope(world, match)

@@ -24,7 +24,6 @@ function start(mode: 'template' | 'llm') {
   const doctor = staffCandidatesOf(w).find(c => c.role === 'doctor')!
   expect(hireStaff(w, doctor.id).ok).toBe(true)
   expect(careerAction(w, { type: 'sponsor' })).toBeTruthy()
-  expect(careerAction(w, { type: 'buyAsset', id: 'apartment' })).toBeTruthy()
   expect(careerAction(w, { type: 'interview', id: 'provocative' })).toBeTruthy()
   return w
 }
@@ -35,19 +34,12 @@ function schedule(w: WorldState) {
   w.weekPlan.extra = w.week === 4 ? 'family' : 'none'
   if (w.week === 2 || w.week === 3) {
     const trust = family.trust
-    expect(careerAction(w, { type: 'visit', id: family.id })).toContain(w.week === 2 ? '约定' : '兑现')
+    expect(careerAction(w, { type: 'visit', id: family.id })).toContain('与家人谈心')
     if (w.week === 3) expect(family.trust).toBeGreaterThan(trust)
   }
-  if (w.week === 5) {
-    const flat = w.finance.personalAssets![0]
-    expect(flat.value).toBeGreaterThan(300000)
-    expect(careerAction(w, { type: 'sellAsset', id: flat.id })).toBeTruthy()
-    expect(w.finance.personalAssets).toEqual([])
-  }
+  if (w.week === 5) expect(w.finance.sponsorships).toHaveLength(1)
   if (w.week === 9) expect(careerAction(w, { type: 'staffSession', id: staff.id })).toBeTruthy()
   if (w.week === 20) expect(careerAction(w, { type: 'retain', id: staff.id })).toBeTruthy()
-  if (!w.office!.sponsor!.fulfilled) expect(careerAction(w, { type: 'brandVisit' })).toBeTruthy()
-  if (w.week === 37) expect(careerAction(w, { type: 'renewSponsor' })).toBeTruthy()
 }
 
 function day(w: WorldState, choices: string[]) {
@@ -102,7 +94,7 @@ it('M5.5 同季场外选择在离线与每周模型叙事下逐周结算一致',
   let local = start('template')
   let online = start('llm')
   const season = local.season
-  const rate = local.office!.sponsor!.weekly
+  const rate = local.finance.sponsorships[0].weekly
   const choices: string[] = []
   const aiChoices: string[] = []
   for (let week = 1; week <= 38; week++) {
@@ -116,6 +108,6 @@ it('M5.5 同季场外选择在离线与每周模型叙事下逐周结算一致',
   expect(aiChoices).toEqual(choices)
   expect(local.season).toBe(season + 1)
   expect(local.staff[0].serviceWeeks).toBe(38)
-  expect(local.office!.sponsor).toMatchObject({ misses: 0, due: 4, weekly: Math.round(rate * 1.1) })
+  expect(local.finance.sponsorships[0]).toMatchObject({ endSeason: season, weekly: rate })
   expect(facts((await loadWorld('llm'))!) === facts(local)).toBe(true)
 }, 90_000)

@@ -15,7 +15,7 @@ function RecordBook({ world }: Props) {
     <p className="text-teal">历代单人生涯进球纪录 · {target} 球</p>
     {[...rows].reverse().map((a, i) => <article key={a.id} className="break-words rounded-xl bg-white/5 p-3">
       <h4 className="font-semibold">第 {rows.length - i} 代 · {a.name}</h4>
-      <p className="text-muted">{a.season} 赛季退役 · {a.team}{a.school && ' · 学校创办人'}</p>
+      <p className="text-muted">{a.season} 赛季退役 · {a.team}{a.school && ' · 青训导师'}</p>
       <p>{a.apps} 场 · {a.goals} 球 · {a.assists} 助攻 · {a.awards} 项荣誉</p>
       {(a.golden.length > 0 || a.champions.length > 0) && <details>
         <summary className="flex min-h-11 cursor-pointer items-center text-gold">查看这段生涯的足坛大事</summary>
@@ -32,7 +32,7 @@ function Enrollment({ world }: Props) {
   const [spec, set] = useState<Successor>({
     name: '', clubId: world.clubId, position: 'CM', nationality: '中国', archetype: 'technician', origin: 'trial',
   })
-  const school = world.office?.foundation?.founder
+  const school = world.office?.legacyPath === 'mentor' || world.office?.heritage?.ancestors.some(a => a.school)
   const clubs = Object.values(world.leagues).flatMap(l => l.clubIds.map(id => [id, l.nameZh + ' · ' + world.clubs[id].nameZh]))
   function select(field: keyof Successor, label: string, options: string[][]) {
     return <label className="min-w-0">{label}
@@ -53,7 +53,7 @@ function Enrollment({ world }: Props) {
       {select('nationality', '国籍', NATIONALITIES.map(n => [n, n]))}
       {select('position', '位置', Object.entries(POSITION_LABELS))}
       {select('archetype', '踢法', Object.entries(ARCHETYPE_LABELS))}
-      {select('origin', '出身', school ? [['trial', '公开试训'], ['school', '前代青训学校']] : [['trial', '公开试训']])}
+      {select('origin', '出身', school ? [['trial', '公开试训'], ['school', '前代青训门徒']] : [['trial', '公开试训']])}
       {select('clubId', '签约球队', clubs)}
     </div>
     <button type="button" className="btn-primary min-h-11 w-full" disabled={!spec.name.trim()}
@@ -71,6 +71,17 @@ export function Heritage() {
       <span className="ml-auto text-xs text-teal">第 {(d?.ancestors.length ?? 0) + 1} 代{d?.origin === 'school' && ' · 青训出身'}</span>
     </h3>
     <RecordBook world={world} />
-    {world.retired && <Enrollment key={world.playerId} world={world} />}
+    {world.retired && <><LegacyChoice world={world} /><Enrollment key={world.playerId} world={world} /></>}
   </section>
+}
+
+function LegacyChoice({ world }: Props) {
+  const act = useGameStore(s => s.actOnCareer)
+  return world.office?.legacyPath
+      ? <p>{world.office.legacyPath === 'home' ? '回到故乡，陪伴家人' : '担任导师，下一代可从青训出发'}</p>
+      : <div className="grid gap-2">
+        <p>挂靴后，想把时间留给谁？选定后将写入生涯。</p>
+        <button className="btn-secondary" onClick={() => void act({ type: 'legacyPath', id: 'home' })}>回乡陪伴家人</button>
+        <button className="btn-secondary" onClick={() => void act({ type: 'legacyPath', id: 'mentor' })}>义务指导青训球员</button>
+      </div>
 }

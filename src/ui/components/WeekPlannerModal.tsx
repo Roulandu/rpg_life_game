@@ -16,7 +16,7 @@ const TRADEOFF: Record<TrainingFocus, string> = {
   tactical: '提升锐度和士气，比身体强化更节省体能。',
   recovery: '补充体能、减少锐度，属性成长也会放慢。',
 }
-const EXTRA_OPTIONS: ExtraAction[] = ['none', 'rest', 'media', 'agent', 'social', 'family', 'charity', 'camp']
+const EXTRA_OPTIONS: ExtraAction[] = ['none', 'rest', 'media', 'agent', 'social', 'family', 'camp']
 
 const TONE_STYLES = {
   accent: { box: 'border-accent bg-accent/10', text: 'text-accent' },
@@ -129,7 +129,7 @@ function PlannerBody({ user, training, extra, slot, onTraining, onExtra, onSlot 
           description: EXTRA_ACTION_LABELS[value].description,
         }))}
       />
-      {(extra === 'charity' || extra === 'camp') && <p className="text-xs text-warn">
+      {extra === 'camp' && <p className="text-xs text-warn">
         本安排每周重复，直至更改。与职业中心共用一次活动机会，条件不足时跳过且不扣费。
       </p>}
       {user ? <MoveSlotPicker user={user} active={slot} onSelect={onSlot} /> : null}

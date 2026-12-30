@@ -54,7 +54,7 @@ export function startChallenge(w: WorldState, id: ChallengeId) {
     throw new Error('只能在新生涯选择一次挑战')
   }
   prepare(w, id)
-  data.current = { id, club: w.clubId, initialCash: w.finance.balance, season: w.season,
+  data.current = { id, club: w.clubId, season: w.season,
     status: 'active', progress: '挑战开始' }
   updateChallenge(w)
 }

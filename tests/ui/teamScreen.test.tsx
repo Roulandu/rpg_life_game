@@ -130,7 +130,7 @@ describe('底部导航第三槽', () => {
     world.events['event:test:nav'] = openEvent(world)
     renderNav(world)
 
-    const home = screen.getByRole('link', { name: /今天/ })
+    const home = screen.getByRole('link', { name: /生涯/ })
     expect(home).toContainElement(screen.getByText('1'))
     expect(screen.queryByRole('link', { name: /收件箱/ })).toBeNull()
     expect(screen.getByRole('link', { name: '消息中心' })).toHaveAttribute('href', '/inbox')

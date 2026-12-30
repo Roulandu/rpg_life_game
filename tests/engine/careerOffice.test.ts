@@ -47,26 +47,22 @@ it('家人互动与采访每周只能选择一项，记忆可读回', () => {
   expect(importWorld(exportWorld(w)).office?.memories[0].person).toBe(family.id)
 })
 
-it('赞助须履约，连续缺席会解约', () => {
+it('签约后自动支付，全季无需履约', () => {
   const w = readyWorld()
   expect(careerAction(w, { type: 'sponsor' })).toBeTruthy()
   expect(careerAction(w, { type: 'sponsor' })).toBeNull()
-  expect(careerAction(w, { type: 'shoot' })).toBeTruthy()
-  expect(careerAction(w, { type: 'shoot' })).toBeNull()
   for (let i = 0; i < 12 * 7; i++) playDay(w, { autoResolve: true })
-  expect(w.office?.sponsor).toBeUndefined()
+  expect(w.finance.sponsorships).toHaveLength(1)
+  expect(w.finance.ledger.some(row => row.label.includes('违约'))).toBe(false)
 })
 
-it('车款不足不能购买，购入后有折旧和每周维护费', () => {
+it('有余额也不能买车，推进一周不扣维护费', () => {
   const w = readyWorld()
-  w.finance.balance = 0
-  expect(careerAction(w, { type: 'buyCar' })).toBeNull()
   w.finance.balance = 2000000
-  expect(careerAction(w, { type: 'buyCar' })).toBeTruthy()
-  const price = w.office!.carValue
+  expect(careerAction(w, { type: 'buyCar' } as never)).toBeNull()
   for (let i = 0; i < 7; i++) playDay(w, { autoResolve: true })
-  expect(w.office!.carValue).toBeLessThan(price)
-  expect(w.finance.ledger.some(row => row.label.includes('养护'))).toBe(true)
+  expect(w.office).not.toHaveProperty('carValue')
+  expect(w.finance.ledger.some(row => row.label.includes('养护'))).toBe(false)
 })
 
 it('仅合同末年可手动续约，不能连续加薪', () => {

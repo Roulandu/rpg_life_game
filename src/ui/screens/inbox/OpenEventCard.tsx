@@ -1,6 +1,5 @@
 import { ChevronRight, Inbox } from 'lucide-react'
-import { useGameStore } from '../../../store'
-import { personalAssetTerms, type GameEvent } from '../../../domain'
+import { type GameEvent } from '../../../domain'
 import { formatDayLabel } from '../../../lib'
 import { Card } from '../../components/Card'
 import { effectList } from '../../labels'
@@ -19,9 +18,6 @@ function expiryChip(event: GameEvent, today: number): string | null {
 }
 
 export function OpenEventCard({ event, today, onChoose }: Props) {
-  const balance = useGameStore(s => s.world?.finance.balance ?? 0)
-  const asset = (id: string) => event.templateId === 'lifestyle_purchase' ? personalAssetTerms(id) : null
-  const unavailable = (id: string) => (asset(id)?.cost ?? 0) > balance
   const meta = `${event.sender ?? '消息'} · ${event.day ? formatDayLabel(event.season, event.week, event.day) : `第 ${event.week} 周`}`
   const expiry = expiryChip(event, today)
 
@@ -44,16 +40,12 @@ export function OpenEventCard({ event, today, onChoose }: Props) {
             key={choice.id}
             type="button"
             className="min-h-11 w-full rounded-xl border border-line bg-card-2 px-3 py-2.5 text-left transition hover:border-accent/50"
-            disabled={unavailable(choice.id)}
             onClick={() => onChoose(event.id, choice.id)}
           >
             <span className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-text">{choice.label}</span>
               <ChevronRight size={14} className="shrink-0 text-dim" />
             </span>
-            {asset(choice.id) && <span className="block text-xs text-muted">
-              {unavailable(choice.id) ? '可用现金不足 · ' : ''}每周养护 £{asset(choice.id)!.upkeep / 100}
-            </span>}
             {choice.description ? (
               <span className="mt-0.5 block text-[10px] leading-relaxed text-muted">{choice.description}</span>
             ) : null}

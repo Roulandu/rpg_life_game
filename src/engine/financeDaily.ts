@@ -1,6 +1,6 @@
 import { dateForSeasonWeekDay } from '../lib'
 import { settleCash } from './cash'
-import { loanPay, DAYS_PER_WEEK, absoluteDay, clamp, round1, staffWeeklyTotal } from '../domain'
+import { loanPay, DAYS_PER_WEEK, absoluteDay, staffWeeklyTotal } from '../domain'
 import { entryCategory, sumFlows, summarizeFlows, weeklyFlows } from '../domain'
 import type { CashFlow, FlowKey, FinanceLedgerEntry, WorldState } from '../domain'
 
@@ -10,18 +10,16 @@ export interface WeeklyFinanceResult {
   net: number
 }
 
-/** 欠款一天磨掉 0.15 点士气：一周约 1 点，量级与旧的周日一次扣 1 点一致，但玩家每天都能在主页看见。 */
-const DEBT_MORALE_DROP_PER_DAY = 0.15
 /** 告急新闻的下限：每 28 个绝对日一条，按日打 id 才不会和周账新闻挤在一起。 */
 const DEBT_ALARM_EVERY_DAYS = 28
 const LEDGER_KEEP = 120
 const NEWS_KEEP = 80
 
-/** 每日累计前的对齐步骤：周薪取自今天的合同，生活开销按周薪比例加固定项。 */
+/** 每日累计前的对齐步骤：周薪取自今天的合同，支出仅来自已雇佣的专业团队。 */
 export function refreshWeeklyRates(world: WorldState): void {
   const user = world.players[world.playerId]
   world.finance.weeklyWage = user?.contract.wageWeekly ?? 0
-  world.finance.weeklyExpenses = Math.round(world.finance.weeklyWage * 0.18) + 15000
+  world.finance.weeklyExpenses = staffWeeklyTotal(world.staff)
 }
 
 export function weeklySponsorshipIncome(world: WorldState): number {
@@ -30,10 +28,9 @@ export function weeklySponsorshipIncome(world: WorldState): number {
     .reduce((sum, deal) => sum + deal.weekly, 0)
 }
 
-function applyDebtPenalty(world: WorldState): void {
+function notifyDebt(world: WorldState): void {
   const user = world.players[world.playerId]
   if (!user || world.finance.balance >= (world.finance.debt ?? 0)) return
-  user.morale = clamp(round1(user.morale - DEBT_MORALE_DROP_PER_DAY), 0, 100)
   if (absoluteDay(world.week, world.day) % DEBT_ALARM_EVERY_DAYS !== 0) return
   world.news.unshift({
     id: `news:finance:debt:${world.season}:${world.week}:${world.day}`,
@@ -48,7 +45,7 @@ function applyDebtPenalty(world: WorldState): void {
 }
 
 /**
- * 每天把周薪、赞助与开销按 1/7 挂进待入账，余额一分不动。
+ * 每天把周薪、赞助结算按 1/7 挂进待入账，余额一分不动。
  * 这样「本周已挣/已花」在周日之前就是可读的，而流水仍是一周一条。
  */
 export function accrueDailyFinance(world: WorldState): void {
@@ -59,16 +56,14 @@ export function accrueDailyFinance(world: WorldState): void {
     Object.assign(loan, loanPay(world.finance.weeklyWage, loan.days))
   }
   const sponsors = weeklySponsorshipIncome(world)
-  const staff = staffWeeklyTotal(world.staff)
+  const staff = world.finance.weeklyExpenses
   const split = world.finance.pendingSplit ??= { sponsorship: 0, staff: 0, priorIncome: 0, priorExpense: 0 }
   split.sponsorship += sponsors / DAYS_PER_WEEK
   split.staff += staff / DAYS_PER_WEEK
   const income = world.finance.weeklyWage + sponsors
-  // 原有 18% 比例中，12% 为游戏税费，6% 为浮动生活费，另加固定开支。
-  world.finance.pendingTax = (world.finance.pendingTax ?? 0) + world.finance.weeklyWage * 0.12 / DAYS_PER_WEEK
   world.finance.pendingIncome += income / DAYS_PER_WEEK
-  world.finance.pendingExpenses += (world.finance.weeklyExpenses + staff) / DAYS_PER_WEEK
-  applyDebtPenalty(world)
+  world.finance.pendingExpenses += staff / DAYS_PER_WEEK
+  notifyDebt(world)
 }
 
 export function accountFor(world: WorldState, parts: CashFlow): void {
@@ -103,7 +98,7 @@ function weeklyLedgerLabel(flow: CashFlow): string {
   const parts = ['周薪']
   if (flow.sponsorship) parts.push('赞助')
   if (flow.staff) parts.push('团队薪酬')
-  return `${parts.join('、')}与开销`
+  return `${parts.join('、')}结算`
 }
 
 /** 周日一次入账：两个累计器各取整一次，因此七天份额加起来正好是周口径金额。 */

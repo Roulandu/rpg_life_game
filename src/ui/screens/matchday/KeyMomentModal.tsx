@@ -4,6 +4,7 @@ import type { LivePlayback } from '../../../store'
 import { Modal } from '../../components/Modal'
 import { Celebration } from './Celebration'
 import { KeyMomentCard } from './KeyMomentCard'
+import { DuelReplay } from './DuelReplay'
 import { NetCam } from './NetCam'
 import { MomentScore } from './MomentScore'
 import { MomentumChips } from './MomentumChips'
@@ -90,9 +91,9 @@ export function KeyMomentModal({
         onClose={() => undefined}
       >
         <MomentScore match={match} minute={moment.minute} />
-        {(moment.outcome.goal || moment.outcome.assist) && (
+        {(moment.outcome.goal || moment.outcome.assist) ? (
           <NetCam key={moment.id} shot={moment.outcome.goal ? moment.outcome.optionId : undefined} home={match.goals.some(g => g.minute === moment.minute && g.side === 'home' && (g.isUser || g.isUserAssist))} />
-        )}
+        ) : <DuelReplay moment={moment} />}
         <ResultBody fixture={match.fixtureId} moment={moment} onContinue={onContinue} />
       </Modal>
     )

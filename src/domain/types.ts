@@ -48,7 +48,7 @@ export type {
 export type { Effect, EffectOp, EventChoice, GameEvent } from './eventContent'
 
 export type { CareerEntry, Contract, Injury, Reputation, SeasonStat } from './playerTypes'
-export type { Finance, FinanceLedgerEntry, Investment, InvestmentKind, InvestmentKindSpec } from './finance'
+export type { Finance, FinanceLedgerEntry } from './finance'
 
 export interface Player {
   id: Id
@@ -256,6 +256,7 @@ export interface WorldState {
 }
 
 export interface CareerCreateOptions {
+  gift?: import('./duel').Gift
   challenge?: import('./challenge').ChallengeId
   name: string
   nationality: string

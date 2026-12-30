@@ -13,11 +13,10 @@ export function dueAppointment(w: WorldState): Relationship | undefined {
   const bonds = w.office?.connections
   if (!bonds || w.retired) return undefined
   const current = weekIndex(w)
-  return Object.values(w.relationships).find(r => bonds[contactKey(r, w.clubId)]?.due === current)
+  return Object.values(w.relationships).find(r => r.role !== 'family' && bonds[contactKey(r, w.clubId)]?.due === current)
 }
 
 function appointment(w: WorldState, r: Relationship): string {
-  if (r.role === 'family') return '留一晚和家人吃饭'
   if (r.role === 'agent') return '一起复核合同条款'
   if (r.role === 'coach') return '复盘近期训练'
   if (r.role === 'legend') return '请教比赛阅读'
@@ -31,6 +30,15 @@ const difference = (a: number, b: number) => Math.round((a - b) * 10) / 10
 
 export function keepAppointment(w: WorldState, person: Relationship) {
   const bond = connection(w, person)
+  if (person.role === 'family') {
+    delete bond.due
+    const before = person.trust
+    adjustRelationship(person, 4, -2)
+    person.lastInteractionWeek = w.week
+    const text = '与家人谈心，信任 +' + difference(person.trust, before)
+    remember(w, person, { kind: '对话', weight: 2, text: '赛前收到家人的鼓励', reply: '放开去踢。无论结果如何，我们都支持你。' })
+    return text + '。家人说，放开去踢。'
+  }
   const topic = appointment(w, person)
   const kept = bond.due !== undefined && bond.due >= weekIndex(w)
   const text = kept ? '兑现约定，' + topic : '约定下周' + topic
@@ -56,6 +64,7 @@ export function reviewPromises(w: WorldState) {
     const bond = office.connections?.[contactKey(person, w.clubId)]
     if (!bond?.due || bond.due > weekIndex(w)) continue
     delete bond.due
+    if (person.role === 'family') continue
     const { trust, tension } = person
     adjustRelationship(person, -3, 3)
     const text = '错过约定，信任 −' + difference(trust, person.trust) + '、紧张 +' + difference(person.tension, tension)

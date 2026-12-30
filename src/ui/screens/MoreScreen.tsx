@@ -20,7 +20,7 @@ export function MoreScreen() {
     <div className="page-pad pb-6 sm:mx-auto sm:max-w-[960px] lg:max-w-none">
       <PageHeader
         eyebrow={formatSeasonLabel(world.season)}
-        title="更多"
+        title="我的"
         subtitle={`${displayName(user)} · ${formatDayLabel(world.season, world.week, world.day)}`}
         right={<span className="chip">{formatMoneyShort(world.finance.balance)}</span>}
       />
@@ -28,7 +28,7 @@ export function MoreScreen() {
       <ActionLinks items={{ 荣誉室: '/profile?museum', 人物往来: '/office?focus=people', 存档管理: '/settings?focus=saves' }} />
       <div data-testid="more-grid" className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6">
         <div className="min-w-0">
-          <MorePrimaryColumn world={world} />
+          <MorePrimaryColumn />
         </div>
         <div className="min-w-0">
           <MoreSecondaryColumn world={world} onImport={chooseFile} />

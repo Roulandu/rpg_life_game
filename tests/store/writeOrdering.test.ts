@@ -97,7 +97,7 @@ it('职业操作保存失败保留结算，不报保存成功', async () => {
   vi.mocked(saveWorld).mockRejectedValueOnce(new Error('存储已满'))
   await useGameStore.getState().actOnCareer({ type: 'sponsor' })
   expect(useGameStore.getState()).toMatchObject({ busy: false, error: '保存失败：存储已满', notice: null })
-  expect(useGameStore.getState().world!.office!.sponsor).toBeDefined()
+  expect(useGameStore.getState().world!.finance.sponsorships[0]).toBeDefined()
 })
 
 it('直播庆祝在保存前交给比赛时钟，旧回执不能将比赛分钟回拨', async () => {

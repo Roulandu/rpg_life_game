@@ -24,7 +24,7 @@ it('谦逊、自信与争议带来不同声望、队友和品牌反馈，新报�
   const w = worlds[2]
   expect(careerAction(w, { type: 'sponsor' })).toBeTruthy()
   w.office!.publicity!.interest = 10
-  expect(w.office?.sponsor?.weekly).toBe(9000)
+  expect(w.finance.sponsorships[0]?.weekly).toBe(9000)
 })
 
 it('争议表态按实际发挥跟进，同场新闻和赛后回应只发生一次', () => {

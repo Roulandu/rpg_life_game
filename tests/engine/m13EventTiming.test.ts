@@ -42,71 +42,57 @@ it('回归: 伤停、无法出场、无比赛和赛后均不派发赛前讲话',
   expect(post.event?.templateId).not.toBe(talk)
 })
 
-function borrow(choice: string) {
-  const w = readyWorld()
-  const template = eventTemplateById(loan)!
-  const id = 'event:2026:1:1:' + loan
-  w.events[id] = {
-    id, templateId: loan, title: template.title, body: template.body,
-    season: w.season, week: w.week, day: w.day, createdAtWeek: w.week,
-    expiresWeek: w.week, status: 'open', source: 'template', choices: template.choices,
-  }
-  const receipt = resolveEvent(w, id, choice)!
-  expect(receipt.resultText).not.toMatch(/没在下周还|赛季最后|后来|第二天/)
-  return importWorld(exportWorld(w))
-}
-
-it('回归: 借款只能触发一次，下周发薪时还款且重载不重复入账', () => {
-  const w = borrow('lend')
-  expect(eventTemplateById(loan)?.once).toBe(true)
-  const paid = () => w.finance.ledger.filter(r => r.label === '队友还款')
-  w.day = 7
-  officeSunday(w)
-  expect(paid()).toHaveLength(0)
-  w.week++
-  officeSunday(w)
-  expect(paid().map(e => e.amount)).toEqual([60000])
-  expect(w.news.some(n => n.title === '队友还款')).toBe(true)
-  const again = importWorld(exportWorld(w))
-  officeSunday(again)
-  expect(again.finance.ledger.filter(r => r.label === '队友还款')).toHaveLength(1)
+it('旧借款模板永久退出，新队友事件不占用现金', () => {
+  expect(eventTemplateById(loan)).toBeUndefined()
+  const rehearsal = eventTemplateById('fn_pair_practice')!
+  expect(rehearsal.blocking).toBe(false)
+  expect(rehearsal.choices.flatMap(c => c.effects).some(e => e.op === 'money')).toBe(false)
 })
 
-it.each(['half_gift', 'refuse'])('回归: %s 当天不预支未来，赠款和拒绝不产生借款收益', choice => {
-  const w = borrow(choice)
+it.each(['half_gift', 'refuse', 'lend'])('旧借款选项 %s 不可触发或生成收益', choice => {
+  const w = readyWorld()
+  const balance = w.finance.balance
+  w.events.loan = {
+    id: 'loan', templateId: loan, title: '历史记录', body: '旧事件', season: w.season, week: 1, day: 1,
+    createdAtWeek: 1, expiresWeek: 2, status: 'open', source: 'template',
+    choices: [{ id: choice, label: '历史选项', description: '旧记录', effects: [{ op: 'money', delta: -600 }] }],
+  }
+  expect(resolveEvent(w, 'loan', choice)).toBeNull()
+  expect(w.finance.balance).toBe(balance)
   w.week++
   w.day = 7
   officeSunday(w)
   expect(w.finance.ledger.some(e => e.label === '队友还款')).toBe(false)
 })
 
-it('回归: 旧档完整选项只记得曾收到借款请求，不追认贷款或重复派发', () => {
-  const w = borrow('refuse')
-  const old = Object.values(w.events).find(e => e.templateId === loan)!
-  old.choices = eventTemplateById(loan)!.choices
-  w.eventOnceUsed = []
-  w.week++
-  generateDailyEvents(w, null)
-  expect(w.eventOnceUsed).toContain(loan)
+it('跨季发薪不产生借款收益或补偿', () => {
+  const w = readyWorld()
+  w.eventOnceUsed.push(loan)
+  w.week = w.totalWeeks
   w.day = 7
-  officeSunday(w)
+  playDay(w, { autoResolve: true })
+  expect(w.week).toBe(1)
   expect(w.finance.ledger.some(r => r.label === '队友还款')).toBe(false)
 })
 
-it('回归: 赛季最后一周的借款在下赛季首个发薪日照常归还', () => {
-  const w = borrow('lend')
-  const receipt = Object.values(w.events).find(e => e.templateId === loan)!
-  receipt.week = w.totalWeeks
-  w.season++
-  w.week = 1
+it('家人支持没有到期打卡、失约处罚或快进中断', () => {
+  const w = readyWorld()
+  const family = Object.values(w.relationships).find(r => r.role === 'family')!
+  const p = w.players[w.playerId]
+  const fitness = p.fitness
+  expect(careerAction(w, { type: 'visit', id: family.id })).toContain('家人')
+  expect(p.fitness).toBe(fitness)
+  expect(w.office!.connections![family.id].due).toBeUndefined()
+  w.week++
   w.day = 7
+  expect(advanceUntilDecision(w, 1).days).toHaveLength(1)
   officeSunday(w)
-  expect(w.finance.ledger.filter(r => r.label === '队友还款')).toHaveLength(1)
+  expect(w.news.some(n => n.title.includes('错过约定'))).toBe(false)
 })
 
 it('回归: 快进不能跳过到期的约定，按天可以主动放弃', () => {
   const w = readyWorld()
-  const person = Object.values(w.relationships).find(r => r.role === 'family')!
+  const person = Object.values(w.relationships).find(r => r.role === 'coach')!
   careerAction(w, { type: 'visit', id: person.id })
   w.week = 2
   w.day = 7

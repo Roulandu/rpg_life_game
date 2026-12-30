@@ -1,11 +1,9 @@
-import { recoverFoundation, initialShirts, chooseRival, newBehavior, openSequences } from '../domain'
+import { initialShirts, chooseRival, newBehavior, openSequences } from '../domain'
 import { migrateContacts } from './migrateContacts'
-import { migrateCashFlow, migrateAssets, migrateHoldings } from './migrateFinance'
+import { migrateCashFlow } from './migrateFinance'
 import type { MigrationStep } from './migrateSteps'
 
 export const careerSteps: MigrationStep[] = [
-  { from: 31, run: migrateHoldings },
-  { from: 32, run: migrateAssets },
   { from: 33, run: migrateCashFlow },
   { from: 34, run: w => { if (w.office) w.office.publicity = { interest: 0, posts: [] } } },
   { from: 35, run: migrateContacts },
@@ -35,10 +33,7 @@ export const careerSteps: MigrationStep[] = [
   { from: 52, run: w => { if (w.office) w.office.worldCups ??= [] } },
   { from: 53, run: w => { if (w.office) w.office.challenges ??= {} } },
   { from: 54, run: w => { if (w.office) w.office.retraining ??= { known: [], trials: [], changes: [] } } },
-  { from: 55, run: w => { if (w.office) w.office.family ??= { romance: false, visits: 0, children: [], memories: [] } } },
-  { from: 56, run: w => { if (w.office) w.office.fame ??= { exposure: 0, privacy: 100, done: 0, missed: 0, history: [] } } },
   { from: 57, run: w => { if (w.office) w.office.signature ??= {} } },
-  { from: 58, run: w => { if (w.office) w.office.foundation ??= recoverFoundation(w) } },
   { from: 59, run: w => { if (w.office) w.office.wall ??= [] } },
   { from: 60, run: w => { if (w.office) w.office.farewells ??= [] } },
   { from: 61, run: w => { if (w.office) w.office.heritage ??= { ancestors: [] } } },

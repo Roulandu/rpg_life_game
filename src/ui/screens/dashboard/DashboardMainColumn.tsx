@@ -53,7 +53,7 @@ export function DashboardMainColumn({
         onPlan={onPlan}
       />
       <CareerStory world={world} table={data.table} />
-      <TodaySection world={world} events={data.todayEvents} busy={busy} />
+      <DailyAgenda world={world} busy={busy} data={data} />
 
       <NextMatchPanel
         world={world}
@@ -85,4 +85,13 @@ export function DashboardMainColumn({
       />
     </div>
   )
+}
+
+function DailyAgenda({ world, data, busy }: Pick<MainColumnProps, 'world' | 'data' | 'busy'>) {
+  const agenda = <TodaySection world={world} events={data.todayEvents} busy={busy} />
+  if (data.todayEvents.length || daysUntilNextFixture(world) === 0) return agenda
+  return <details>
+    <summary className="min-h-11 cursor-pointer py-3 text-sm text-muted">今日训练与安排</summary>
+    {agenda}
+  </details>
 }

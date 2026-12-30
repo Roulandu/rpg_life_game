@@ -23,3 +23,5 @@ export { TeamPlayerScreen } from './screens/TeamPlayerScreen'
 export { TeamScreen } from './screens/TeamScreen'
 export { TimelineScreen } from './screens/TimelineScreen'
 export { TitleScreen } from './screens/TitleScreen'
+
+export { AcademyScreen } from './screens/AcademyScreen'

@@ -1,11 +1,10 @@
 import { expect, it } from 'vitest'
 import { validHeritage, inheritHistory } from '../../src/domain/heritage'
-import { foundationOptions } from '../../src/domain/foundation'
 import { createSuccessor } from '../../src/world'
 import { parent, heir } from '../fixtures/saveV60'
 import { TEST_NOW } from '../fixtures/career'
 
-it('上一代成绩取自真实赛季，学籍保留创办人，不能再次建校', () => {
+it('上一代成绩取自真实赛季，青训传承需有导师', () => {
   const w = parent()
   expect(validHeritage(w)).toBe(true)
   expect(inheritHistory(w, heir.origin).ancestors[0]).toMatchObject({
@@ -13,7 +12,7 @@ it('上一代成绩取自真实赛季，学籍保留创办人，不能再次建�
   })
   const next = createSuccessor(w, heir, TEST_NOW)
   expect(validHeritage(next)).toBe(true)
-  expect(foundationOptions(next).find(o => o.id === 'school')?.reason).toBe('已建成')
+  expect(next.office?.heritage?.origin).toBe('school')
   const d = next.office!.heritage!
   d.ancestors[0].school = false
   expect(validHeritage(next)).toBe(false)

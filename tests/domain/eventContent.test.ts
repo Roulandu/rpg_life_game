@@ -11,7 +11,7 @@ import {
 
 const LEGACY_IDS = [
   'coach_praise', 'coach_warning', 'bench_frustration', 'teammate_dinner', 'media_interview',
-  'media_criticism', 'agent_sponsor', 'agent_call', 'family_visit', 'lifestyle_purchase', 'injury_concern',
+  'media_criticism', 'agent_call', 'family_visit', 'injury_concern', 'coach_echo', 'duo_signal',
 ]
 
 describe('事件数据包的 legacy 契约', () => {

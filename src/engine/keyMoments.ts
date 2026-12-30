@@ -155,13 +155,14 @@ function prepareMoment(world: WorldState, momentId: string, optionId: string): P
   const pending = findPendingOption(report, momentId, optionId)
   if (!pending) return null
   const user = world.players[world.playerId]
-  if (!user) return null
+  if (!user || (optionId.endsWith('!') && user.fitness < 4)) return null
 
   // 批量自动结算时回合分钟可能还没播到；先推进到该分钟再写结果，保证该分钟按
   // “暂停分钟”计入控球，与实时播放路径一致，否则同一 seed 的终场统计会差一分钟。
   if (report.status === 'live' && pending.moment.minute > report.currentMinute) {
     advanceLiveMatch(world)
   }
+  if (optionId.endsWith('!')) user.fitness -= 4
   return { report, moment: pending.moment, choice: pending.choice, user }
 }
 

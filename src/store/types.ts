@@ -3,7 +3,6 @@ import type {
   AttrKey,
   CareerCreateOptions,
   CareerAction,
-  InvestmentKind,
   SaveSummary,
   WeeklyPlan,
   WorldState,
@@ -12,7 +11,6 @@ import type {
   DayResult,
   FastForwardResult,
   InvestOutcome,
-  InvestResult,
   MoveInvestOutcome,
   SeasonTransition,
   StaffHireOutcome,
@@ -63,8 +61,6 @@ export interface GameStore {
   setWeekPlan: (plan: WeeklyPlan) => Promise<boolean>
   investExp: (attrKey: AttrKey, points: number) => Promise<InvestOutcome | null>
   investMoveExp: (moveId: string) => Promise<MoveInvestOutcome | null>
-  investMoney: (kind: InvestmentKind, principal: number) => Promise<InvestResult | null>
-  redeemInvestment: (investmentId: string) => Promise<InvestResult | null>
   hireTeamMember: (candidateId: string) => Promise<StaffHireOutcome | null>
   releaseTeamMember: (staffId: string) => Promise<boolean>
   resolveKeyMoment: (momentId: string, optionId: string) => Promise<void>

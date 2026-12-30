@@ -1,3 +1,4 @@
+import { useGameStore } from '../../../store'
 import { useState } from 'react'
 import { ChevronDown, FastForward, Sparkles } from 'lucide-react'
 import { effectsSummary, successBasisText, type KeyMoment, type KeyMomentOption } from '../../../domain'
@@ -49,6 +50,7 @@ export function KeyMomentCard({ active, acting, onChoose, onSkip }: {
   onSkip: () => void
 }) {
   const [expanded, setExpanded] = useState(false)
+  const fitness = useGameStore(s => s.world?.players[s.world.playerId].fitness)
   const opening = !active.sequence?.length
   return (
     <div>
@@ -66,7 +68,7 @@ export function KeyMomentCard({ active, acting, onChoose, onSkip }: {
       {opening && active.triggerZh && (
         <p hidden={!expanded} className="mt-1 text-xs text-muted">触发条件：{active.triggerZh}</p>
       )}
-      <SequenceChoices moment={active} acting={acting} choose={onChoose} />
+      <SequenceChoices key={active.id} fitness={fitness} moment={active} acting={acting} choose={onChoose} />
       {opening && (
         <div className="mt-3 space-y-2">
           {active.options.map(option => (

@@ -7,7 +7,7 @@ import { applyMoveEffect } from './moveMentor'
 import { adjustRelationship, adjustRoleTrust, getRelationshipByRole } from './relationships'
 
 /** 现金类效果直接改余额并留一条流水，单位是便士。 */
-function applyMoneyEffect(world: WorldState, effect: Effect, label: string, type: 'purchase' | 'other'): void {
+function applyMoneyEffect(world: WorldState, effect: Effect, label: string, type: 'bonus' | 'other'): void {
   const cents = Math.round(effect.delta * 100)
   if (cents === 0) return
   settleCash(world.finance, cents)
@@ -62,7 +62,7 @@ function applyStatusEffect(world: WorldState, user: Player, effect: Effect): voi
   }
 }
 
-export function applyEffects(world: WorldState, effects: Effect[], label = '事件结果', type: 'purchase' | 'other' = 'other'): void {
+export function applyEffects(world: WorldState, effects: Effect[], label = '事件结果', type: 'bonus' | 'other' = 'other'): void {
   const user = world.players[world.playerId]
   if (!user) return
 

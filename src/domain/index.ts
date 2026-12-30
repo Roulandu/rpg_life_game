@@ -158,15 +158,6 @@ export type {
   PitchPoint,
 } from './pitch'
 export { computeClubStrength } from './strength'
-export {
-  INVESTMENT_KINDS,
-  INVESTMENT_KIND_ORDER,
-  exitFeeOf,
-  holdingsValue,
-  termDaysOf,
-  investmentDaysLeft,
-  unrealizedGain,
-} from './finance'
 export { CURRENT_SAVE_VERSION } from './version'
 export type {
   BeatKind,
@@ -198,9 +189,6 @@ export type {
   Foot,
   Id,
   Injury,
-  Investment,
-  InvestmentKind,
-  InvestmentKindSpec,
   KeyMoment,
   KeyMomentKind,
   KeyMomentOption,
@@ -228,7 +216,7 @@ export type {
 export { SAVE_FORMAT, assertWorld, saveEnvelopeSchema } from './schema/save.schema'
 export type { SaveEnvelope } from './schema/save.schema'
 export type { SaveRecord, SaveSummary } from './saveTypes'
-export { brands, sponsorRenewal, newOffice, CAR_COST, CAR_UPKEEP, windowEnd, offerDeadline, offerId, PROMISE_GAMES, promisedMinutes } from './office'
+export { brands, newOffice, windowEnd, offerDeadline, offerId, PROMISE_GAMES, promisedMinutes } from './office'
 export type { CareerAction, CareerOffice } from './office'
 export { pruneFinishedSeason } from './seasonCleanup'
 export { displayName, hasCjk, nameZhFor } from './names'
@@ -263,7 +251,6 @@ export { foreignDivision, regionalIdentity } from './international'
 export type { CupGame, CupTeam, ContinentalCup } from './international'
 export { leagueRules, promotionPlaces } from './leagueRules'
 export { migrateLoan, loanPay } from './loan'
-export { personalAssetTerms, type PersonalAsset } from './personalAssets'
 export { entryCategory, flowKeys, flowLabels, sumFlows, summarizeFlows, weeklyFlows } from './cashFlow'
 export type { CashFlow, FlowKey } from './cashFlow'
 export { openSequences, sequenceView } from './sequence'
@@ -289,10 +276,9 @@ export {
 export { inheritHistory, type Successor } from './heritage'
 export { farewellGuests, farewellHosts, farewellView, type FarewellGame, type FarewellChoice } from './farewell'
 export { ceremonies, wallProgress, sealedNumbers, stadiumCaption, type WallEntry, type Ceremony } from './legendWall'
-export { newFoundation, recoverFoundation, beneficiary, foundationOptions, graduateStatus, type Project, type Foundation } from './foundation'
 export { signatureMoves, signatureName, signaturePupils, type Signature } from './signature'
 export { challengeOptions, challenges, renewalBlocked, type Challenge, type ChallengeId } from './challenge'
-export { fameOptions, type Fame, type FameChoice } from './fame'
-export { familyOptions, familyWeek, type FamilyChoice, type Household } from './family'
 export { legacyTitles } from './legacyTitles'
 export { positionGoal, positionLocked, keeperCommitment, type Retraining } from './retraining'
+
+export { actionFamily, gifts, talentChoices, touchTarget, manualChoice, duelProfile, type Gift } from './duel'

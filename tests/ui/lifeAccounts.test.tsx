@@ -7,14 +7,14 @@ import { readyWorld } from '../fixtures/matchday'
 
 afterEach(cleanup)
 
-it('财务页能核对结算月、赛季收支与税费', () => {
+it('财务页只展示足球收支', () => {
   const w = readyWorld()
   w.finance.statements = [{ year: 2026, month: 8, season: 2026, income: 300000, expense: 120000, tax: 50000 }]
   useGameStore.setState({ world: w })
   render(<MemoryRouter><FinanceScreen /></MemoryRouter>)
-  expect(screen.getByText(/2026 年 8 月/)).toBeInTheDocument()
-  expect(screen.getByText(/赛季净额/)).toBeInTheDocument()
-  expect(screen.getAllByText(/税费/).length).toBeGreaterThan(0)
+  expect(screen.getByText(/合同周薪/)).toBeInTheDocument()
+  expect(screen.getByText(/每周代言/)).toBeInTheDocument()
+  expect(screen.queryByText(/税费/)).toBeNull()
 })
 
 it('个人团队显示留任与提前解约费用，职业中心提供活动入口', () => {
@@ -26,6 +26,6 @@ it('个人团队显示留任与提前解约费用，职业中心提供活动入�
   expect(screen.getByRole('button', { name: /留任/ })).toBeInTheDocument()
   expect(screen.getByText(/解约补偿/)).toBeInTheDocument()
   view.rerender(<MemoryRouter><OfficeScreen /></MemoryRouter>)
-  expect(screen.getByRole('button', { name: /社区公益/ })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /社区公益/ })).toBeNull()
   expect(screen.getByRole('button', { name: /训练营/ })).toBeInTheDocument()
 })

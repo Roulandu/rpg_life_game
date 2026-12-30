@@ -182,7 +182,9 @@ export function importSave(text: string): { world: WorldState; saveId: string | 
   }
 
   const world = assertWorld(envelope.world)
-  const expected = hashString(canonicalStringify(world))
+  // 历史文件的校验值基于原始快照，校验前不能把已退出的字段从快照中剔除。
+  const snapshot = world.version < CURRENT_SAVE_VERSION ? (parsed as { world: unknown }).world : world
+  const expected = hashString(canonicalStringify(snapshot))
   if (expected !== envelope.checksum) {
     throw new Error('存档校验失败，文件可能已损坏。')
   }

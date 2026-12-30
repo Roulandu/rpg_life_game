@@ -1,6 +1,6 @@
 import {
   ARCHETYPE_LABELS, CURRENT_SAVE_VERSION, DEFAULT_WEEK_PLAN, NATIONALITIES, POSITION_LABELS,
-  assertWorld, chooseRival, computeClubStrength, displayName, inheritHistory, initialShirts, newFoundation, newOffice,
+  assertWorld, chooseRival, computeClubStrength, displayName, inheritHistory, initialShirts, newOffice, talentChoices,
   type Club, type Player, type Successor, type WorldState,
 } from '../domain'
 import { createRng, seededId } from '../lib'
@@ -26,8 +26,8 @@ function checkIdentity(s: Successor) {
 function checkOptions(w: WorldState, s: Successor) {
   checkRetirement(w)
   checkIdentity(s)
-  if (s.origin !== 'trial' && !(s.origin === 'school' && w.office?.foundation?.founder)) {
-    throw new Error('前代尚未创办学校，请选择试训')
+  if (s.origin !== 'trial' && !(s.origin === 'school' && (w.office?.legacyPath === 'mentor' || w.office?.heritage?.ancestors.some(a => a.school)))) {
+    throw new Error('历代球员中没有青训导师，请选择公开试训')
   }
   const club = w.clubs[s.clubId]
   if (!club || !w.leagues[club.leagueId]?.clubIds.includes(s.clubId)) throw new Error('请选择本国联赛球队')
@@ -60,19 +60,14 @@ function replacePlayer(w: WorldState, s: Successor, club: Club) {
 }
 
 function career(w: WorldState, p: Player, club: Club) {
-  const foundation = newFoundation(club.id, club.nameZh)
-  const school = w.office?.foundation
-  if (school?.founder) {
-    foundation.founder = school.founder
-    foundation.graduates = school.graduates
-  }
   const finance = createFinance(p)
   const news = initialNews(p, club)
   for (const entry of [...finance.ledger, ...news]) entry.season = w.season
   return {
     finance, news, relationships: createRelationships(p, club, w.players, w.seed),
     office: {
-      ...newOffice(), foundation, wall: w.office?.wall ?? [],
+      ...newOffice(), gift: talentChoices(createRng(w.seed, 'gift', p.id).int(1, 2147483646))[0],
+      wall: w.office?.wall ?? [],
       coaching: { plans: [], changes: w.office?.coaching?.changes ?? [] },
       shirts: initialShirts(club, w.office?.wall),
       rival: chooseRival(p, w.clubs, w.players, w.season, w.fixtures),

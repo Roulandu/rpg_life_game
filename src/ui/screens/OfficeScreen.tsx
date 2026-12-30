@@ -1,8 +1,7 @@
 import { ActionLinks } from '../components/ActionLinks'
-import { FoundationCard } from '../components/FoundationCard'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, BriefcaseBusiness, CarFront, Users } from 'lucide-react'
-import { renewalBlocked, activityTerms, upcomingStories, CAR_COST, CAR_UPKEEP, STYLE_LABELS, STYLE_TRAINING_BONUS, TRAINING_LABELS, windowEnd } from '../../domain'
+import { ArrowLeft, BriefcaseBusiness, Users } from 'lucide-react'
+import { renewalBlocked, activityTerms, upcomingStories, STYLE_LABELS, STYLE_TRAINING_BONUS, TRAINING_LABELS, windowEnd } from '../../domain'
 import type { WorldState } from '../../domain'
 import { formatDayLabel, formatMoney } from '../../lib'
 import { careerOffers, selectionAdvice, useGameStore } from '../../store'
@@ -15,7 +14,6 @@ import { ContractOwner, TransferHistory } from '../components/TransferLog'
 import { ContractTerms } from '../components/ContractTerms'
 import { OfferFit } from '../components/OfferFit'
 import { InternationalOffers, TournamentRecord } from '../components/InternationalOffice'
-import { FameCard } from '../components/FameCard'
 import { ContactRow, MediaFeed, StoryPanel } from '../components/StoryPanel'
 import { WorldTables } from '../components/WorldTables'
 import { NationalRecord } from '../components/NationalRecord'
@@ -142,25 +140,6 @@ function Market({ world }: Props) {
   )
 }
 
-function Commercial({ world }: Props) {
-  const act = useGameStore(s => s.actOnCareer)
-  const car = world.office?.carValue ?? 0
-  return (
-    <section>
-      <SectionTitle>商业与生活</SectionTitle>
-      <SponsorCard world={world} />
-      <Card className="mb-3 space-y-2 text-xs">
-        <h3 className="flex items-center gap-2 text-sm font-semibold"><CarFront size={16} />代步车</h3>
-        <p className="text-muted">每周养护 {formatMoney(CAR_UPKEEP)}，折旧 0.6%。</p>
-        <button className={actionClass} disabled={!car && world.finance.balance < CAR_COST}
-          onClick={() => void act({ type: car ? 'sellCar' : 'buyCar' })}>
-          {car ? '出售 · ' + formatMoney(car) : '购入 · ' + formatMoney(CAR_COST)}
-        </button>
-      </Card>
-    </section>
-  )
-}
-
 function Upcoming({ world }: Props) {
   return upcomingStories(world).map(item => <Card key={item.line} className="mb-2 text-xs">
     {item.label} · {item.remaining ? '最快 ' + item.remaining + ' 天后' : '等待空闲日'} · 留意收件箱
@@ -177,17 +156,15 @@ function People({ world }: Props) {
       <SectionTitle>人际关系与采访</SectionTitle>
       <Upcoming world={world} />
       <Card className="space-y-3 text-xs">
-        <p className="flex items-center gap-2 text-muted"><Users size={16} />每周一项 · 谈心、听建议或采访需至少 10 体能，消耗 3 点{used && ' · 本周已用'}</p>
-        <p className="text-muted">{world.office?.statement ? '赛前表态已记录，等待下一场俱乐部比赛。' : '赛前采访将在下一场俱乐部比赛后收到回应。谈心约在下周，听建议可以缓解紧张。每四周整理一次回忆。'}</p>
+        <p className="flex items-center gap-2 text-muted"><Users size={16} />每周一项 · 联系家人无需体能，其他交流需至少 10 体能，消耗 3 点{used && ' · 本周已用'}</p>
+        <p className="text-muted">{world.office?.statement ? '赛前表态已记录，等待下一场俱乐部比赛。' : '赛前采访将在下一场俱乐部比赛后收到回应。训练复盘约在下周，听建议可以缓解紧张。每四周整理一次回忆。'}</p>
         <div className="flex flex-wrap gap-2">
           <button className={actionClass} disabled={pressLocked} onClick={() => void act({ type: 'interview', id: 'humble' })}>谦逊 · 感谢队友，增进信任</button>
           <button className={actionClass} disabled={pressLocked} onClick={() => void act({ type: 'interview', id: 'bold' })}>自信 · 争取主力，接受首发考验</button>
           <button className={actionClass} disabled={pressLocked} onClick={() => void act({ type: 'interview', id: 'provocative' })}>争议 · 放话决定比赛，失手会失去赞助兴趣</button>
         </div>
         <div className="grid gap-2">
-          <button className={actionClass} disabled={Boolean(activityTerms(world, false).reason)}
-            onClick={() => void act({ type: 'charity' })}>社区公益 · £150 · 体能 −4 · 增加球迷</button>
-          <button className={actionClass} disabled={Boolean(activityTerms(world, true).reason)}
+          <button className={actionClass} disabled={Boolean(activityTerms(world).reason)}
             onClick={() => void act({ type: 'camp' })}>专项训练营 · £300 · 体能 −12 · 增加经验</button>
         </div>
         {Object.values(world.relationships).filter(r => !['media', 'fan'].includes(r.role)).map(r => (
@@ -209,13 +186,12 @@ export function OfficeScreen() {
   const locked = Boolean(world.pendingDayPlan || world.lastMatch?.status === 'live' || world.retired)
   return (
     <div className="page-pad mx-auto max-w-[960px] pb-6">
-      <button className="btn-ghost mb-2 min-h-11" onClick={() => navigate('/more')}><ArrowLeft size={16} /> 更多</button>
+      <button className="btn-ghost mb-2 min-h-11" onClick={() => navigate('/more')}><ArrowLeft size={16} /> 我的</button>
       <PageHeader title="职业中心" eyebrow={formatDayLabel(world.season, world.week, world.day)} />
       {locked && <p className="mb-3 text-sm text-warn">{world.retired ? '已退役' : '比赛结束后可以处理场外事务。'}</p>}
       {busy && <p role="status" className="mb-3 text-sm text-teal">正在保存职业进度…</p>}
       <ActionLinks items={{ 转会谈判: '/office?focus=contracts', 国家队赛事: '/office?focus=national',
-        商业活动: '/office?focus=business', 约见与采访: '/office?focus=people' }} />
-      <FoundationCard world={world} busy={busy} />
+        签约代言: '/office?focus=business', 约见与采访: '/office?focus=people' }} />
       <fieldset disabled={locked || busy} className="grid min-w-0 gap-3 lg:grid-cols-2">
         <div className="min-w-0"><CompetitionCard world={world} />
           <div data-focus="contracts" tabIndex={-1}><Offers world={world} /></div>
@@ -226,8 +202,8 @@ export function OfficeScreen() {
 
           <div data-focus="rank" tabIndex={-1}><WorldTables world={world} /></div>
         </div>
-        <div className="min-w-0"><FameCard world={world} />
-          <div data-focus="business" tabIndex={-1}><Commercial world={world} /></div>
+        <div className="min-w-0">
+          <div data-focus="business" tabIndex={-1}><SponsorCard world={world} /></div>
           <StoryPanel world={world} />
           <MediaFeed world={world} />
           <div data-focus="people" tabIndex={-1}><People world={world} /></div>

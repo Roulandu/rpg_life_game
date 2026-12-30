@@ -8,8 +8,11 @@ export function DashboardSideColumn({ world, data }: { world: WorldState; data: 
   return (
     <div data-testid="dashboard-side" className="min-w-0">
       <PlayerFormCard user={data.user} />
-      <MiniLeagueTable world={world} table={data.table} clubId={data.club.id} position={data.position} />
-      <NewsFeed news={data.news} />
+      <details>
+        <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">联赛排名与动态</summary>
+        <MiniLeagueTable world={world} table={data.table} clubId={data.club.id} position={data.position} />
+        <NewsFeed news={data.news} />
+      </details>
     </div>
   )
 }

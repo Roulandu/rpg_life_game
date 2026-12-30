@@ -22,6 +22,7 @@ describe('dashboard responsive layout', () => {
     useGameStore.setState({ world: worldWithKeyMoments(), hydrated: true, saves: [] })
     renderWithRouter(<DashboardScreen />)
 
+    expect(screen.getByText('联赛排名与动态').closest('details')).not.toHaveAttribute('open')
     expect(blockOrder(document.body)).toEqual([
       'header',
       'advance',

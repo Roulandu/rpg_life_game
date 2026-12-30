@@ -4,12 +4,13 @@ import { careerAction, generateDailyEvents, playDay, resolveEvent } from '../../
 import { applyDailyAction } from '../../src/engine/training'
 import { readyWorld } from '../fixtures/matchday'
 
-it.each(['charity', 'camp'] as const)('周计划 %s 与即时活动共用一次额度，不重复扣费', extra => {
-  const w = readyWorld(42)
+it.each([42, 2026])('周计划与即时活动共用一次额度，不重复扣费 · %i', seed => {
+  const extra = 'camp'
+  const w = readyWorld(seed)
   w.weekPlan.extra = extra
   w.finance.balance = 100000
   for (let n = 0; n < 5; n++) playDay(w, { autoResolve: true })
-  const cost = extra === 'charity' ? 15000 : 30000
+  const cost = 30000
   expect(w.finance.balance).toBe(100000 - cost)
   expect(w.finance.statements![0].details!.activity).toBe(cost)
   expect(careerAction(w, { type: extra })).toBeNull()
@@ -25,7 +26,8 @@ it('伤停、资金不足或已用额度时不扣费，不阻塞之后的推进'
   expect(w.news[0].title).toContain('未参加')
   expect(w.news[0].body).toContain('伤停期间无法参加')
   w.finance.balance = 100
-  applyDailyAction(w, 'charity')
+  w.players[w.playerId].injury = null
+  applyDailyAction(w, 'camp')
   expect(w.finance.balance).toBe(100)
   expect(w.news[0].body).toContain('可用现金不足')
   expect(w.office!.socialWeek).toBeUndefined()
@@ -82,7 +84,7 @@ it('最后一周的后续跨季保留，伤病必发优先，退出后不再回�
   applyDailyAction(w, 'family')
   expect(w.office!.stories!.queue).toHaveLength(0)
 })
-it('商业酬劳由原模板决定，伪造存档选项不能提高收入', () => {
+it('经纪人复盘由原模板决定，伪造存档选项不能提高收入', () => {
   const w = readyWorld(42)
   applyDailyAction(w, 'agent')
   w.day = 2
@@ -92,14 +94,13 @@ it('商业酬劳由原模板决定，伪造存档选项不能提高收入', () =
   const final = generateDailyEvents(w, null)[0]
   expect(final.templateId).toBe('off_work_return')
   const loaded = importWorld(exportWorld(w))
-  const fee = loaded.events[final.id].choices[0].effects.find(e => e.op === 'money')!
-  fee.delta = 1000000
+  loaded.events[final.id].choices[0].effects.push({ op: 'money', delta: 1000000 })
   const before = loaded.finance.balance
   resolveEvent(loaded, final.id, 'finish')
-  expect(loaded.finance.balance - before).toBe(60000)
+  expect(loaded.finance.balance - before).toBe(0)
 })
 
-it('商业与争议并行时按天依次送达，两个后续分别结算一次', () => {
+it('复盘与争议并行时按天依次送达，两个后续分别结算一次', () => {
   const w = readyWorld(42)
   applyDailyAction(w, 'agent')
   careerAction(w, { type: 'interview', id: 'provocative' })

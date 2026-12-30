@@ -26,7 +26,7 @@ it('主导航按行动分区，全局可达消息', () => {
   load()
   renderWithRouter(<BottomNav />)
   const nav = screen.getByRole('navigation')
-  expect(within(nav).getAllByRole('link').map(a => a.textContent)).toEqual(['今天', '赛程', '成长', '世界', '更多'])
+  expect(within(nav).getAllByRole('link').map(a => a.textContent)).toEqual(['生涯', '成长', '世界', '我的'])
   expect(screen.getByRole('link', { name: '消息中心' })).toHaveAttribute('href', '/inbox')
 })
 
@@ -73,10 +73,10 @@ it('球队可直达转会、人物和国家队', () => {
   for (const name of ['合同转会', '人物关系', '国家队']) expect(screen.getByRole('link', { name })).toBeVisible()
 })
 
-it('更多区分场外生活、档案与设置', () => {
+it('我的区分个人档案、档案与设置', () => {
   load()
   renderWithRouter(<MoreScreen />)
-  for (const label of ['场外生活', '档案与设置']) expect(screen.getByText(label)).toBeVisible()
+  for (const label of ['个人档案', '档案与设置']) expect(screen.getByText(label)).toBeVisible()
   expect(screen.getByRole('link', { name: '荣誉室' })).toHaveAttribute('href', '/profile?museum')
 })
 

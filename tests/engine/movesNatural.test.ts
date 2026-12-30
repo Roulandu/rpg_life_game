@@ -75,7 +75,10 @@ describe('整季自然推进的比赛掉落', () => {
   })
 
   it('整季一次都没被派上场，绝技档案就该是空的', () => {
-    const world = season(NO_PLAY_SEED, 38)
+    // 青年集训会让原来的替补获得机会，用完整伤停赛季覆盖零出场边界。
+    const start = freshWorld(NO_PLAY_SEED)
+    userOf(start).injury = { kind: '膝部韧带损伤', daysLeft: 280, severity: 3 }
+    const world = advanceWeeks(start, DEFAULT_WEEK_PLAN, 38).at(-1)!.world
 
     expect(countUserPlayedFixtures(world)).toBe(0)
     expect(userOf(world).moves ?? []).toEqual([])

@@ -10,7 +10,7 @@ export const challenges = {
   rescue: ['拯救母队', '从沃特福德大道最后 10 轮接手。留在母队并在本赛季保级。'],
   bench: ['豪门饮水机', '加盟伦敦雄鹰。留队并在第一赛季获得 10 次首发。'],
   nation: ['小国之光', '以 21 岁中国球员起步。亲自踢首届世界大赛资格赛，随成年队进入八强。'],
-  money: ['金钱与梦想', '一个赛季内，现金扣除欠款后比开局增加 £18,000，或首发 12 次。'],
+  money: ['站稳主力', '一个赛季内首发 12 次。'],
   keeper: ['最后的防线', '改踢门将。主力伤停 56 天，在他回归前留队并完成 5 次首发。'],
   dance: ['最后一舞', '35 岁的老将。退役前拿到一项联赛、杯赛或世界大赛冠军。'],
 } as const
@@ -28,7 +28,7 @@ export function challengeOptions(o: CareerCreateOptions): CareerCreateOptions {
 
 const current = z.object({
   id: z.enum(ids), status: z.enum(['active', 'won', 'lost']), season: z.number().int().positive(),
-  club: z.string().regex(/^club:[A-Z]{3}:[12]:\d{2}$/), initialCash: z.number().int().nonnegative(),
+  club: z.string().regex(/^club:[A-Z]{3}:[12]:\d{2}$/),
   progress: z.string().min(1).max(180), finished: z.number().int().positive().optional(),
 }).strict().refine(c => (c.status === 'active') === (c.finished === undefined))
 export type Challenge = z.infer<typeof current>

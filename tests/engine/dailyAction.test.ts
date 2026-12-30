@@ -38,16 +38,17 @@ describe('每日额外活动', () => {
     expect(news?.kind).toBe('media')
   })
 
-  it('商业活动加经纪人信任并进账，聚会掉体能，恢复涨体能，陪伴家人涨家庭信任', () => {
+  it('职业交流不自动发钱，合练消耗体能，恢复补充体能，家人来电增加信任', () => {
     const agent = worldAtDay(6)
     const balanceBefore = agent.finance.balance
     applyDailyAction(agent, 'agent')
-    expect(agent.finance.balance).toBeGreaterThan(balanceBefore)
+    expect(agent.finance.balance).toBe(balanceBefore)
 
     const social = worldAtDay(2)
     const socialFitness = user(social).fitness
     applyDailyAction(social, 'social')
     expect(user(social).fitness).toBeLessThan(socialFitness)
+    expect(social.news[0].title).toContain('合练')
 
     const rest = worldAtDay(2)
     const restFitness = user(rest).fitness
@@ -57,6 +58,7 @@ describe('每日额外活动', () => {
     const family = worldAtDay(3)
     const familyTrust = Object.values(family.relationships).find((item) => item.role === 'family')?.trust ?? 0
     applyDailyAction(family, 'family')
+    expect(family.news[0].title).toContain('来电')
     expect(Object.values(family.relationships).find((item) => item.role === 'family')?.trust ?? 0).toBeGreaterThan(
       familyTrust,
     )

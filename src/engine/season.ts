@@ -20,7 +20,6 @@ import { finishForeignSeason } from './foreignSeason'
 import { clearFreeMarket } from './freeAgents'
 import { recordRenewal } from './transferLog'
 import { joinOnExpiry } from './transfers'
-import { graduate } from './foundation'
 import { replenishSquads } from './academy'
 import { retirementReason } from './retirement'
 import { buildSeasonSummary, collectAwards, publishSeasonNews, recordSeasonHistory } from './seasonAwards'
@@ -119,7 +118,6 @@ function renewContracts(world: WorldState, endedSeason: number, nextSeason: numb
     if (renewed) {
       recordRenewal(world)
       world.finance.weeklyWage = user.contract.wageWeekly
-      world.finance.weeklyExpenses = Math.round(user.contract.wageWeekly * 0.18) + 15000
       world.news.unshift({
         id: `news:contract:renew:${endedSeason}`,
         season: endedSeason,
@@ -224,7 +222,6 @@ export function applySeasonTransition(
   agePlayers(world)
   rivalSeason(world)
   replenishSquads(world)
-  graduate(world)
 
   const retirement = handleRetirement(world, evaluation.summary)
   updateChallenge(world, true, evaluation)

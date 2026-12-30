@@ -65,12 +65,12 @@ describe('财务按日累计与周日入账', () => {
     expect(world.finance.balance).toBe(result.net)
     expect(world.finance.ledger).toHaveLength(1)
     expect(world.finance.ledger[0]).toMatchObject({ type: 'wage', season: world.season, week: world.week })
-    expect(world.finance.ledger[0]?.label).toBe('周薪、赞助与开销')
+    expect(world.finance.ledger[0]?.label).toBe('周薪、赞助结算')
     expect(world.finance.pendingIncome).toBe(0)
     expect(world.finance.pendingExpenses).toBe(0)
   })
 
-  it('赞助过期后不再进待入账，流水标签跟着改回周薪与开销', () => {
+  it('赞助过期后不再进待入账，流水标签跟着改回周薪结算', () => {
     const world = freshWorld()
     world.finance.sponsorships = [{ name: '本地品牌', weekly: 5000, endSeason: world.season - 1 }]
 
@@ -81,7 +81,7 @@ describe('财务按日累计与周日入账', () => {
     const result = postWeeklyLedger(world)
 
     expect(result.income).toBe(world.finance.weeklyWage)
-    expect(world.finance.ledger[0]?.label).toBe('周薪与开销')
+    expect(world.finance.ledger[0]?.label).toBe('周薪结算')
   })
 
   it('换合同当天起就按新周薪累计，不必等到下周', () => {
@@ -99,8 +99,8 @@ describe('财务按日累计与周日入账', () => {
   })
 })
 
-describe('欠款按日惩罚', () => {
-  it('余额为负时每天扣士气，一周的惩罚量与旧的周结算同量级', () => {
+describe('欠款仅保留账务提醒', () => {
+  it('欠款一周不能暗扣士气', () => {
     const world = withDebt(freshWorld(), 60)
 
     for (let day = 1; day <= 7; day += 1) {
@@ -109,12 +109,10 @@ describe('欠款按日惩罚', () => {
     }
 
     const drop = 60 - world.players[world.playerId].morale
-    expect(drop).toBeGreaterThan(0)
-    expect(drop).toBeGreaterThanOrEqual(0.6)
-    expect(drop).toBeLessThanOrEqual(1.4)
+    expect(drop).toBe(0)
   })
 
-  it('每 28 个绝对日只播一条告急新闻，其余日子只掉士气', () => {
+  it('每 28 个绝对日只播一条告急新闻，其余日子不扣士气', () => {
     // 第 4 周的周日正好是绝对日 28，第 5 周没有任何一天落在 28 的倍数的日序上。
     const alarmWeek = withDebt(freshWorld(), 60)
     alarmWeek.week = 4
@@ -134,10 +132,10 @@ describe('欠款按日惩罚', () => {
     }
 
     expect(debtNews(quietWeek)).toHaveLength(0)
-    expect(quietWeek.players[quietWeek.playerId].morale).toBeLessThan(60)
+    expect(quietWeek.players[quietWeek.playerId].morale).toBe(60)
   })
 
-  it('欠款把士气磨到底也不会变成负数', () => {
+  it('低士气时也保留原有数值', () => {
     const world = withDebt(freshWorld(), 0.4)
 
     for (let day = 1; day <= 7; day += 1) {
@@ -145,7 +143,7 @@ describe('欠款按日惩罚', () => {
       accrueDailyFinance(world)
     }
 
-    expect(world.players[world.playerId].morale).toBe(0)
+    expect(world.players[world.playerId].morale).toBe(0.4)
   })
 
   it('余额回正后不再掉士气', () => {

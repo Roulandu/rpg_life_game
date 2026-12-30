@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { challenges, POSITION_LABELS, ARCHETYPE_LABELS, BACKGROUND_LABELS } from '../../domain'
+import { gifts, talentChoices, type Gift, challenges, POSITION_LABELS, ARCHETYPE_LABELS, BACKGROUND_LABELS } from '../../domain'
 import type { ChallengeId } from '../../domain'
 import { ChallengeSelect } from '../components/Challenge'
 import { useNavigate } from 'react-router-dom'
@@ -37,9 +37,12 @@ export function CreateCareerScreen() {
   const busy = useGameStore((state) => state.busy)
   const [challenge, choose] = useState<ChallengeId | ''>('')
   const draft = useCareerDraft(challenge || undefined)
+  const [picked, pick] = useState<Gift>()
+  const choices = talentChoices(draft.seed)
+  const gift = picked && choices.includes(picked) ? picked : choices[0]
 
   async function handleSubmit() {
-    await createCareer(draft.draftOptions())
+    await createCareer({ ...draft.draftOptions(), gift })
     if (useGameStore.getState().world) navigate('/game')
   }
 
@@ -65,9 +68,15 @@ export function CreateCareerScreen() {
         </div>
         <div hidden={step !== 2} className="space-y-4">
           <CareerBackgroundCard draft={draft} />
+          <fieldset className="space-y-2"><legend className="font-bold">试训发现 · 选择一项天赋</legend>
+            {choices.map(key => <button key={key} aria-pressed={gift === key} onClick={() => pick(key)}
+              className="flex min-h-11 w-full flex-col rounded-xl border border-line p-3 text-left aria-pressed:border-teal aria-pressed:bg-teal/10">
+              <strong>{gifts[key][0]}</strong><span className="text-xs">{gifts[key][1]}</span>
+            </button>)}
+          </fieldset>
           <CareerAttributeCard draft={draft} />
         </div>
-        {step === 3 ? <Signing draft={draft} busy={busy} onSubmit={() => void handleSubmit()} /> : (
+        {step === 3 ? <Signing gift={gift} draft={draft} busy={busy} onSubmit={() => void handleSubmit()} /> : (
           <button className="btn-primary w-full" disabled={step === 2 && !draft.preview.ok} onClick={() => go(step + 1)}>
             下一步
           </button>
@@ -78,7 +87,8 @@ export function CreateCareerScreen() {
 }
 
 
-function Signing({ draft, busy, onSubmit }: {
+function Signing({ draft, busy, onSubmit, gift }: {
+  gift: Gift
   draft: ReturnType<typeof useCareerDraft>
   busy: boolean
   onSubmit: () => void
@@ -89,6 +99,7 @@ function Signing({ draft, busy, onSubmit }: {
       <div className="training-ground rounded-2xl p-5 text-sm">
         <strong className="block text-xl">{draft.draftOptions().name} · {challenge ? challenges[challenge][0] : draft.age + ' 岁'}</strong>
         {POSITION_LABELS[draft.position]} · {ARCHETYPE_LABELS[draft.archetype]} · {BACKGROUND_LABELS[draft.background]}
+        <p aria-live="polite" className="mt-2 text-lime-200">天赋 · {gifts[gift][0]}</p>
       </div>
       {challenge && <p className="text-sm text-muted">{challenges[challenge][1]}</p>}
       {challenge !== 'bench' && challenge !== 'rescue' && <CareerClubCard draft={draft} />}

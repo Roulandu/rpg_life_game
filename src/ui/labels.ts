@@ -3,25 +3,12 @@ import type {
   Effect,
   EffectOp,
   ExtraAction,
-  FinanceLedgerEntry,
   KeyMomentKind,
   MoveFamily,
   MoveUnlockPath,
   Player,
 } from '../domain'
 import { formatMoneyShort } from '../lib'
-
-/** 账本流水类型的中文标签：筛选按钮与类型文案的唯一出口，玩家不该读到裸英文码。 */
-export const LEDGER_TYPE_LABEL: Record<FinanceLedgerEntry['type'], string> = {
-  wage: '工资',
-  bonus: '奖金',
-  expense: '开销',
-  sponsor: '赞助',
-  transfer: '转会',
-  purchase: '生活消费',
-  investment: '投资',
-  other: '其他',
-}
 
 /** 新闻 chip 的口径：说清这条消息是谁发来的，事件新闻按 sender 归类。 */
 export const NEWS_KIND_LABEL: Record<string, string> = {
@@ -145,12 +132,11 @@ export function effectList(effects: Effect[]): string {
 export const EXTRA_ACTION_LABELS: Record<ExtraAction, { label: string; description: string }> = {
   none: { label: '不加安排', description: '把额外时间留给日常恢复。' },
   media: { label: '媒体活动', description: '提升媒体声望与球迷好感。' },
-  charity: { label: '社区公益', description: '每次 £150，体能 −4，增加球迷好感。' },
   camp: { label: '专项训练营', description: '每次 £300，体能 −12，获得经验。伤停时跳过。' },
-  agent: { label: '联系经纪人', description: '维护关系，可能带来商业机会。' },
-  social: { label: '队友聚会', description: '提升更衣室关系与士气。' },
+  agent: { label: '联系经纪人', description: '讨论下一步的职业方向。' },
+  social: { label: '队友合练', description: '体能 −2，提升队友信任与士气。' },
   rest: { label: '休息恢复', description: '恢复体能，但锐度会略微下降。' },
-  family: { label: '陪伴家人', description: '稳定情绪，获得家人的支持。' },
+  family: { label: '家人来电', description: '稳定情绪，获得家人的支持。' },
 }
 
 export function stateTone(value: number): 'accent' | 'teal' | 'gold' | 'danger' {

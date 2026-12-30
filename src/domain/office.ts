@@ -2,10 +2,7 @@ import { z } from 'zod'
 import { heritageSchema } from './heritage'
 import { farewellSchema } from './farewell'
 import { wallSchema } from './legendWall'
-import { foundationSchema } from './foundation'
 import { signatureSchema } from './signature'
-import { fameSchema } from './fame'
-import { familySchema } from './family'
 import { retrainingSchema } from './retraining'
 import { challengeSchema } from './challenge'
 import { cupsSchema } from './worldCup'
@@ -24,7 +21,6 @@ import { rivalSchema } from './rival'
 import { behaviorSchema, newBehavior } from './behavior'
 import { storySchema } from './afterHours'
 import { contactSchema } from './contactMemory'
-import type { WorldState } from './types'
 
 export const PROMISE_GAMES = 6
 
@@ -85,10 +81,7 @@ export const officeSchema = z.object({
   heritage: heritageSchema.optional(),
   farewells: farewellSchema.optional(),
   wall: wallSchema.optional(),
-  foundation: foundationSchema.optional(),
   signature: signatureSchema.optional(),
-  fame: fameSchema.optional(),
-  family: familySchema.optional(),
   retraining: retrainingSchema.optional(),
   challenges: challengeSchema.optional(),
   worldCups: cupsSchema.optional(),
@@ -112,11 +105,8 @@ export const officeSchema = z.object({
     fixture: z.string(), text: z.string(), fan: z.string(), room: z.string(), response: z.string().optional(),
   }).optional(),
   memories: z.array(z.object({ person: z.string(), text: z.string(), season: z.number(), week: z.number() })),
-  carValue: z.number().int().nonnegative(),
-  sponsor: z.object({
-    name: z.string(), weekly: z.number().int().positive(), due: z.number().int(), misses: z.number().int(),
-    fulfilled: z.boolean(),
-  }).optional(),
+  gift: z.enum(['burst', 'vision', 'ice', 'shield', 'late']).optional(),
+  legacyPath: z.enum(['home', 'mentor']).optional(),
 })
 
 export type CareerOffice = z.infer<typeof officeSchema>
@@ -125,10 +115,8 @@ export function newOffice(): CareerOffice {
   return {
     heritage: { ancestors: [] },
     farewells: [], wall: [], signature: {},
-    fame: { exposure: 0, privacy: 100, done: 0, missed: 0, history: [] },
-    family: { romance: false, visits: 0, children: [], memories: [] },
     retraining: { known: [], trials: [], changes: [] },
-    challenges: {}, worldCups: [], goldenBalls: [], matchBalls: [], souvenirs: { shirts: [] }, museum: {}, celebrations: { passion: 0, quiet: 0, partner: 0, respect: 0 }, nicknames: [], captaincy: { apps: 0, games: 0, minutes: 0 }, coaching: { plans: [], changes: [] }, scouting: [], duo: { pairs: [] }, behavior: newBehavior(), staffCooldown: {}, stories: { queue: [], started: {} }, memoryClock: { weeks: 0 }, publicity: { interest: 0, posts: [] }, connections: {}, market: [], transfers: [], sequence: 0, counter: {}, refused: [], memories: [], carValue: 0,
+    challenges: {}, worldCups: [], goldenBalls: [], matchBalls: [], souvenirs: { shirts: [] }, museum: {}, celebrations: { passion: 0, quiet: 0, partner: 0, respect: 0 }, nicknames: [], captaincy: { apps: 0, games: 0, minutes: 0 }, coaching: { plans: [], changes: [] }, scouting: [], duo: { pairs: [] }, behavior: newBehavior(), staffCooldown: {}, stories: { queue: [], started: {} }, memoryClock: { weeks: 0 }, publicity: { interest: 0, posts: [] }, connections: {}, market: [], transfers: [], sequence: 0, counter: {}, refused: [], memories: [],
   }
 }
 
@@ -136,11 +124,8 @@ export type CareerAction =
   | { type: 'farewell'; host: string; guests: string[] }
   | { type: 'exhibition'; host: string; step: number; id: import('./farewell').FarewellChoice }
   | { type: 'legend'; id: import('./legendWall').Ceremony }
-  | { type: 'fund'; id: import('./foundation').Project }
   | { type: 'designSignature'; name: string; first: string; second: string }
   | { type: 'teachSignature'; id: string }
-  | { type: 'fame'; id: import('./fame').FameChoice }
-  | { type: 'familyLife'; id: import('./family').FamilyChoice }
   | { type: 'learnPosition' | 'switchPosition'; position: import('./types').Position }
   | { type: 'cancelPosition' | 'trialPosition' | 'confirmPosition' }
   | { type: 'swapShirt'; game: string; id: string }
@@ -155,12 +140,10 @@ export type CareerAction =
   | { type: 'accept' | 'negotiate' | 'decline' | 'visit' | 'listen' | 'interview'; id: string }
   | { type: 'negotiateAbroad' | 'abroad' | 'retain' | 'debrief'; id: string }
   | { type: 'staffTalk' | 'staffSession' | 'renewStaff'; id: string }
-  | { type: 'charity' | 'camp' }
-  | { type: 'buyAsset' | 'sellAsset'; id: string }
-  | { type: 'recall' | 'renew' | 'sponsor' | 'shoot' | 'brandVisit' | 'renewSponsor' | 'buyCar' | 'sellCar' }
+  | { type: 'camp' }
+  | { type: 'legacyPath'; id: 'home' | 'mentor' }
+  | { type: 'recall' | 'renew' | 'sponsor' }
 
-export const CAR_COST = 1200000
-export const CAR_UPKEEP = 3500
 
 export function windowEnd(week: number): number {
   if (!Number.isInteger(week) || week < 1) return 0
@@ -184,16 +167,3 @@ export const brands = [
   { name: '全国品牌 · 驰风', weekly: 35000 },
   { name: '国际品牌 · 极昼', weekly: 80000 },
 ] as const
-
-export function sponsorRenewal(w: WorldState) {
-  const deal = w.office?.sponsor
-  if (!deal) return null
-  const base = brands.find(b => b.name === deal.name)
-  const entries = w.finance.sponsorships.filter(p => p.name === deal.name)
-  if (!base || entries.length !== 1 || entries[0].weekly !== deal.weekly) return null
-  const payment = entries[0]
-  const renewed = payment.endSeason === w.season + 1
-  const available = payment.endSeason === w.season && deal.due === w.totalWeeks && deal.fulfilled && !deal.misses
-  const nextWeekly = Math.min(Math.round(deal.weekly * 1.1), base.weekly * 1.5)
-  return { renewed, available, nextWeekly }
-}

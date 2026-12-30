@@ -12,7 +12,7 @@ function asV10(world: WorldState): WorldState {
   legacy.version = 10
   delete (legacy.finance as Partial<typeof legacy.finance>).pendingIncome
   delete (legacy.finance as Partial<typeof legacy.finance>).pendingExpenses
-  delete (legacy.finance as Partial<typeof legacy.finance>).investments
+  Reflect.deleteProperty(legacy.finance, 'investments')
   return legacy
 }
 
@@ -23,7 +23,7 @@ export function v10World(seed = 2026): WorldState {
 /** 脏档：迁移之前就已经带着一笔定期存款和一条 investment 流水，迁移必须原样认下。 */
 export function v10HalfWorld(seed = 2026): WorldState {
   const world = v10World(seed)
-  world.finance.investments = [
+  Reflect.set(world.finance, 'investments', [
     {
       id: 'inv:v10:saving',
       kind: 'deposit',
@@ -33,7 +33,7 @@ export function v10HalfWorld(seed = 2026): WorldState {
       openedDay: 12,
       risk: 0,
     },
-  ]
+  ])
   world.finance.pendingIncome = 9000
   world.finance.ledger.unshift({
     week: world.week,

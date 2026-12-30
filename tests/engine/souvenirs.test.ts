@@ -52,3 +52,14 @@ it('提前演算未来轮次不产生可交换的对手', () => {
   offerSwap(w, { ...w.lastMatch!, week: w.week + 2 })
   expect(w.office!.souvenirs!.offer).toBeUndefined()
 })
+
+it('已收藏球衣的场次从终场档恢复后也不再发第二件', () => {
+  const w = advanceWeek(readyWorld(4), PLAN).world
+  const { game, options } = w.office!.souvenirs!.offer!
+  const selected = options.at(-1)!
+  expect(careerAction(w, { type: 'swapShirt', game: game.id, id: selected.id })).toContain(selected.name)
+  const restored = importWorld(exportWorld(w))
+  offerSwap(restored, restored.lastMatch!)
+  expect(restored.office!.souvenirs!.offer).toBeUndefined()
+  expect(restored.office!.souvenirs!.shirts).toHaveLength(1)
+})

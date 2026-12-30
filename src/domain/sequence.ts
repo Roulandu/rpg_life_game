@@ -1,3 +1,4 @@
+import { manualChoice } from './duel'
 import { counterChoice, openPlay } from './scouting'
 import { createRng } from '../lib'
 import type { KeyMoment, KeyMomentOption, MatchReport } from './matchTypes'
@@ -56,7 +57,7 @@ export function openSequences(report?: MatchReport | null) {
 
 function difficulty(m: KeyMoment, key: string) {
   const base = m.options.reduce((sum, o) => sum + o.successChance, 0) / m.options.length
-  const first = m.sequence?.[0]
+  const first = m.sequence?.[0]?.split('@')[0]
   if (first === 'seq:1:dribble' && key === 'shoot') return base / 3 - 0.08
   if (first === 'seq:1:combine' && key === 'square') return base / 3 - 0.08
   if (first === 'seq:1:anticipate' && key === 'launch') return base / 3 - 0.06
@@ -87,19 +88,25 @@ function stepRoll(m: KeyMoment, index: number) {
 export function sequenceView(m: KeyMoment) {
   if (!m.sequence) return null
   const history: string[] = []
+  let charged = false
+  let spent = false
   let stage: Stage = ['save', 'duel', 'headerDuel', 'clearance'].includes(m.kind) ? 'defend' : 'attack'
   let last: { option: KeyMomentOption; roll: number; success: boolean } | undefined
   for (const [i, id] of m.sequence.entries()) {
-    const move: Move | undefined = moves[stage].find(row => 'seq:' + (i + 1) + ':' + row[0] === id)
+    const move: Move | undefined = moves[stage].find(row => 'seq:' + (i + 1) + ':' + row[0] === id.split('@')[0])
     if (!move) return null
-    const option = optionFor(m, move, i + 1)
+    const option = manualChoice(m, optionFor(m, move, i + 1), id, charged)
+    if (!option) return null
+    if (id.endsWith('!')) spent = true
+    charged = !spent && (charged || option.labelZh.startsWith('精准'))
     const roll = stepRoll(m, i)
     const success = roll < option.successChance
     last = { option, roll, success }
-    history.push(success ? move[5] : move[6])
+    const touch = id.includes('@') ? option.labelZh + '，' : ''
+    history.push(touch + (success ? move[5] : move[6]))
     stage = success ? move[3] : move[4]
   }
   const step = history.length + 1
   const options = moves[stage].map(move => optionFor(m, move, step))
-  return { stage, step, options, prompt: prompts[stage], history, last }
+  return { stage, step, charged, options, prompt: prompts[stage], history, last }
 }

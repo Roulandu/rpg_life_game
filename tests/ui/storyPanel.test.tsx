@@ -8,8 +8,8 @@ import { readyWorld } from '../fixtures/matchday'
 
 it('人物页区分待兑现的约定、赛后回应和球迷反馈', () => {
   const world = readyWorld(42)
-  const family = Object.values(world.relationships).find(r => r.role === 'family')!
-  careerAction(world, { type: 'visit', id: family.id })
+  const agentContact = Object.values(world.relationships).find(r => r.role === 'agent')!
+  careerAction(world, { type: 'visit', id: agentContact.id })
   for (let i = 0; i < 7; i++) playDay(world, { autoResolve: true })
   useGameStore.setState({ world })
   render(<MemoryRouter><OfficeScreen /></MemoryRouter>)

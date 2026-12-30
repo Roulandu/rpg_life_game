@@ -1,4 +1,3 @@
-import { familyRelocation } from './familyLife'
 import { leaveCaptaincy } from './captaincy'
 import { syncPartners } from './partnership'
 import { renewalBlocked, initialShirts, computeClubStrength, offerDeadline, offerId, overall, windowEnd } from '../domain'
@@ -78,7 +77,6 @@ function relocate(w: WorldState, clubId: string): void {
   club.strength = computeClubStrength(club, w.players)
   delete w.office!.statement
   delete w.office!.press
-  familyRelocation(w, old.countryCode, club.countryCode)
   changeContacts(w, old, club)
   syncPartners(w)
   leaveCaptaincy(w)

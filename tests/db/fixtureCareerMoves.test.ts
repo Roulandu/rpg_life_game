@@ -58,6 +58,7 @@ describe('带绝技进度的 v12 夹具存档', () => {
     const envelope = readEnvelope()
 
     const imported = importWorld(JSON.stringify(envelope))
+    expect(imported.finance).not.toHaveProperty('investments')
     const once = canonicalStringify(imported)
     const twice = canonicalStringify(importWorld(exportWorld(imported)))
 

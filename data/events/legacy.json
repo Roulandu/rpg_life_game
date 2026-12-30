@@ -10,13 +10,39 @@
     "blocking": true,
     "guaranteed": true,
     "when": [
-      { "field": "isMatchDay", "op": "eq", "value": true },
-      { "field": "lastRating", "op": "gte", "value": 7.3 }
+      {"field": "isMatchDay", "op": "eq", "value": true},
+      {"field": "lastRating", "op": "gte", "value": 7.3}
     ],
     "choices": [
-      { "id": "humble", "label": "感谢教练，继续努力", "description": "保持谦逊，把注意力放回训练。", "effects": [{ "op": "coachTrust", "delta": 3 }, { "op": "morale", "delta": 2 }, { "op": "confidence", "delta": 2 }] },
-      { "id": "ambitious", "label": "告诉他我想要更多出场时间", "description": "表达野心，但可能让教练觉得你太急。", "effects": [{ "op": "coachTrust", "delta": -1 }, { "op": "confidence", "delta": 3 }, { "op": "morale", "delta": 1 }] },
-      { "id": "silent", "label": "保持沉默，用训练说话", "description": "不表态，继续埋头训练。", "effects": [{ "op": "coachTrust", "delta": 1 }, { "op": "sharpness", "delta": 2 }] }
+      {
+        "id": "humble",
+        "label": "感谢教练，继续努力",
+        "description": "保持谦逊，把注意力放回训练。",
+        "effects": [
+          {"op": "coachTrust", "delta": 3},
+          {"op": "morale", "delta": 2},
+          {"op": "confidence", "delta": 2}
+        ]
+      },
+      {
+        "id": "ambitious",
+        "label": "告诉他我想要更多出场时间",
+        "description": "表达野心，但可能让教练觉得你太急。",
+        "effects": [
+          {"op": "coachTrust", "delta": -1},
+          {"op": "confidence", "delta": 3},
+          {"op": "morale", "delta": 1}
+        ]
+      },
+      {
+        "id": "silent",
+        "label": "保持沉默，用训练说话",
+        "description": "不表态，继续埋头训练。",
+        "effects": [
+          {"op": "coachTrust", "delta": 1},
+          {"op": "sharpness", "delta": 2}
+        ]
+      }
     ],
     "resultTexts": {
       "humble": "教练点了点头。你知道，这种认可要靠下一场继续挣。",
@@ -35,13 +61,38 @@
     "blocking": true,
     "guaranteed": true,
     "when": [
-      { "field": "isMatchDay", "op": "eq", "value": true },
-      { "field": "lastRating", "op": "lt", "value": 6.2 }
+      {"field": "isMatchDay", "op": "eq", "value": true},
+      {"field": "lastRating", "op": "lt", "value": 6.2}
     ],
     "choices": [
-      { "id": "extra", "label": "加练，证明自己", "description": "用训练量回应质疑，但身体会更累。", "effects": [{ "op": "coachTrust", "delta": 3 }, { "op": "fitness", "delta": -5 }, { "op": "sharpness", "delta": 3 }] },
-      { "id": "talk", "label": "和他沟通自己的位置", "description": "解释你的想法，争取理解。", "effects": [{ "op": "coachTrust", "delta": 1 }, { "op": "morale", "delta": 2 }] },
-      { "id": "defiant", "label": "心里不服", "description": "你觉得自己被低估了。", "effects": [{ "op": "coachTrust", "delta": -3 }, { "op": "confidence", "delta": 3 }] }
+      {
+        "id": "extra",
+        "label": "加练，证明自己",
+        "description": "用训练量回应质疑，但身体会更累。",
+        "effects": [
+          {"op": "coachTrust", "delta": 3},
+          {"op": "fitness", "delta": -5},
+          {"op": "sharpness", "delta": 3}
+        ]
+      },
+      {
+        "id": "talk",
+        "label": "和他沟通自己的位置",
+        "description": "解释你的想法，争取理解。",
+        "effects": [
+          {"op": "coachTrust", "delta": 1},
+          {"op": "morale", "delta": 2}
+        ]
+      },
+      {
+        "id": "defiant",
+        "label": "心里不服",
+        "description": "你觉得自己被低估了。",
+        "effects": [
+          {"op": "coachTrust", "delta": -3},
+          {"op": "confidence", "delta": 3}
+        ]
+      }
     ],
     "resultTexts": {
       "extra": "训练结束后，你是最后一个离开球场的人。",
@@ -60,13 +111,39 @@
     "blocking": true,
     "guaranteed": true,
     "when": [
-      { "field": "isMatchDay", "op": "eq", "value": true },
-      { "field": "lastPlayed", "op": "eq", "value": 0 }
+      {"field": "isMatchDay", "op": "eq", "value": true},
+      {"field": "lastPlayed", "op": "eq", "value": 0}
     ],
     "choices": [
-      { "id": "talkCoach", "label": "找教练谈谈", "description": "直接问清楚自己需要做什么。", "effects": [{ "op": "coachTrust", "delta": 1.5 }, { "op": "morale", "delta": 2 }] },
-      { "id": "loan", "label": "让经纪人寻找租借机会", "description": "你需要比赛时间，哪怕在别处。", "effects": [{ "op": "agentTrust", "delta": 3 }, { "op": "coachTrust", "delta": -1 }, { "op": "morale", "delta": 1 }] },
-      { "id": "grind", "label": "埋头训练", "description": "把不甘心变成训练场上的强度。", "effects": [{ "op": "sharpness", "delta": 4 }, { "op": "fitness", "delta": -2 }, { "op": "coachTrust", "delta": 1 }] }
+      {
+        "id": "talkCoach",
+        "label": "找教练谈谈",
+        "description": "直接问清楚自己需要做什么。",
+        "effects": [
+          {"op": "coachTrust", "delta": 1.5},
+          {"op": "morale", "delta": 2}
+        ]
+      },
+      {
+        "id": "loan",
+        "label": "让经纪人寻找租借机会",
+        "description": "你需要比赛时间，哪怕在别处。",
+        "effects": [
+          {"op": "agentTrust", "delta": 3},
+          {"op": "coachTrust", "delta": -1},
+          {"op": "morale", "delta": 1}
+        ]
+      },
+      {
+        "id": "grind",
+        "label": "埋头训练",
+        "description": "把不甘心变成训练场上的强度。",
+        "effects": [
+          {"op": "sharpness", "delta": 4},
+          {"op": "fitness", "delta": -2},
+          {"op": "coachTrust", "delta": 1}
+        ]
+      }
     ],
     "resultTexts": {
       "talkCoach": "教练告诉你，你的机会会来，但必须先赢过训练里的竞争。",
@@ -86,8 +163,26 @@
     "guaranteed": false,
     "when": [],
     "choices": [
-      { "id": "join", "label": "参加", "description": "融入更衣室，但会牺牲一点恢复时间。", "effects": [{ "op": "teammateTrust", "delta": 3 }, { "op": "morale", "delta": 3 }, { "op": "fitness", "delta": -2 }] },
-      { "id": "decline", "label": "婉拒，去加练", "description": "把时间用在训练上，但队友可能会觉得你疏远。", "effects": [{ "op": "teammateTrust", "delta": -2 }, { "op": "sharpness", "delta": 3 }, { "op": "fitness", "delta": -2 }] }
+      {
+        "id": "join",
+        "label": "参加",
+        "description": "融入更衣室，但会牺牲一点恢复时间。",
+        "effects": [
+          {"op": "teammateTrust", "delta": 3},
+          {"op": "morale", "delta": 3},
+          {"op": "fitness", "delta": -2}
+        ]
+      },
+      {
+        "id": "decline",
+        "label": "婉拒，去加练",
+        "description": "把时间用在训练上，但队友可能会觉得你疏远。",
+        "effects": [
+          {"op": "teammateTrust", "delta": -2},
+          {"op": "sharpness", "delta": 3},
+          {"op": "fitness", "delta": -2}
+        ]
+      }
     ],
     "resultTexts": {
       "join": "聚餐气氛不错。你知道了几个队友不为人知的小故事。",
@@ -105,13 +200,41 @@
     "blocking": true,
     "guaranteed": true,
     "when": [
-      { "field": "isMatchDay", "op": "eq", "value": true },
-      { "field": "lastRating", "op": "gte", "value": 7.3 }
+      {"field": "isMatchDay", "op": "eq", "value": true},
+      {"field": "lastRating", "op": "gte", "value": 7.3}
     ],
     "choices": [
-      { "id": "confident", "label": "自信表达目标", "description": "让球迷看到你的野心。", "effects": [{ "op": "mediaRep", "delta": 3 }, { "op": "fanRep", "delta": 2 }, { "op": "coachTrust", "delta": -1 }] },
-      { "id": "team", "label": "把功劳归给团队", "description": "安全、得体，教练会喜欢。", "effects": [{ "op": "mediaRep", "delta": 1.5 }, { "op": "coachTrust", "delta": 1.5 }, { "op": "fanRep", "delta": 1 }] },
-      { "id": "controversy", "label": "抛出争议言论", "description": "流量会来，麻烦也会来。", "effects": [{ "op": "mediaRep", "delta": 5 }, { "op": "fanRep", "delta": 3 }, { "op": "coachTrust", "delta": -3 }, { "op": "teammateTrust", "delta": -2 }] }
+      {
+        "id": "confident",
+        "label": "自信表达目标",
+        "description": "让球迷看到你的野心。",
+        "effects": [
+          {"op": "mediaRep", "delta": 3},
+          {"op": "fanRep", "delta": 2},
+          {"op": "coachTrust", "delta": -1}
+        ]
+      },
+      {
+        "id": "team",
+        "label": "把功劳归给团队",
+        "description": "安全、得体，教练会喜欢。",
+        "effects": [
+          {"op": "mediaRep", "delta": 1.5},
+          {"op": "coachTrust", "delta": 1.5},
+          {"op": "fanRep", "delta": 1}
+        ]
+      },
+      {
+        "id": "controversy",
+        "label": "抛出争议言论",
+        "description": "流量会来，麻烦也会来。",
+        "effects": [
+          {"op": "mediaRep", "delta": 5},
+          {"op": "fanRep", "delta": 3},
+          {"op": "coachTrust", "delta": -3},
+          {"op": "teammateTrust", "delta": -2}
+        ]
+      }
     ],
     "resultTexts": {
       "confident": "你的发言被做成了标题。球迷在评论区讨论你的野心。",
@@ -130,38 +253,45 @@
     "blocking": true,
     "guaranteed": true,
     "when": [
-      { "field": "isMatchDay", "op": "eq", "value": true },
-      { "field": "lastRating", "op": "lt", "value": 6.2 }
+      {"field": "isMatchDay", "op": "eq", "value": true},
+      {"field": "lastRating", "op": "lt", "value": 6.2}
     ],
     "choices": [
-      { "id": "respond", "label": "用表现回应", "description": "把注意力放回训练和比赛。", "effects": [{ "op": "mediaRep", "delta": 1 }, { "op": "confidence", "delta": 2 }, { "op": "sharpness", "delta": 2 }] },
-      { "id": "fightBack", "label": "公开反驳", "description": "态度强硬，但教练不一定喜欢。", "effects": [{ "op": "mediaRep", "delta": 3 }, { "op": "coachTrust", "delta": -2 }, { "op": "fanRep", "delta": 1 }] },
-      { "id": "logout", "label": "关闭社交媒体", "description": "远离噪音，专注自己。", "effects": [{ "op": "morale", "delta": 1 }, { "op": "confidence", "delta": 1 }, { "op": "mediaRep", "delta": -1 }] }
+      {
+        "id": "respond",
+        "label": "用表现回应",
+        "description": "把注意力放回训练和比赛。",
+        "effects": [
+          {"op": "mediaRep", "delta": 1},
+          {"op": "confidence", "delta": 2},
+          {"op": "sharpness", "delta": 2}
+        ]
+      },
+      {
+        "id": "fightBack",
+        "label": "公开反驳",
+        "description": "态度强硬，但教练不一定喜欢。",
+        "effects": [
+          {"op": "mediaRep", "delta": 3},
+          {"op": "coachTrust", "delta": -2},
+          {"op": "fanRep", "delta": 1}
+        ]
+      },
+      {
+        "id": "logout",
+        "label": "关闭社交媒体",
+        "description": "远离噪音，专注自己。",
+        "effects": [
+          {"op": "morale", "delta": 1},
+          {"op": "confidence", "delta": 1},
+          {"op": "mediaRep", "delta": -1}
+        ]
+      }
     ],
     "resultTexts": {
       "respond": "你关掉新闻，回到训练场。",
       "fightBack": "你的反驳让话题更热了。教练组内部并不满意。",
       "logout": "你卸载了社交媒体。世界清净了一点。"
-    }
-  },
-  {
-    "id": "agent_sponsor",
-    "title": "经纪人的赞助邀约",
-    "body": "经纪人带来一份本地运动品牌的赞助邀请，需要你参加两次拍摄。",
-    "sender": "经纪人",
-    "weight": 2,
-    "expiresDays": 3,
-    "cooldownDays": 30,
-    "blocking": true,
-    "guaranteed": false,
-    "when": [],
-    "choices": [
-      { "id": "accept", "label": "接受赞助", "description": "增加收入与曝光，但会占用一点精力。", "effects": [{ "op": "money", "delta": 500 }, { "op": "agentTrust", "delta": 2 }, { "op": "mediaRep", "delta": 1 }, { "op": "fitness", "delta": -1 }] },
-      { "id": "decline", "label": "专注足球，暂时拒绝", "description": "把注意力留给训练和比赛。", "effects": [{ "op": "agentTrust", "delta": -1 }, { "op": "coachTrust", "delta": 1 }, { "op": "morale", "delta": 1 }] }
-    ],
-    "resultTexts": {
-      "accept": "拍摄顺利完成。经纪人抽成后，你拿到了一笔收入。",
-      "decline": "经纪人不置可否，但你心里更踏实了。"
     }
   },
   {
@@ -175,12 +305,29 @@
     "blocking": true,
     "guaranteed": true,
     "when": [
-      { "field": "isMatchDay", "op": "eq", "value": true },
-      { "field": "lastPlayed", "op": "eq", "value": 0 }
+      {"field": "isMatchDay", "op": "eq", "value": true},
+      {"field": "lastPlayed", "op": "eq", "value": 0}
     ],
     "choices": [
-      { "id": "keepLooking", "label": "请他继续关注", "description": "保持选项开放。", "effects": [{ "op": "agentTrust", "delta": 2 }, { "op": "morale", "delta": 1 }] },
-      { "id": "stay", "label": "我只想留在这里", "description": "把注意力放回当前球队。", "effects": [{ "op": "coachTrust", "delta": 1 }, { "op": "agentTrust", "delta": -1 }, { "op": "morale", "delta": 1 }] }
+      {
+        "id": "keepLooking",
+        "label": "请他继续关注",
+        "description": "保持选项开放。",
+        "effects": [
+          {"op": "agentTrust", "delta": 2},
+          {"op": "morale", "delta": 1}
+        ]
+      },
+      {
+        "id": "stay",
+        "label": "我只想留在这里",
+        "description": "把注意力放回当前球队。",
+        "effects": [
+          {"op": "coachTrust", "delta": 1},
+          {"op": "agentTrust", "delta": -1},
+          {"op": "morale", "delta": 1}
+        ]
+      }
     ],
     "resultTexts": {
       "keepLooking": "经纪人说他明白了。电话那头传来翻动文件的声音。",
@@ -199,34 +346,30 @@
     "guaranteed": false,
     "when": [],
     "choices": [
-      { "id": "welcome", "label": "让他们来", "description": "生活不只有足球。", "effects": [{ "op": "familyTrust", "delta": 4 }, { "op": "morale", "delta": 3 }, { "op": "fitness", "delta": 2 }] },
-      { "id": "focus", "label": "现在需要专注训练", "description": "把这段时间留给足球。", "effects": [{ "op": "familyTrust", "delta": -2 }, { "op": "sharpness", "delta": 3 }, { "op": "morale", "delta": -2 }] }
+      {
+        "id": "welcome",
+        "label": "让他们来",
+        "description": "生活不只有足球。",
+        "effects": [
+          {"op": "familyTrust", "delta": 4},
+          {"op": "morale", "delta": 3},
+          {"op": "fitness", "delta": 2}
+        ]
+      },
+      {
+        "id": "focus",
+        "label": "现在需要专注训练",
+        "description": "把这段时间留给足球。",
+        "effects": [
+          {"op": "familyTrust", "delta": -2},
+          {"op": "sharpness", "delta": 3},
+          {"op": "morale", "delta": -2}
+        ]
+      }
     ],
     "resultTexts": {
       "welcome": "家人带来了熟悉的味道。你睡了一个很安稳的觉。",
       "focus": "你把公寓收拾干净，然后回到训练基地。"
-    }
-  },
-  {
-    "id": "lifestyle_purchase",
-    "title": "第一笔像样的积蓄",
-    "body": "你的账户里终于有了一笔像样的积蓄。经纪人说，是时候考虑一下生活方式了。",
-    "sender": "经纪人",
-    "weight": 1,
-    "expiresDays": 4,
-    "cooldownDays": 60,
-    "blocking": true,
-    "guaranteed": false,
-    "when": [],
-    "choices": [
-      { "id": "car", "label": "买一辆梦想中的车", "description": "立刻获得满足感，但会花掉一大笔钱。", "effects": [{ "op": "money", "delta": -5000 }, { "op": "fanRep", "delta": 2 }, { "op": "morale", "delta": 4 }] },
-      { "id": "apartment", "label": "投资一套小公寓", "description": "更稳妥的选择。", "effects": [{ "op": "money", "delta": -3000 }, { "op": "morale", "delta": 2 }, { "op": "familyTrust", "delta": 2 }] },
-      { "id": "save", "label": "先存起来", "description": "你还没想好怎么花。", "effects": [{ "op": "morale", "delta": -1 }, { "op": "confidence", "delta": 1 }] }
-    ],
-    "resultTexts": {
-      "car": "车钥匙握在手里，你突然意识到自己真的是一名职业球员了。",
-      "apartment": "你签下了第一份房产合同。经纪人提醒你，这只是开始。",
-      "save": "你看着账户余额，决定再等等。"
     }
   },
   {
@@ -239,14 +382,107 @@
     "cooldownDays": 21,
     "blocking": true,
     "guaranteed": true,
-    "when": [{ "field": "injuryDaysLeft", "op": "gte", "value": 1 }],
+    "when": [
+      {"field": "injuryDaysLeft", "op": "gte", "value": 1}
+    ],
     "choices": [
-      { "id": "listen", "label": "听从队医", "description": "把身体放在第一位。", "effects": [{ "op": "fitness", "delta": 5 }, { "op": "morale", "delta": 2 }, { "op": "coachTrust", "delta": 1 }] },
-      { "id": "rush", "label": "提前一周复出", "description": "缩短康复时间，但风险很高。", "effects": [{ "op": "injuryDays", "delta": -7 }, { "op": "fitness", "delta": -5 }, { "op": "morale", "delta": 3 }, { "op": "coachTrust", "delta": -2 }] }
+      {
+        "id": "listen",
+        "label": "听从队医",
+        "description": "把身体放在第一位。",
+        "effects": [
+          {"op": "fitness", "delta": 5},
+          {"op": "morale", "delta": 2},
+          {"op": "coachTrust", "delta": 1}
+        ]
+      },
+      {
+        "id": "rush",
+        "label": "提前一周复出",
+        "description": "缩短康复时间，但风险很高。",
+        "effects": [
+          {"op": "injuryDays", "delta": -7},
+          {"op": "fitness", "delta": -5},
+          {"op": "morale", "delta": 3},
+          {"op": "coachTrust", "delta": -2}
+        ]
+      }
     ],
     "resultTexts": {
       "listen": "你选择相信队医。康复计划被重新安排。",
       "rush": "你坚持提前复出。风险会由你的身体来承担。"
+    }
+  },
+  {
+    "id": "coach_echo",
+    "title": "一次特别的合练",
+    "body": "教练想让你带一组年轻球员完成合练。",
+    "sender": "主教练",
+    "weight": 1,
+    "expiresDays": 3,
+    "cooldownDays": 90,
+    "maxPerSeason": 1,
+    "blocking": false,
+    "guaranteed": false,
+    "when": [
+      {"field": "seasonProgress", "op": "gte", "value": 0.1},
+      {"field": "isMatchDay", "op": "eq", "value": false}
+    ],
+    "choices": [
+      {
+        "id": "first",
+        "label": "带头示范",
+        "effects": [
+          {"op": "coachTrust", "delta": 3}
+        ]
+      },
+      {
+        "id": "second",
+        "label": "给新人表现的机会",
+        "effects": [
+          {"op": "teammateTrust", "delta": 3}
+        ]
+      }
+    ],
+    "resultTexts": {
+      "first": "你选择了带头示范。",
+      "second": "你选择了给新人表现的机会。"
+    }
+  },
+  {
+    "id": "duo_signal",
+    "title": "搭档的暗号",
+    "body": "队友想和你约定一个前插信号。",
+    "sender": "队友",
+    "weight": 1,
+    "expiresDays": 3,
+    "cooldownDays": 90,
+    "maxPerSeason": 1,
+    "blocking": false,
+    "guaranteed": false,
+    "when": [
+      {"field": "seasonProgress", "op": "gte", "value": 0.19},
+      {"field": "isMatchDay", "op": "eq", "value": false}
+    ],
+    "choices": [
+      {
+        "id": "first",
+        "label": "现场合练",
+        "effects": [
+          {"op": "sharpness", "delta": 3}
+        ]
+      },
+      {
+        "id": "second",
+        "label": "一起看录像",
+        "effects": [
+          {"op": "teammateTrust", "delta": 3}
+        ]
+      }
+    ],
+    "resultTexts": {
+      "first": "你选择了现场合练。",
+      "second": "你选择了一起看录像。"
     }
   }
 ]

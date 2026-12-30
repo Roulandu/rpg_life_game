@@ -120,3 +120,14 @@ describe('事件数据包注册表', () => {
     }
   })
 })
+
+it('球队奖金按分支付且只能领取一次，不增加任何场外义务', () => {
+  const w = generateWorld(testOptions(), TEST_NOW)
+  const before = w.finance.balance
+  openTemplateEvent(w, 'fn_agent_bonus', 'award')
+  expect(resolveEvent(w, 'award', 'sign')?.status).toBe('resolved')
+  expect(resolveEvent(w, 'award', 'sign')).toBeNull()
+  expect(w.finance.balance).toBe(before + 120000)
+  expect(w.finance.ledger[0]).toMatchObject({ type: 'bonus', amount: 120000, label: '球队奖金怎么分' })
+  expect(w.finance.sponsorships).toHaveLength(0)
+})

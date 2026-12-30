@@ -2,10 +2,7 @@ import { clubSchema, playerSchema } from './roster'
 import { validHeritage } from '../heritage'
 import { validFarewells } from '../farewell'
 import { validWall } from '../legendWall'
-import { validFoundation } from '../foundation'
 import { validSignature } from '../signature'
-import { validFame } from '../fame'
-import { validFamily } from '../family'
 import { validRetraining } from '../retraining'
 import { validChallenge } from '../challenge'
 import { validCups } from '../worldCupIntegrity'
@@ -25,8 +22,6 @@ import { validSequences } from './sequenceIntegrity'
 import { validTeam } from '../staffTerms'
 import { validPeople } from '../contactMemory'
 import { archiveSchema, validArchives } from './leagueArchive'
-import { validInvestments } from '../finance'
-import { personalAssetsSchema } from '../personalAssets'
 import { flowSchema, pendingSchema, validStatements } from '../cashFlow'
 import { validLoan } from '../loan'
 import { uniqueMatchDays } from '../competition'
@@ -107,17 +102,13 @@ export const worldSchema = z
         debt: z.number().nonnegative().optional(),
         weeklyWage: z.number(),
         weeklyExpenses: z.number(),
-        // v10 之前没有日粒度累计与投资账本：旧档缺字段时放行，由迁移补成零待入账与空账本。
+        // v10 之前没有日粒度累计。
         pendingIncome: z.number().optional(),
         pendingExpenses: z.number().optional(),
-        investmentSequence: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER - 1).optional(),
-        investments: z.array(z.unknown()).optional(),
         ledger: z.array(z.unknown()),
-        assets: z.array(z.string()),
-        personalAssets: personalAssetsSchema.optional(),
-        sponsorships: z.array(z.unknown()),
+        sponsorships: z.array(z.object({ name: z.string(), weekly: z.number().int().positive(), endSeason: z.number().int() })),
       })
-      .passthrough(),
+      .strip(),
     // v11 之前没有个人团队：旧档缺字段时放行，由 v12 迁移补成空名册。
     staff: z
       .array(z.object({ id: z.string(), role: z.string() }).passthrough())
@@ -167,10 +158,6 @@ export const worldSchema = z
   .passthrough()
   .refine(w => w.version < 36 || Boolean(w.office?.stories), { message: '缺少职业中心场外日程' })
   .refine(w => w.version < 33 || validStatements(w.finance.statements ?? []), { message: '报表分类不平或月份重复' })
-  .refine(w => w.version < 32 || w.finance.personalAssets !== undefined, { message: '缺少生活资产' })
-  .refine(w => w.version < 31 || validInvestments(
-    w.finance.investments, w.season, w.totalWeeks, w.finance.investmentSequence,
-  ), { message: '持仓编号、开仓日期或金额无效' })
   .refine(w => w.version < 14 || w.retiredPlayers !== undefined, { message: '存档缺少退役名册' })
   .refine(w => w.version < 15 || (w.finance.balance >= 0 && w.finance.debt !== undefined), {
     message: '现金或欠款无效',
@@ -183,10 +170,7 @@ export const worldSchema = z
   .refine(w => w.version < 61 || validHeritage(w as unknown as WorldState), { message: '传承档案与退役记录不符' })
   .refine(w => w.version < 60 || validFarewells(w as unknown as WorldState), { message: '告别赛名单或进度无效' })
   .refine(w => w.version < 59 || validWall(w as unknown as WorldState), { message: '传奇荣誉或号码封存无效' })
-  .refine(w => w.version < 58 || validFoundation(w as unknown as WorldState), { message: '公益投入或青训学籍无效' })
   .refine(w => w.version < 57 || validSignature(w as unknown as WorldState), { message: '招牌绝技或传授记录无效' })
-  .refine(w => w.version < 56 || validFame(w as unknown as WorldState), { message: '公众形象或商业期限无效' })
-  .refine(w => w.version < 55 || validFamily(w as unknown as WorldState), { message: '家庭身份、年龄或时间记录无效' })
   .refine(w => w.version < 54 || validRetraining(w as unknown as WorldState), { message: '位置适应、试踢或转型记录无效' })
   .refine(w => w.version < 53 || validChallenge(w as unknown as WorldState), { message: '挑战剧本或结算时间无效' })
   .refine(w => w.version < 52 || validCups(w as unknown as WorldState), { message: '世界大赛赛程、排名或比分无效' })

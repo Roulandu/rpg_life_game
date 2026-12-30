@@ -1,14 +1,13 @@
-import { CalendarDays, House, Menu, TrendingUp, Globe2, Mail } from 'lucide-react'
+import { House, UserRound, TrendingUp, Globe2, Mail } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useGameStore } from '../../store'
 import clsx from 'clsx'
 
 const ITEMS = [
-  { to: '/game', label: '今天', icon: House },
-  { to: '/schedule', label: '赛程', icon: CalendarDays },
+  { to: '/game', label: '生涯', icon: House },
   { to: '/profile', label: '成长', icon: TrendingUp },
   { to: '/team', label: '世界', icon: Globe2 },
-  { to: '/more', label: '更多', icon: Menu },
+  { to: '/more', label: '我的', icon: UserRound },
 ]
 
 export function BottomNav() {
@@ -23,7 +22,7 @@ export function BottomNav() {
         aria-label="主导航"
         className="fixed bottom-0 left-1/2 z-40 w-full max-w-[480px] -translate-x-1/2 border-t border-line bg-pitch/95 backdrop-blur sm:max-w-[640px] lg:inset-y-0 lg:left-0 lg:w-[var(--sidenav-w)] lg:max-w-none lg:translate-x-0 lg:border-r lg:border-t-0"
       >
-        <div className="safe-bottom grid grid-cols-5 lg:flex lg:h-full lg:flex-col lg:gap-1 lg:p-3 lg:pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <div className="safe-bottom grid grid-cols-4 lg:flex lg:h-full lg:flex-col lg:gap-1 lg:p-3 lg:pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:pt-[max(0.75rem,env(safe-area-inset-top))]">
           <div className="mb-6 hidden px-3 pt-4 text-xl font-black tracking-widest lg:block">绿茵人生</div>
           {ITEMS.map((item) => {
             const Icon = item.icon

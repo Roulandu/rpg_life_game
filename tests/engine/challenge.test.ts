@@ -49,13 +49,16 @@ it.each(['comeback', 'bench', 'money', 'keeper'] as const)('%s 依首发次数�
   }
 })
 
-it('金钱路线扣除债务，转出豪门无法在新队刷首发', () => {
+it('余额不能替代首发次数，转出豪门无法在新队刷首发', () => {
   const w = start('money')
   w.finance.balance += 1800000
   w.finance.debt = 1
   updateChallenge(w)
   expect(w.office!.challenges!.current!.status).toBe('active')
   w.finance.debt = 0
+  updateChallenge(w)
+  expect(w.office!.challenges!.current!.status).toBe('active')
+  w.players[w.playerId].seasonStats.starts = 12
   updateChallenge(w)
   expect(w.office!.challenges!.current!.status).toBe('won')
   const b = start('bench')

@@ -35,11 +35,17 @@ function relationshipValue(value: number) {
   return Math.round(value * 10) / 10
 }
 
+function contactAction(family: boolean, due?: number) {
+  if (family) return '给家里打电话'
+  return due ? '兑现约定' : '谈心约见'
+}
+
 export function ContactRow({ world, person, used }: { world: WorldState; person: Relationship; used: boolean }) {
   const act = useGameStore(s => s.actOnCareer)
   const memory = world.office?.connections?.[contactKey(person, world.clubId)]
-  const due = memory?.due
-  const locked = used || world.players[world.playerId].fitness < 10
+  const family = person.role === 'family'
+  const due = family ? undefined : memory?.due
+  const locked = used || (!family && world.players[world.playerId].fitness < 10)
   const button = 'btn-secondary min-h-11 px-3 text-xs'
   return (
     <div className="scroll-mt-6 border-t border-line-soft pt-3" tabIndex={-1} data-focus={`visit-${person.id}`}>
@@ -47,7 +53,7 @@ export function ContactRow({ world, person, used }: { world: WorldState; person:
       <p className="mt-1 text-muted">信任 {relationshipValue(person.trust)} · 紧张 {relationshipValue(person.tension)}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         <button className={button} aria-label={(due ? '兑现约定 · ' : '联系') + person.nameZh}
-          disabled={locked} onClick={() => void act({ type: 'visit', id: person.id })}>{due ? '兑现约定' : '谈心约见'}</button>
+          disabled={locked} onClick={() => void act({ type: 'visit', id: person.id })}>{contactAction(family, due)}</button>
         <button className={button} aria-label={'听听' + person.nameZh + '的建议'} disabled={locked}
           onClick={() => void act({ type: 'listen', id: person.id })}>听取建议 · 缓解紧张</button>
       </div>

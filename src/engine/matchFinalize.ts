@@ -1,3 +1,4 @@
+import { rewardControl } from './breakthrough'
 import { finishTrial } from './retraining'
 import { observe } from './scouting'
 import { recordPartnership } from './partnership'
@@ -213,5 +214,6 @@ export function finalizeLiveMatch(world: WorldState): MatchReport | null {
   recordPartnership(world, report)
   settleLeagueContract(ctx, available)
   finishTrial(world, report)
+  rewardControl(world, report)
   return report
 }

@@ -12,7 +12,7 @@ it('生涯选择成功即落盘，失败不成交', async () => {
   const game = useGameStore.getState()
   expect(await game.actOnCareer({ type: 'sponsor' })).toBe(true)
   expect(await game.actOnCareer({ type: 'sponsor' })).toBe(false)
-  expect((await loadWorld('office'))?.office?.sponsor).toBeDefined()
+  expect((await loadWorld('office'))?.finance.sponsorships[0]).toBeDefined()
 })
 
 it('回归: 开季首日跨国签约按需展开目标联赛，保留生涯与家庭关系', async () => {

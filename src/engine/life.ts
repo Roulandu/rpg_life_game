@@ -1,9 +1,8 @@
 import { reviewService } from './staffContracts'
-import { activityTerms, clamp } from '../domain'
+import { activityTerms } from '../domain'
 import type { WorldState } from '../domain'
 import { settleCash } from './cash'
 import { grantExp } from './growth'
-import { adjustRoleTrust } from './relationships'
 import { pushFinanceLedger } from './financeDaily'
 
 function pay(w: WorldState, cost: number, label: string, category: 'staffContract' | 'activity' = 'activity'): void {
@@ -11,19 +10,16 @@ function pay(w: WorldState, cost: number, label: string, category: 'staffContrac
   pushFinanceLedger(w, 'expense', -cost, label, category)
 }
 
-export function activity(w: WorldState, camp: boolean): string | null {
+export function activity(w: WorldState): string | null {
   const p = w.players[w.playerId]
   const o = w.office!
   const key = w.season + ':' + w.week
-  const { cost, fatigue, reason } = activityTerms(w, camp)
+  const { cost, fatigue, reason } = activityTerms(w)
   if (reason) return null
   o.socialWeek = key
   p.fitness -= fatigue
-  pay(w, cost, camp ? '专项训练营' : '社区公益日')
-  if (camp) return '完成专项训练营，增加 ' + grantExp(w, 15, 'training') + ' 经验'
-  p.reputation.fanbase = clamp(p.reputation.fanbase + 3, 0, 100)
-  adjustRoleTrust(w, 'fan', 2, -1)
-  return '社区公益日结束，球迷基础提升'
+  pay(w, cost, '专项训练营')
+  return '完成专项训练营，增加 ' + grantExp(w, 15, 'training') + ' 经验'
 }
 
 export function retain(w: WorldState, id: string): string | null {

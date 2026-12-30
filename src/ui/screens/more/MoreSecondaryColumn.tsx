@@ -1,6 +1,5 @@
 import { Download, FileJson, Save, Upload } from 'lucide-react'
 import type { WorldState } from '../../../domain'
-import { formatMoney, formatSeasonLabel } from '../../../lib'
 import { useGameStore } from '../../../store'
 import { Card, SectionTitle } from '../../components/Card'
 import { MenuRow } from './MenuRow'
@@ -8,35 +7,9 @@ import { MenuRow } from './MenuRow'
 export function MoreSecondaryColumn({ world, onImport }: { world: WorldState; onImport: () => void }) {
   const saveNow = useGameStore((state) => state.saveNow)
   const exportCurrent = useGameStore((state) => state.exportCurrent)
-  const recentLedger = world.finance.ledger.slice(0, 6)
 
   return (
     <>
-      <section className="mb-3">
-        <SectionTitle>最近账目</SectionTitle>
-        <Card className="p-0">
-          {recentLedger.length === 0 ? (
-            <p className="px-4 py-5 text-center text-xs text-muted">暂无账目。</p>
-          ) : (
-            <div className="divide-y divide-line-soft">
-              {recentLedger.map((entry, index) => (
-                <div key={`${entry.season}-${entry.week}-${index}`} className="flex items-center justify-between px-4 py-2.5">
-                  <div>
-                    <p className="text-[11px] text-text">{entry.label}</p>
-                    <p className="text-[9px] text-dim">
-                      {formatSeasonLabel(entry.season)} · 第 {entry.week} 周
-                    </p>
-                  </div>
-                  <span className={`font-mono text-[11px] ${entry.amount >= 0 ? 'text-accent' : 'text-danger'}`}>
-                    {entry.amount >= 0 ? '+' : ''}
-                    {formatMoney(entry.amount)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
-      </section>
 
       <section className="mb-3">
         <SectionTitle>数据</SectionTitle>

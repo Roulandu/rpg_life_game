@@ -3,19 +3,19 @@ import { exportWorld, importWorld } from '../../src/db'
 import { careerAction, careerOffers, playDay } from '../../src/engine'
 import { readyWorld } from '../fixtures/matchday'
 
-it('家人能记住单独的约定，跨周兑现后反馈不被其他人的记录覆盖', () => {
+it('经纪人能记住单独的约定，跨周兑现后反馈不被其他人的记录覆盖', () => {
   const w = readyWorld(42)
-  const family = Object.values(w.relationships).find(r => r.role === 'family')!
-  const visit = { type: 'visit', id: family.id } as const
+  const agentContact = Object.values(w.relationships).find(r => r.role === 'agent')!
+  const visit = { type: 'visit', id: agentContact.id } as const
   expect(careerAction(w, visit)).toContain('约定')
   const loaded = importWorld(exportWorld(w))
   loaded.week++
   expect(careerAction(loaded, visit)).toContain('兑现')
-  const bond = Object.values(loaded.office!.connections!).find(c => c.name === family.nameZh)!
+  const bond = Object.values(loaded.office!.connections!).find(c => c.name === agentContact.nameZh)!
   expect(bond.entries).toHaveLength(2)
   expect(bond.due).toBeUndefined()
   expect(careerAction(loaded, visit)).toBeNull()
-  expect(loaded.relationships[family.id].trust).toBeGreaterThan(family.trust)
+  expect(loaded.relationships[agentContact.id].trust).toBeGreaterThan(agentContact.trust)
 })
 
 it('公开表态留给下一场俱乐部比赛核验，赛后只能回应一次且读档保留', () => {

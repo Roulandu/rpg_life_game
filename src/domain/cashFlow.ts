@@ -2,13 +2,12 @@ import { z } from 'zod'
 import type { Finance, FinanceLedgerEntry, Statement } from './finance'
 
 const incoming = {
-  salary: '工资', sponsorship: '赞助', signing: '签字费', bonus: '奖金', sale: '资产出售',
-  investmentIn: '投资回款与收益', otherIncome: '其他收入', priorIncome: '升级前未分类收入',
+  salary: '工资', sponsorship: '赞助', signing: '签字费', bonus: '奖金',
+  otherIncome: '其他收入', priorIncome: '升级前未分类收入',
 }
 const outgoing = {
-  tax: '税费', living: '生活费', staff: '团队薪酬', staffContract: '团队合同费用', commission: '经纪人佣金',
-  acquisition: '资产购入', maintenance: '养护费', investmentOut: '投资开仓', penalty: '代言违约金',
-  activity: '场外活动', otherExpense: '其他支出', priorExpense: '升级前未分类支出',
+  tax: '税费', staff: '团队薪酬', staffContract: '团队合同费用', commission: '经纪人佣金',
+  activity: '专项训练', otherExpense: '其他支出', priorExpense: '升级前未分类支出',
 }
 
 export const flowLabels = { ...incoming, ...outgoing }
@@ -62,12 +61,10 @@ export function weeklyFlows(finance: Finance): CashFlow {
   const sponsorship = Math.min(income - priorIncome, Math.round(split?.sponsorship ?? 0))
   const staff = Math.min(expense - tax - priorExpense, Math.round(split?.staff ?? 0))
   return { salary: income - sponsorship - priorIncome, sponsorship, priorIncome, priorExpense,
-    staff, tax, living: expense - tax - staff - priorExpense }
+    staff, tax, otherExpense: expense - tax - staff - priorExpense }
 }
 
 export function entryCategory(type: FinanceLedgerEntry['type'], positive: boolean): FlowKey {
-  if (type === 'purchase') return positive ? 'sale' : 'acquisition'
-  if (type === 'investment') return positive ? 'investmentIn' : 'investmentOut'
   if (!positive) return 'otherExpense'
   if (type === 'transfer') return 'signing'
   if (type === 'bonus') return 'bonus'

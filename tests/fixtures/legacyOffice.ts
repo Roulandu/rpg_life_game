@@ -53,8 +53,6 @@ export function prior31() {
   const w = readyWorld(42)
   w.version = 31
   w.engineVersion = '0.41.0'
-  delete w.finance.personalAssets
-  w.finance.assets.push('一辆跑车', '一套小公寓', '一辆跑车')
   return w
 }
 
@@ -63,9 +61,5 @@ export function prior30() {
   w.version = 30
   w.engineVersion = '0.40.0'
   w.season++
-  w.finance.investments = [700000, 400000].map(principal => ({
-    id: 'inv:2026:38:7:bond', kind: 'bond', name: '俱乐部债券', openedDay: 266,
-    principal, value: principal, termDays: 168, earlyExitFee: 0.02, risk: 0.012, rateBps: 430,
-  }))
   return w
 }

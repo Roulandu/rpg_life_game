@@ -1,7 +1,11 @@
-import { sequenceView, type KeyMoment, type KeyMomentOption, type MatchReport, type MatchSide } from '../domain'
+import { manualChoice, sequenceView, type KeyMoment, type KeyMomentOption, type MatchReport, type MatchSide } from '../domain'
 
 export function findAction(m: KeyMoment, id: string) {
-  if (id.startsWith('seq:')) return sequenceView(m)?.options.find(o => o.id === id)
+  if (id.startsWith('seq:')) {
+    const view = sequenceView(m)
+    const option = view?.options.find(o => o.id === id.split('@')[0])
+    return view && option && manualChoice(m, option, id, view.charged)
+  }
   if (!m.sequence?.length) return m.options.find(o => o.id === id)
 }
 
@@ -29,7 +33,7 @@ export function advanceSequence(report: MatchReport, m: KeyMoment, action: KeyMo
     if (view.stage === 'loose') stats.shotsOnTarget += 1
   }
   const loose = view.stage === 'loose'
-  const own = loose || (success && !action.id.endsWith(':recover'))
+  const own = loose || (success && !action.id.split('@')[0].endsWith(':recover'))
   setPossession(report, side, own, loose)
   if (view.stage !== 'done') return null
   return { roll, text: view.history.join('，') + '。' }

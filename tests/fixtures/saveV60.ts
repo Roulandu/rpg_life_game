@@ -25,11 +25,10 @@ export function retire(w = decorated()) {
 export function parent() {
   const w = decorated()
   w.finance.balance = 2000000
-  careerAction(w, { type: 'fund', id: 'pitch' })
-  careerAction(w, { type: 'fund', id: 'school' })
   careerAction(w, { type: 'legend', id: 'join' })
   w.players[w.clubs[w.clubId].squadIds[0]].age = 40
   retire(w)
+  careerAction(w, { type: 'legacyPath', id: 'mentor' })
   careerAction(w, { type: 'legend', id: 'seal' })
   careerAction(w, { type: 'legend', id: 'stand' })
   return w

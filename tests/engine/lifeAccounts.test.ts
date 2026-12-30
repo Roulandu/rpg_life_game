@@ -10,16 +10,16 @@ it('月报按结算月记录税费、支出和全部净额，不能把工资重�
   expect(w.finance.statements?.length).toBe(2)
   const rows = w.finance.statements!
   expect(rows.reduce((n, r) => n + r.income - r.expense, 0)).toBe(w.finance.balance - (w.finance.debt ?? 0) - start)
-  expect(rows.every(r => r.tax > 0 && r.tax <= r.expense)).toBe(true)
+  expect(rows.every(r => r.tax === 0 && r.tax <= r.expense)).toBe(true)
 })
 
-it('公益与训练营共用本周档期，资金不足不扣体能', () => {
+it('训练营每周限一次，资金不足不扣体能', () => {
   const w = readyWorld()
   w.finance.balance = 100000
   const p = w.players[w.playerId]
   const fans = p.reputation.fanbase
-  expect(careerAction(w, { type: 'charity' })).toBeTruthy()
-  expect(p.reputation.fanbase).toBeGreaterThan(fans)
+  expect(careerAction(w, { type: 'camp' })).toBeTruthy()
+  expect(p.reputation.fanbase).toBe(fans)
   expect(careerAction(w, { type: 'camp' })).toBeNull()
   w.week++
   w.finance.balance = 0

@@ -16,22 +16,22 @@ it('周中签约、雇员和周薪在入账前读档，分类按各自实际天�
   const loaded = importWorld(exportWorld(w))
   const paid = postWeeklyLedger(loaded)
   const row = loaded.finance.statements![0]
-  expect(row.details).toMatchObject({ salary: 70000, sponsorship: 8000, staff: 4000, tax: 8400, living: 19200 })
+  expect(row.details).toMatchObject({ salary: 70000, sponsorship: 8000, staff: 4000, tax: 0, otherExpense: 0 })
+  expect(row.details).not.toHaveProperty('living')
   expect(row.income - row.expense).toBe(paid.net)
   expect(loaded.finance.ledger.filter(e => e.type === 'wage')).toHaveLength(1)
 })
 
-it('签字费、佣金、资产购入和卖出分列且不重复记账', () => {
+it('签字费、佣金、特训分列且不重复记账', () => {
   const w = readyWorld(1)
   w.finance.balance = 3000000
   const offer = foreignOffers(w)[0]
   signAbroad(w, offer.id, createLeaguesAndClubs(w.seed, offer.clubId))
-  careerAction(w, { type: 'buyCar' })
-  careerAction(w, { type: 'sellCar' })
+  expect(careerAction(w, { type: 'camp' })).toBeTruthy()
   const row = w.finance.statements![0]
   expect(row.details).toMatchObject({ signing: offer.bonus, commission: offer.agent.commission,
-    acquisition: 1200000, sale: 1200000 })
-  expect(row.income - row.expense).toBe(offer.agent.net)
+    activity: 30000 })
+  expect(row.income - row.expense).toBe(offer.agent.net - 30000)
 })
 
 it('20 季 5320 日现金与欠款合法，每季报表净额对应资金实际变动', () => {

@@ -188,6 +188,7 @@ export interface KeyMoment {
   roll: number
   triggerZh?: string
   scout?: number
+  duel?: import('./duel').DuelProfile
   sequence?: string[]
   outcome?: KeyMomentOutcome
 }

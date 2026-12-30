@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import type { WorldState } from '../../src/domain'
 import { STAFF_ROLE_SPECS, buildStaffPool } from '../../src/domain'
 import { StaffScreen } from '../../src/ui/screens/StaffScreen'
-import { MorePrimaryColumn } from '../../src/ui/screens/more/MorePrimaryColumn'
+import { ProfileScreen } from '../../src/ui/screens/ProfileScreen'
 import { useGameStore } from '../../src/store/gameStore'
 import { generateWorld } from '../../src/world/generator'
 import { TEST_NOW, testOptions } from '../fixtures/career'
@@ -127,16 +127,16 @@ describe('个人团队页的操作', () => {
     expect(release).toHaveBeenCalledWith(doctor.id)
   })
 
-  it('更多页把个人团队入口摆在资金运用旁边', () => {
+  it('成长页提供个人团队入口', () => {
     const world = teamWorld(RICH)
     useGameStore.setState({ world, hydrated: true })
     render(
       <MemoryRouter>
-        <MorePrimaryColumn world={world} />
+        <ProfileScreen />
       </MemoryRouter>,
     )
 
     expect(screen.getByText('个人团队')).toBeTruthy()
-    expect(screen.getByText('队医、心理咨询师与私人教练')).toBeTruthy()
+    expect(screen.getByText('个人团队').closest('a')).toHaveAttribute('href', '/staff')
   })
 })

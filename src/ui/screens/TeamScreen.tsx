@@ -28,7 +28,7 @@ export function TeamScreen() {
         subtitle={club.nameZh}
       />
 
-      <ActionLinks items={{ 球队名单: '/team?focus=squad', 合同转会: '/office?focus=contracts',
+      <ActionLinks items={{ 赛程与积分: '/schedule', 球队名单: '/team?focus=squad', 合同转会: '/office?focus=contracts',
         人物关系: '/office?focus=people', 国家队: '/office?focus=national', 世界排名: '/office?focus=rank', 新闻: '/inbox?tab=news' }} />
       <CoachCard club={club} user={world.players[world.playerId]} />
 

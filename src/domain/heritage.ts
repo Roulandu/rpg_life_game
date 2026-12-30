@@ -30,7 +30,7 @@ export function inheritHistory(w: WorldState, origin: Successor['origin']) {
   })
   const last = {
     id: w.playerId, name: displayName(w.players[w.playerId]), season: w.season - 1,
-    club: w.clubId, team: w.clubs[w.clubId].nameZh, school: w.office?.foundation?.founder === w.playerId,
+    club: w.clubId, team: w.clubs[w.clubId].nameZh, school: w.office?.legacyPath === 'mentor',
     apps: rows.reduce((v, r) => v + r.appearances, 0), goals: rows.reduce((v, r) => v + r.goals, 0),
     assists: rows.reduce((v, r) => v + r.assists, 0), awards: rows.reduce((v, r) => v + r.awards.length, 0),
     golden, champions,
@@ -53,7 +53,6 @@ function retired(w: WorldState, a: RecordRow) {
 function linked(w: WorldState, a: RecordRow, after: number) {
   if (!retired(w, a)) return false
   if (a.season <= after || a.season >= w.season) return false
-  if (a.school !== (w.office?.foundation?.founder === a.id)) return false
   return validYears(a.golden, after, a.season) && validYears(a.champions, after, a.season) &&
     a.champions.every(c => nations.some(n => n.code === c.country) && (c.season - 2029) % 4 === 0)
 }

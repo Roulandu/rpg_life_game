@@ -1,4 +1,3 @@
-import { visitFamily } from './familyLife'
 import { practicePosition } from './retraining'
 import { coachingLesson } from './coaching'
 import { trainPartner } from './partnership'
@@ -135,10 +134,10 @@ function announce(world: WorldState, id: string, title: string, body: string, ki
   })
 }
 
-function plannedActivity(world: WorldState, action: 'charity' | 'camp') {
-  const { reason } = activityTerms(world, action === 'camp')
-  const result = activity(world, action === 'camp')
-  const title = action === 'camp' ? '专项训练营' : '社区公益'
+function plannedActivity(world: WorldState, action: 'camp') {
+  const { reason } = activityTerms(world)
+  const result = activity(world)
+  const title = '专项训练营'
   announce(world, 'news:extra:' + action, result ? title + '已完成' : '未参加' + title, result ?? reason + '。本次没有扣费。', 'club')
 }
 
@@ -152,16 +151,16 @@ export function applyDailyAction(world: WorldState, action: ExtraAction): void {
       break
     case 'agent':
       startStory(world, 'work')
-      applyEffects(world, [{ op: 'agentTrust', delta: 2 }, { op: 'money', delta: 200 }], '商业活动')
-      announce(world, 'news:extra:agent', '经纪人带来一次商业活动', '你的经纪人安排了一次小型品牌活动，收入不高，但能增加曝光。', 'media')
+      applyEffects(world, [{ op: 'agentTrust', delta: 2 }], '讨论职业方向')
+      announce(world, 'news:extra:agent', '与经纪人讨论下一步', '经纪人会结合你的出场时间和表现，给出职业建议。', 'media')
       break
     case 'social':
       applyEffects(
         world,
         [{ op: 'teammateTrust', delta: 2 }, { op: 'morale', delta: 2 }, { op: 'fitness', delta: -2 }],
-        '队友聚会',
+        '队友合练',
       )
-      announce(world, 'news:extra:social', '和队友一起吃饭', '你参加了队友组织的聚餐，更衣室里的气氛轻松了不少。', 'club')
+      announce(world, 'news:extra:social', '与队友合练跑位', '你们练了几次交叉跑位，传球终于跟上了前插的速度。', 'club')
       break
     case 'rest':
       applyEffects(
@@ -172,19 +171,14 @@ export function applyDailyAction(world: WorldState, action: ExtraAction): void {
       announce(world, 'news:extra:rest', '把时间留给恢复', '你减少了额外训练，专注于睡眠、拉伸和恢复。', 'club')
       break
     case 'family':
-      if (!visitFamily(world, true)) {
-        announce(world, 'news:extra:family', '本周已有家庭安排', '这次没有重复结算陪伴收益。', 'club')
-        break
-      }
       startStory(world, 'family')
       applyEffects(
         world,
         [{ op: 'familyTrust', delta: 3 }, { op: 'morale', delta: 3 }, { op: 'fitness', delta: 2 }],
-        '陪伴家人',
+        '家人来电',
       )
-      announce(world, 'news:extra:family', '回家看看', '你抽时间回家陪了家人。看台上的支持，有时候比训练更能让人安心。', 'club')
+      announce(world, 'news:extra:family', '家人的赛前来电', '家里人一直在关注你的比赛。电话那头说，放开去踢，我们在看。', 'club')
       break
-    case 'charity':
     case 'camp':
       plannedActivity(world, action)
       break
