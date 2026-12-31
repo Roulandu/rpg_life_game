@@ -1,3 +1,4 @@
+import {useKit} from './ReadPlay'
 import { ContactRing } from './ContactRing'
 import { StrikerFace } from './StrikerFace'
 import { PitchGrass } from './PitchGrass'
@@ -16,6 +17,7 @@ const Stands = memo(function Stands() {
 })
 
 function UpperBody({ turn,hit }: { turn: number;hit:boolean }) {
+  const {opponent}=useKit()
   return <g transform={'rotate(' + (turn * 22 - 6) + ' 245 142)'} stroke="#09182c" strokeWidth="3" strokeLinejoin="round">
     <g aria-label="摆臂平衡" transform={'rotate('+(14-26*turn)+' 205 89)'}>
       <path d="M198 88Q184 97 181 110L170 119Q158 112 146 114L140 109L128 108L119 112L116 119L125 125L141 125Q157 139 175 139L186 131Q206 122 218 100Z" fill="#ffbd86"/>
@@ -29,12 +31,12 @@ function UpperBody({ turn,hit }: { turn: number;hit:boolean }) {
       <path d="M332 88L338 90L339 83M344 82V88" fill="none" strokeWidth="2"/>
       <path d="M331 94L341 100" stroke="white" strokeWidth="5"/>
     </g>
-    <path d="M230 61L206 69L186 99L206 114L217 100L213 145L278 145L272 102L284 118L304 97L282 68L259 61Z" fill="#fb403f" />
-    <path d="M216 87L229 120L267 142H213ZM282 69L274 101L284 117L303 98Z" fill="#a51536" stroke="none" />
+    <path d="M230 61L206 69L186 99L206 114L217 100L213 145L278 145L272 102L284 118L304 97L282 68L259 61Z" aria-label="射手球衣" fill={opponent} />
+    <path d="M216 87L229 120L267 142H213ZM282 69L274 101L284 117L303 98Z" fill="#041533" opacity=".4" stroke="none" />
     <path d="M194 95L211 106M280 108L298 90M227 65L245 81L264 65M269 74L229 114" fill="none" stroke="white" strokeWidth="6" />
     <path d="M229 40L233 63L246 73L258 63L264 37Z" fill="#cb7a63" />
     <path d="M205 70L223 65L244 84L270 66L281 70L244 95Z" fill="#f6f5fa" stroke="none"/>
-    <path d="M207 110L214 94L216 117L243 137L214 134M277 128L262 123L275 119" fill="#8b123e" stroke="none"/>
+    <path d="M207 110L214 94L216 117L243 137L214 134M277 128L262 123L275 119" fill="#031628" opacity=".52" stroke="none"/>
     <StrikerFace hit={hit} turn={turn}/>
   </g>
 }

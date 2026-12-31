@@ -1,3 +1,4 @@
+import {usePracticeClock} from './PracticeClock'
 import {CornerMark} from './CornerMark'
 import {boxWindow,boxRun} from '../../../domain'
 import {useState} from 'react'
@@ -71,15 +72,16 @@ export function CrossFlight(c:Cross) {
 function useJumpClock(moment:KeyMoment) {
   const [paused,stop]=useState(false)
   const [assisted,guide]=useState(false)
-  const {phase,reduce}=useWindup(26,paused)
+  const {phase,reduce,focus}=useWindup(26,paused)
   const free=useReadClock(phase,reduce)
-  if(!moment.id.includes(':wing:') || reduce || assisted)return {...free,guided:true}
   const watch=paused && moment.id.includes(':livefoot:')
   const controls=watch?<button className="btn-secondary min-h-11" onClick={()=>stop(false)}>恢复实时 · 看准再起跳</button>:<div className="mt-1 flex items-center justify-between gap-2 text-xs">
     <button className="btn-secondary min-h-11" onClick={()=>stop(!paused)}>{paused?'恢复实时':'定格读球'}</button>
     {paused?<button className="btn-ghost min-h-11" onClick={()=>{free.toggle();stop(false);guide(true)}}>辅助回看</button>:'看准落点，定格后从原地继续'}
   </div>
-  return {watch,time:phase,controls,guided:paused && !moment.id.includes(':cinema:')}
+  const clock=usePracticeClock(watch,phase,controls)
+  if(!moment.id.includes(':wing:') || reduce || assisted)return {...free,guided:true,focus:free.stopped?undefined:focus}
+  return {...clock,focus:paused?undefined:focus,guided:paused && !moment.id.includes(':cinema:')}
 }
 
 export function AerialRead({ moment, id, awake, submit }: {
@@ -94,7 +96,7 @@ export function AerialRead({ moment, id, awake, submit }: {
 function Jump({moment,id,awake,submit,mark}:{
   moment:KeyMoment;id:string;awake:boolean;submit:(id:string)=>void;mark:number
 }) {
-  const {time:t,controls,guided,watch} = useJumpClock(moment)
+  const {time:t,controls,guided,watch,focus} = useJumpClock(moment)
   const w=controlWindow(moment,id)
   const {curve}=w
   const power=mark || w.power
@@ -107,7 +109,7 @@ function Jump({moment,id,awake,submit,mark}:{
   }
   return <section className="mt-2">
     <p className="mb-2 text-sm font-bold">{note?note+'，看落点。':'球到额前时起跳。'}{guided && moment.id.includes(':lanes:') ? '空当在' + (target.x < 50 ? '左' : '右') + '侧。' : aerialEnd(moment)==='attack'?'看门将移动，顶向另一侧。':'避开抢点人，顶向无人一侧。'}</p>
-    <PitchGesture commit={jump}>
+    <PitchGesture clock={focus?{focus,delta:t-timing,margin,verb:'起跳'}:undefined} commit={jump}>
       <CrossFlight mark={mark} open={target.x<50?-1:1} relay={id.endsWith(':square')} delta={t-timing} margin={margin} end={aerialEnd(moment)} stage={Math.min(1.32, t / timing)} side={moment.minute % 2 ? 1 : -1} />
     </PitchGesture>
     <Timing beat={t} timing={timing} margin={margin}/>

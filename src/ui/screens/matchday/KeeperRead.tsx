@@ -15,14 +15,17 @@ export function useWindup(tempo = 18,stopped=false,windowSpec?:{timing:number;ma
   const {timing=0,margin=0}=windowSpec??{}
   const [phase, set] = useState(0)
   const offset=useRef(0)
+  const rate=useRef(1)
+  function focus(slow:boolean){rate.current=slow ? .4 : 1}
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   useEffect(() => {
     if (stopped || reduce || !window.requestAnimationFrame) return
     let frame = 0
-    let start: number | undefined
+    let last: number | undefined
     function tick(ms: number) {
-      start ??= ms-offset.current
-      offset.current=(ms-start)%(tempo*(133+(margin?margin*2+6:0)))
+      const delta=ms-(last??ms)
+      last=ms
+      offset.current=(offset.current+delta*rate.current)%(tempo*(133+(margin?margin*2+6:0)))
       const raw=offset.current/tempo
       set(margin?readBeat(raw,timing,margin):Math.min(100,Math.round(raw)))
       frame = requestAnimationFrame(tick)
@@ -30,7 +33,7 @@ export function useWindup(tempo = 18,stopped=false,windowSpec?:{timing:number;ma
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
   }, [reduce,tempo,stopped,timing,margin])
-  return { phase, reduce }
+  return { phase, reduce, focus }
 }
 
 type Props = { punch?: boolean; moment: KeyMoment; id: string; awake: boolean; submit: (id: string) => void }
@@ -44,14 +47,18 @@ function pressing(moment:KeyMoment){
   return backLine(moment) || moment.id.includes(':chase:')
 }
 
+function verb(defense:boolean){return defense?'出脚':'扑救'}
+
+function liveDefense(m:KeyMoment){return m.id==='trial-1' || m.id.includes(':livefoot:')}
+
 function actions(defense:boolean){
   return defense?['封住左路','封住右路']:['扑向左侧','扑向右侧']
 }
 
 export function KeeperRead({ moment, id, awake, submit, punch }: Props) {
   const [stopped,stop]=useState(false)
-  const { phase, reduce } = useWindup(26,stopped,defendClock(moment,id))
-  const {time:t, controls,real,watch,hide,stopped:fixed} = useReadClock(phase,reduce,moment.id.includes(':craft:'),moment.id.includes(':readback:'),{study:moment.id.includes(':cinema:'),stop,locked:moment.id.includes(':livefoot:')})
+  const { phase, reduce, focus } = useWindup(26,stopped,defendClock(moment,id))
+  const {time:t, controls,real,watch,hide,stopped:fixed} = useReadClock(phase,reduce,moment.id.includes(':craft:'),moment.id.includes(':readback:'),{study:moment.id.includes(':cinema:'),stop,locked:liveDefense(moment)})
   const { timing, radius } = controlWindow(moment, id)
   const scene=saveScene(moment) !== 'close' && !moment.sequence?.length
   const cover=useCover({moment,id,awake,submit},{beat:t,timing,paused:fixed})
@@ -62,18 +69,18 @@ export function KeeperRead({ moment, id, awake, submit, punch }: Props) {
     submit(id + '@' + x + ',57,65,' + t + (real?',51':',50') + (awake ? '!' : ''))
   }
   if (scene) {
-    return <KeeperScenarios stop={stop} punch={punch} moment={moment} id={id} awake={awake} submit={submit} phase={phase} reduce={reduce} />
+    return <KeeperScenarios focus={focus} stop={stop} punch={punch} moment={moment} id={id} awake={awake} submit={submit} phase={phase} reduce={reduce} />
   }
   const defense = pressing(moment)
   const turn = Math.min(1, t / timing)
   return <section className="my-2" aria-label="门线预判">
     <p className="mb-2 text-sm font-bold">{defense ? '看带球人重心，变向时横划封堵。' : '看支撑脚和肩膀，横划选边，摆腿时松手。'}</p>
     <FilmCue m={moment} turn={turn}/>
-    <PitchGesture commit={right=>dive(right?70:30)}>
+    <PitchGesture gloves={!defense} clock={fixed?undefined:{focus,delta:t-timing,margin:radius+3,verb:verb(defense)}} commit={right=>dive(right?70:30)}>
       <KickCloseup delta={hide?undefined:t-timing} blind={hide} margin={radius+3} defense={defense} turn={turn} direction={showSide(moment,turn,direction)} hit={hit} />
       <CoverTrace side={cover.shift}/>
     </PitchGesture>
-    <Timing beat={t} timing={timing} margin={radius+3} verb={defense?'出脚':'扑救'}/>
+    <Timing beat={t} timing={timing} margin={radius+3} verb={verb(defense)}/>
     <div className="flex items-center justify-between">{!cover.active && controls}{cover.controls}</div>
     {!hide && <p className={'my-2 text-center text-sm font-bold ' + (hit ? 'text-accent' : 'text-muted')}>{phaseText(hit, defense, t < timing)}</p>}
     {!cover.active && <DirectionLock watch={watch} take={dive} keeper={!defense}

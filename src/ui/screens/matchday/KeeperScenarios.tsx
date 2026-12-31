@@ -11,7 +11,7 @@ import { useKit } from './ReadPlay'
 import {PitchGrass} from './PitchGrass'
 import {FieldBall} from './FieldBall'
 
-type Scenario = { stop?:(v:boolean)=>void; punch?: boolean; moment: KeyMoment; id: string; awake: boolean; submit: (id: string) => void; phase: number; reduce?: boolean }
+type Scenario = { focus?:(slow:boolean)=>void; stop?:(v:boolean)=>void; punch?: boolean; moment: KeyMoment; id: string; awake: boolean; submit: (id: string) => void; phase: number; reduce?: boolean }
 
 function Arena() {
   return <>
@@ -49,7 +49,11 @@ function claimLabel(punch:boolean|undefined,cross:boolean){
   return punch ? '起跳击出' : cross ? '起跳摘球' : '倒地封堵'
 }
 
-export function KeeperScenarios({ moment, id, phase, reduce, awake, submit, punch, stop }: Scenario) {
+function focusClock(focus:Scenario['focus'],fixed:boolean|undefined,delta:number,margin:number,verb:string){
+  return fixed || !focus?undefined:{focus,delta,margin,verb}
+}
+
+export function KeeperScenarios({ focus, moment, id, phase, reduce, awake, submit, punch, stop }: Scenario) {
   const [lean, set] = useState(0)
   const {watch,time,controls,real,hide,stopped:fixed} = useReadClock(phase,reduce,moment.id.includes(':craft:'),moment.id.includes(':readback:'),{study:moment.id.includes(':cinema:'),stop,locked:moment.id.includes(':livefoot:')})
   const { run, radius, timing } = controlWindow(moment, id)
@@ -65,7 +69,7 @@ export function KeeperScenarios({ moment, id, phase, reduce, awake, submit, punc
   return <section className="my-2">
     <p className="mb-2 text-sm font-bold">{cross ? '先移向落点，等球落进黄圈时起跳。' : '先选站位，等对手把球趟离脚下再出击。'}</p>
     <FilmCue m={moment} turn={time/timing}/>
-    <PitchGesture commit={right=>go(right?1:-1)} track={set}>
+    <PitchGesture clock={focusClock(focus,fixed,time-timing,radius+3,action)} commit={right=>go(right?1:-1)} track={set}>
       <Play clock={hide?undefined:{delta:time-timing,margin:radius+3}} cross={cross} side={showSide(moment,time/timing,side)} advance={time/timing} lean={cover.shift || lean} />
       <CoverTrace side={cover.shift}/>
     </PitchGesture>
