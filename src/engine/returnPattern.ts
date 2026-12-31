@@ -24,3 +24,24 @@ function pairPresent(w:WorldState,r:MatchReport){
   const partner=w.office?.pitch?.partner
   return !!partner && passReceiver(r,side,partner)?.id===partner && !!passReceiver(r,side,partner,true)
 }
+
+
+export function recentCorner(w:WorldState,r?:MatchReport){
+  if(!r?.userPlayed || r.status!=='final' || r.fixtureId.startsWith('national:'))return
+  if(r.homeId!==w.clubId && r.awayId!==w.clubId)return
+  return r.keyMoments?.find(m=>m.outcome && m.id.startsWith('km:air:attack:'))?.minute
+}
+
+export function returnAir(ms:import('../domain').KeyMoment[],r:KeyMomentRequest,start:number,end:number){
+  const minute=r.previousAttack
+  if(!minute || r.international || r.player.position!=='CB')return
+  const i=ms.findIndex(m=>m.kind==='headerDuel')
+  if(i<0)return
+  const m=ms[i]
+  if(m.minute===minute){
+    const lo=i?ms[i-1].minute+1:start
+    const hi=i+1<ms.length?ms[i+1].minute-1:end
+    m.minute=minute-lo>hi-minute?Math.max(lo,minute-4):Math.min(hi,minute+4)
+  }
+  return minute
+}

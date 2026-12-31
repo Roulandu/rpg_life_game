@@ -10,10 +10,14 @@ export function movePass(e:PointerEvent<HTMLButtonElement>,beat:number){
   return {beat,x:e.clientX<r.left+r.width/2?24:76,cancel}
 }
 
-export function targetHint(held?:Held){
+export function targetHint(held?:Held,lane?:Lane){
   if(!held)return '按住锁定防线，左右滑动改线，松手出球。'
   if(held.cancel)return '松手取消 · 左右滑开继续选边'
-  return '已锁定防线 · 瞄准'+(held.x<50?'左路':'右路')+'，松手出球'
+  const aim='已锁定防线 · 瞄准'+(held.x<50?'左路':'右路')
+  if(!lane)return aim
+  if(lane.closes)return aim+'，两路被封，收回取消'
+  const blocked=(held.x<50?-1:1)===lane.side
+  return aim+'。中卫封'+lane.blocked+'，'+(blocked?'滑向'+lane.open+'路改线':lane.open+'路有空当')
 }
 
 export function laneHint(lane:Lane,x:number,held?:Held,arc=0){

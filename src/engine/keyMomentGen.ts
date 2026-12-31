@@ -1,4 +1,4 @@
-import {varyOpening} from './returnPattern'
+import {returnAir,varyOpening} from './returnPattern'
 import {varyKeeper,markTarget} from './saveTempo'
 import {reserveFilm,prepareBait} from './filmChallenge'
 import {tempoPool} from './tempoPool'
@@ -78,6 +78,7 @@ export interface KeyMomentRequest {
   isHome: boolean
   defendPlan?: boolean
   international?: boolean
+  previousAttack?: number
   previousKinds?: KeyMomentKind[]
   film?: FilmRead
   study?: 'L'|'R'
@@ -143,7 +144,7 @@ export function generateKeyMoments(request: KeyMomentRequest): KeyMoment[] {
     })
   }
   if(request.study) markCorner(moments,request.study)
-  setCorners(player, moments)
+  setCorners(player, moments,returnAir(moments,request,windowStart,windowEnd))
   diversifySaves(moments, request, windowStart, windowEnd)
   prepareBait(moments,request)
   if(!request.international)applyFilm(moments,request.film)
@@ -173,14 +174,15 @@ function markCorner(moments:KeyMoment[],side:string) {
   if(first)first.id+=':study'+side+':turn:'
 }
 
-function setCorners(player: Player, moments: KeyMoment[]) {
+function setCorners(player: Player, moments: KeyMoment[],prior?:number) {
   const group = positionGroup(player.position)
   const aerials = moments.filter(m => m.kind === 'headerDuel')
   for (const [i, m] of aerials.entries()) {
-    const attack = group === 'FWD' || i % 2 === 1 || (aerials.length === 1 && m.minute >= 70)
+    const attack = !prior && (group === 'FWD' || i % 2 === 1 || (aerials.length === 1 && m.minute >= 70))
     m.id = 'km:air:' + (attack ? 'attack:' : 'defend:') + m.id
     m.titleZh = attack ? '对方禁区 · 角球抢点' : '本方禁区 · 防空警报'
     m.promptZh = attack ? '队友踢出角球。抢前点攻门，还是摆渡给后点？' : '对手传中，身后就是球门。抢在中锋前面解围。'
+    if(prior)m.promptZh='上一场 '+prior+'′ 你在对方禁区争顶。现在轮到你守门前，先卡住中锋的内线。'
     m.triggerZh = m.titleZh
     m.options = optionsInPlay(m)
     m.defaultOptionId = [...m.options].sort((a,b) => b.successChance - a.successChance)[0].id

@@ -19,13 +19,19 @@ function afterSwitch(lane:Lane,mate:number,other:number){
   return lane.side===1?mate+' 号　“我拉到右边，传左！”':mate+' 号　“我换到右路了！”'
 }
 
-export function LinkCall({moment,lane,fixed}:{moment:KeyMoment;lane:Lane;fixed?:boolean}){
+export function LinkCall({moment,lane,fixed,stop}:{moment:KeyMoment;lane:Lane;fixed?:boolean;stop?:()=>void}){
   const partner=useGameStore(s=>s.world?.office?.pitch?.partner)
   const left=useReceiver()
   const right=useReceiver(true)
   if(moment.plan!=='link'|| !moment.id.includes(':wing:') || !left || !right || left.id!==partner)return null
   return <g aria-label="场上喊话" transform="translate(20 7)">
+    <g role="button" aria-label="锁住队友喊话" tabIndex={0} className="cursor-pointer"
+      onPointerDown={e=>{e.stopPropagation();stop?.()}} onPointerUp={e=>e.stopPropagation()}
+      onPointerMove={e=>e.stopPropagation()} onClick={()=>stop?.()}
+      onKeyDown={e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();stop?.()}}}>
     <path d="M0 0H425L415 39H151L127 53L131 39H0Z" fill="#071829" stroke="#d9ff57" strokeWidth="2"/>
     <text x="14" y="27" fontWeight="900" fontSize="21" fill="#f5ffb3">{voice(lane,left.number,right.number,fixed)}</text>
+    <text x="429" y="28" fontSize="18" fontWeight="900" fill="white">{fixed?'锁':'Ⅱ'}</text>
+    </g>
   </g>
 }
