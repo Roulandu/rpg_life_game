@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { DuelReplay } from './DuelReplay'
 import { DuelPitch } from './DuelPitch'
 import { ArrowRight } from 'lucide-react'
-import { sequenceView, type KeyMoment } from '../../../domain'
+import { useDeepMatch } from './DuelModes'
+import { awakening, sequenceView, type KeyMoment } from '../../../domain'
 
 export function SequenceChoices({ moment, acting, choose, practice = false, fitness = 100 }: {
   practice?: boolean
@@ -11,7 +12,8 @@ export function SequenceChoices({ moment, acting, choose, practice = false, fitn
   acting: boolean
   choose: (momentId: string, optionId: string) => void
 }) {
-  const [manual, setManual] = useState(practice)
+  const deep = useDeepMatch()
+  const [manual, setManual] = useState(practice || deep)
   const [aim, setAim] = useState('')
   const view = sequenceView(moment)
   const selected = view?.options.find(o => o.id === aim)
@@ -20,6 +22,7 @@ export function SequenceChoices({ moment, acting, choose, practice = false, fitn
     <section className="mt-3 rounded-xl border border-teal/30 bg-teal/5 p-2.5" aria-label="连续攻防">
       <SequenceHeader manual={manual} view={view}
         toggle={moment.duel && !practice ? () => { setManual(!manual); setAim('') } : undefined} />
+      <SpiritBar moment={moment} view={view} />
       {manual && !selected && <DuelReplay moment={moment} />}
       <div className="mt-2 grid grid-cols-2 gap-2">
         {view.options.map(o => (
@@ -48,7 +51,7 @@ function SequenceHeader({ toggle, manual, view }: { toggle?: () => void; manual:
       <div className="flex items-center justify-between text-xs font-semibold text-teal">
         {toggle ? <button className="min-h-11 font-bold" aria-pressed={manual}
           onClick={toggle}>{manual ? '手操中 · 切回辅助' : '连续攻防 · 开启手操'}</button> : <span>连续攻防</span>}
-        <span>{view.step === 1 ? '2–4 步' : '第 ' + view.step + ' 步'}</span>
+        <span>{view.step === 1 ? '1–4 步' : '第 ' + view.step + ' 步'}</span>
       </div>
       <div aria-live="polite">
         {view.history.length > 0 && (
@@ -71,10 +74,19 @@ function ManualControls({ moment, charged, acting, fitness, selected, submit }: 
   return <>
       {charged && <button className="btn-secondary mt-2 w-full aria-pressed:bg-gold/20"
         disabled={fitness < 4 || acting} aria-pressed={awake} onClick={() => awaken(!awake)}>
-        {awake ? '觉醒已开启' : '发动觉醒'} · 成功率 +22% · 体能 −4
+        {awake ? '觉醒已开启' : '发动觉醒'} · {moment.duel?.field ? '两次攻防后' : '本次'}体能 −4
       </button>}
       {!selected && <p className="mt-2 text-xs">先选招式，再瞄准落点。精准触球可为下一步积攒斗志。</p>}
       {selected && !acting && <DuelPitch key={selected.id} moment={moment} option={selected}
         awake={awake && charged} submit={id => { awaken(false); submit(id) }} />}
   </>
+}
+
+function SpiritBar({ moment, view }: { moment: KeyMoment; view: View }) {
+  const field = moment.duel?.field
+  if (!field) return null
+  return <div className="my-2 flex flex-wrap justify-between gap-2 text-xs font-bold">
+        <span>{view.spirit === 4 ? '觉醒已用' : view.active ? '觉醒 · 剩余 1 次' : '斗志 ' + view.spirit + ' / 2'}</span>
+        <span>{awakening[field.role][0]} · 开球体能 {Math.round(field.fitness)}</span>
+      </div>
 }

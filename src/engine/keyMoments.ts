@@ -1,5 +1,6 @@
 import { recordSignature } from './signature'
 import { duoScorer } from './partnership'
+import { settleSpirit } from './spirit'
 import { advanceSequence, automaticAction, findAction } from './sequence'
 import { clamp, displayName, round1 } from '../domain'
 import type { KeyMoment, KeyMomentOption, MatchReport, MatchSide, Player, WorldState } from '../domain'
@@ -162,7 +163,6 @@ function prepareMoment(world: WorldState, momentId: string, optionId: string): P
   if (report.status === 'live' && pending.moment.minute > report.currentMinute) {
     advanceLiveMatch(world)
   }
-  if (optionId.endsWith('!')) user.fitness -= 4
   return { report, moment: pending.moment, choice: pending.choice, user }
 }
 
@@ -211,6 +211,7 @@ export function resolveKeyMoment(
   if (!prepared) return null
   const { report, moment, choice, user } = prepared
   const play = advanceSequence(report, moment, choice, userSideOf(report, world))
+  settleSpirit(report, moment, user, !!play)
   if (moment.sequence?.length && world.fixtures[report.fixtureId]) world.fixtures[report.fixtureId].report = report
   if (!play) return report
   const outcome = evaluateOption(play.roll, choice)

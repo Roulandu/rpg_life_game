@@ -49,7 +49,7 @@ export function startUserMatch(world: WorldState, fixture: Fixture): MatchReport
   prepareDefense(world, report)
   openSequences(report)
   for (const m of keyMoments) {
-    if (m.sequence) m.duel = duelProfile(setup.user, world.office?.gift ?? talentChoices(world.seed)[0])
+    if (m.sequence) m.duel = duelProfile(setup.user, world.office?.gift ?? talentChoices(world.seed)[0], opponents?.marker, opponents?.keeper)
   }
   fixture.status = 'live'
   fixture.homeGoals = 0

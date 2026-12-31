@@ -1,25 +1,11 @@
-import { useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { actionFamily, touchTarget, type KeyMoment, type KeyMomentOption } from '../../../domain'
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { Players, type Motion } from './DuelPlayers'
+import { controlWindow, actionFamily, touchTarget, type KeyMoment, type KeyMomentOption } from '../../../domain'
 
 type Point = { x: number; y: number }
 type Props = { moment: KeyMoment; option: KeyMomentOption; awake: boolean; submit: (id: string) => void }
 
-function Athlete({ x, y, rival, shirt }: Point & { rival?: boolean; shirt: number }) {
-  const size = 0.42 + y / 290
-  const kit = rival ? '#ed5356' : '#36d6ee'
-  return <g transform={'translate(' + x + ' ' + y + ') scale(' + size + ')'}>
-    <ellipse rx="18" ry="4" fill="#082634" opacity=".54" />
-    <path d="M-6-22L-12-10L-20-7M5-22L12-14L10-2" stroke="#11283f" strokeWidth="8" fill="none" />
-    <path d="M-15-10L-21-7M10-3H17" stroke="#f4fbfe" strokeWidth="5" />
-    <path d="M-12-23L-8-39L-20-30L-28-36M8-38L16-35L21-26" stroke="#e4a173" strokeWidth="5" fill="none" />
-    <path d="M-12-22L-10-35L-18-31L-22-38L-9-46L6-46L18-39L15-31L10-33L9-22Z" fill={kit} stroke="#102938" strokeWidth="1.6" />
-    <circle cx="-2" cy="-52" r="8" fill="#e6a47a" />
-    <path d="M-12-54L-9-63L-6-61L-1-66L0-62L10-63L6-51L1-48L-8-50Z" fill="#12263a" />
-    <text x="-1" y="-28" fill="#06213a" fontSize="14" fontWeight="900" textAnchor="middle">{shirt}</text>
-  </g>
-}
-
-export function Ground({ replay = false }: { replay?: boolean }) {
+export function Ground({ motion }: { motion?: Motion }) {
   return <>
     <rect width="500" height="310" fill="#102738" />
     <path d="M0 14L250 32L500 14V77H0Z" fill="#204258" />
@@ -31,12 +17,9 @@ export function Ground({ replay = false }: { replay?: boolean }) {
       <path d="M180 67V27H320V67" strokeWidth="5" />
       <path d="M183 39H317M183 52H317M202 28V66M225 28V66M250 28V66M275 28V66M298 28V66" opacity=".45" />
     </g>
-    <Athlete x={250} y={82} rival shirt={1} />
-    <Athlete x={139} y={118} shirt={11} /><Athlete x={343} y={151} rival shirt={4} />
-    <Athlete x={225} y={181} rival shirt={5} /><Athlete x={410} y={211} shirt={9} />
-    <Athlete x={249} y={273} shirt={10} />
-    <path d="M236 197H262L249 208Z" fill="#dbff50" />
-    {!replay && <circle cx="270" cy="269" r="8" fill="white" stroke="#183748" strokeWidth="2" />}
+    <Players motion={motion} />
+    {!motion && <path d="M236 197H262L249 208Z" fill="#dbff50" />}
+    {!motion && <circle cx="270" cy="269" r="8" fill="white" stroke="#183748" strokeWidth="2" />}
   </>
 }
 
@@ -50,26 +33,39 @@ const hints = { ice: '绕开门将，瞄准球门空侧', burst: '斜切，避�
 export function DuelPitch({ moment, option, awake, submit }: Props) {
   const t = touchTarget(moment, option.id)
   const [cursor, move] = useState({ x: 50, y: 86 })
+  const w = controlWindow(moment, option.id)
+  const [advanced, expand] = useState(!!moment.sequence?.length && !!moment.duel?.field)
+  const [settings, adjust] = useState([65, 50, 50])
+  const [held, hold] = useState<number>()
+  const pending = useRef<{ point: Point; elapsed: number } | null>(null)
+  function release() {
+    const input = pending.current
+    pending.current = null
+    if (input) strike(input.point, input.elapsed)
+  }
+  const surface = usePitchSurface()
   const color = awake ? '#ffdb59' : '#daff52'
-  function strike(p: Point) {
+  function strike(p: Point, elapsed = 0) {
     if (p.x < 0 || p.x > 100 || p.y < 0 || p.y > 100) return
-    submit(option.id + '@' + p.x + ',' + p.y + (awake ? '!' : ''))
+    const inputs = elapsed > 180 && advanced ? charge(elapsed, settings[2]) : settings
+    const values = advanced ? inputs : [w.power, w.timing, w.curve]
+    const detail = moment.duel?.field ? ',' + values.join(',') : ''
+    submit(option.id + '@' + p.x + ',' + p.y + detail + (awake ? '!' : ''))
   }
-  function key(e: KeyboardEvent) {
-    if (!['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) return
-    e.preventDefault()
-    if (e.key === 'Enter' || e.key === ' ') return strike(cursor)
-    const x = cursor.x + (e.key === 'ArrowLeft' ? -4 : e.key === 'ArrowRight' ? 4 : 0)
-    const y = cursor.y + (e.key === 'ArrowUp' ? -4 : e.key === 'ArrowDown' ? 4 : 0)
-    move({ x: Math.max(0, Math.min(100, x)), y: Math.max(0, Math.min(100, y)) })
-  }
+  const key = aimKeys(cursor, move, strike)
   return <div className="mt-2">
     <p className="mb-2 text-sm font-bold">{hints[actionFamily(option.id)]}{t.boost && ' · 天赋生效'}</p>
-    <svg viewBox="0 0 500 310" role="button" aria-label="瞄准目标，方向键移动，回车确认" tabIndex={0}
+    <svg ref={surface} viewBox="0 0 500 310" role="button" aria-label="瞄准目标，方向键移动，回车确认" tabIndex={0}
       className="block w-full touch-none cursor-crosshair rounded-xl focus-visible:ring-2 focus-visible:ring-teal"
-      onKeyDown={key} onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); move(point(e)) }}
-      onPointerMove={e => { if (e.buttons) move(point(e)) }} onPointerUp={e => strike(point(e))}>
+      onKeyDown={key} onPointerDown={e => { pending.current = null; e.currentTarget.setPointerCapture(e.pointerId); hold(e.timeStamp); move(point(e)) }}
+      onPointerMove={e => { if (e.buttons) move(point(e)) }} onPointerCancel={() => { pending.current = null; hold(undefined) }}
+      onPointerUp={e => {
+        if (held != null) pending.current = { point: point(e), elapsed: e.timeStamp - held }
+        hold(undefined)
+      }}
+      onClick={release} onTouchEnd={release}>
       <Ground />
+      <Lanes target={t} id={option.id} bend={advanced ? settings[2] - 50 : 0} />
       <g stroke={color} fill={color}>
         <circle cx={t.x * 5} cy={t.y * 3.1} r={t.radius * 5} fillOpacity=".22" strokeWidth="3" />
         <circle cx={t.x * 5} cy={t.y * 3.1} r="5" />
@@ -77,6 +73,76 @@ export function DuelPitch({ moment, option, awake, submit }: Props) {
         <circle cx={cursor.x * 5} cy={cursor.y * 3.1} r="10" fill="none" stroke="white" strokeWidth="3" />
       </g>
     </svg>
+    {moment.duel?.field && <div className="mt-2 text-sm">
+      <div className="flex items-center justify-between gap-2">
+        <span>{w.covered ? '对手觉醒 · 提前出脚' : '防线松动'} · {w.run}路</span>
+        <button className="btn-secondary min-h-11" aria-expanded={advanced} onClick={() => expand(!advanced)}>
+          {advanced ? '辅助蓄力' : '进阶操控'}
+        </button>
+      </div>
+      {advanced && <ControlPad settings={settings} adjust={adjust} held={held}
+        targets={[w.power, w.timing, w.curve]} />}
+    </div>}
     <p className="mt-1 text-xs leading-5 text-muted">拖动瞄准，松手出脚。也可直接点亮圈，或用方向键和回车。</p>
   </div>
+}
+
+function charge(elapsed: number, curve: number) {
+  const power = Math.min(100, Math.round(elapsed / 9))
+  const timing = Math.round(50 - 50 * Math.cos(elapsed * Math.PI / 450))
+  return [power, timing, curve]
+}
+
+function ControlPad({ settings, adjust, targets, held }: {
+  settings: number[]; adjust: (values: number[]) => void; targets: number[]; held?: number
+}) {
+  const [live, display] = useState<number[]>()
+  useEffect(() => {
+    if (held == null) return
+    const timer = window.setInterval(() => display(charge(performance.now() - held, settings[2])), 32)
+    return () => window.clearInterval(timer)
+  }, [held, settings])
+  const values = held == null ? settings : live ?? settings
+  return <div className="mt-2 rounded-xl bg-card-2 px-3 py-2 text-xs">
+    长按球场蓄力，看准时机松手。也可调整滑杆后轻点落点。
+    {['力度', '时机', '弧线'].map((name, i) =>
+      <label className="flex min-h-11 items-center gap-2" key={name}>
+        {name}<input type="range" aria-label={name} className="h-11 w-0 flex-1 accent-teal" min={0} max={100}
+          value={values[i]} onChange={e => adjust(settings.map((v, j) => i === j ? +e.target.value : v))} />
+        <span className="w-20 tabular-nums">{values[i]} / 目标 {targets[i]}</span>
+      </label>)}
+  </div>
+}
+
+function aimKeys(cursor: Point, move: (p: Point) => void, strike: (p: Point) => void) {
+  return function key(e: KeyboardEvent) {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) return
+    e.preventDefault()
+    if (e.key === 'Enter' || e.key === ' ') return strike(cursor)
+    const x = cursor.x + (e.key === 'ArrowLeft' ? -4 : e.key === 'ArrowRight' ? 4 : 0)
+    const y = cursor.y + (e.key === 'ArrowUp' ? -4 : e.key === 'ArrowDown' ? 4 : 0)
+    move({ x: Math.max(0, Math.min(100, x)), y: Math.max(0, Math.min(100, y)) })
+  }
+}
+
+// 原生触摸结束后屏蔽合成点击，避免回放切换时误触下方新出现的按钮。
+function usePitchSurface() {
+  const surface = useRef<SVGSVGElement>(null)
+  useEffect(() => {
+    const node = surface.current!
+    const suppressTap = (e: TouchEvent) => e.preventDefault()
+    node.addEventListener('touchend', suppressTap, { passive: false })
+    return () => node.removeEventListener('touchend', suppressTap)
+  }, [])
+  return surface
+}
+
+function Lanes({ target: t, id, bend }: { target: Point; id: string; bend: number }) {
+  return <>
+      {actionFamily(id) === 'vision' && <path
+        d={(t.x < 50 ? 'M139 118L' : 'M410 211L') + t.x * 5 + ' ' + t.y * 3.1}
+        stroke="#6ff3ff" strokeWidth="4" strokeDasharray="8 4" />}
+      <path d={'M270 269Q' + (t.x * 5 + bend * 2) + ' 180 ' + t.x * 5 + ' ' + t.y * 3.1}
+        stroke="#fff" opacity=".75" strokeWidth="2" fill="none" strokeDasharray="4 6" />
+  </>
 }
