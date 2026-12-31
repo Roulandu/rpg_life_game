@@ -46,18 +46,19 @@ export function Dribble({moment,id,awake,submit}:Props) {
   const [preview,trace]=useState<number>()
   const [step,feint]=useState<Move>()
   const beat=step?.beat ?? (reduce?50:phase)
-  function take(x:number) {
+  function take(x:number,combo?:number) {
     trace(undefined)
-    if (!step) return feint({beat,feint:x<50?20:80})
-    submit(id+'@'+[x,31,65,beat,step.feint].join(',')+(awake?'!':''))
+    const chosen=step?.feint??combo
+    if (!chosen) return feint({beat,feint:x<50?20:80})
+    submit(id+'@'+[x,31,65,beat,chosen].join(',')+(awake?'!':''))
   }
-  const {message,events,reset}=useCutGesture(!!step,take,trace)
-  const hint=step?(step.feint===20?'已左晃':'已右晃')+'，看重心，再划一次切入。':'先向一边虚晃，再从空隙趟过。可以在球场上划两次。'
+  const {message,events,reset,fake}=useCutGesture(!!step,take,trace)
+  const hint=step?(step.feint===20?'已左晃':'已右晃')+'，看重心，再划一次切入。':'从脚下的球开始，先晃向一侧，再反向切入。可一笔折返，也可划两次。'
   return <section className="my-2" aria-label="带球过人">
     <p className="mb-2 min-h-10 text-sm font-bold" role="status">{message || hint}</p>
-    <svg viewBox="0 0 500 310" className="w-full touch-none rounded-xl" role="img" aria-label="虚晃与防守补位"
+    <svg viewBox="0 0 500 310" className="w-full touch-none select-none rounded-xl" role="img" aria-label="虚晃与防守补位"
       {...events}>
-      <Standoff preview={preview} moment={moment} beat={beat} feint={step?.feint??50}/>
+      <Standoff preview={preview} moment={moment} beat={beat} feint={step?.feint??fake??50}/>
     </svg>
     <div className="mt-2 flex gap-1">
       {(step?[22,50,78]:[20,80]).map(x=><button className="btn-secondary min-h-12 flex-1 px-1 text-sm"

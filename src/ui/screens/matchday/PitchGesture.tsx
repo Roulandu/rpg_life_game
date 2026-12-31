@@ -38,9 +38,9 @@ export function PitchGesture({children,commit,track,clock,gloves}:Props) {
     if(submit && dir) commit(dir>0)
     else track?.(0)
   }
-  return <div className="relative select-none touch-pan-y" aria-label="滑动选边，松手行动"
+  return <div className="relative select-none touch-none" aria-label="滑动选边，松手行动"
     onPointerDown={hold} onPointerMove={follow} onPointerUp={e=>release(e,true)}
-    onPointerCancel={e=>release(e)} onLostPointerCapture={e=>release(e)}>
+    onPointerCancel={e=>release(e)} onLostPointerCapture={e=>{if(e.target===e.currentTarget)release(e)}}>
     {children}
     {gloves && <GloveView side={side}/>}
     {clock && !active && <span className="pointer-events-none absolute bottom-1.5 right-1.5 rounded bg-slate-950/80 px-2 py-1 text-xs font-bold text-white">按住减速 · 划向一侧</span>}

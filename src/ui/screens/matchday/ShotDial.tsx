@@ -2,7 +2,7 @@ import {useMemo} from 'react'
 import {keeperPose,strikeStyle,type KeyMoment} from '../../../domain'
 import {BallWindow} from './PowerShot'
 
-function gate(m:KeyMoment,id:string,fake:number){
+export function gate(m:KeyMoment,id:string,fake:number){
   const technique=strikeStyle(m,id)
   if(technique)return technique
   let start=-1,end=-1

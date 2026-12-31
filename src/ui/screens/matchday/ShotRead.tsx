@@ -178,7 +178,7 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
   }
   const ready=duel && <><div className="my-1 text-xs font-bold text-lime-300">只锁方向，时机仍在走 · 确认时才出脚</div>
     <ChipRead m={moment} id={id} beat={beat}/><StrikeTime style={style} beat={beat}/></>
-  const stamp=<FrameLabel live={duel} hint={keeper.hint} beat={beat}/>
+  const stamp=<FrameLabel m={moment} id={id} fake={fake} live={duel} hint={keeper.hint} beat={beat}/>
   const locked=useShotAim(moment,shoot,()=>freeze(undefined),power,{style,ready,stamp,press:frame.press})
   const quick=direct(duel,paused,locked.staged,locked.point)
   const {drag,events}=useQuickStrike({distance:distanceFor(style,id),power,change,quick,watch,focus,freeze,beat,kick:shoot,aim:locked.aim,staged:locked.staged})

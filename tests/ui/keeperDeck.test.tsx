@@ -31,3 +31,18 @@ it('四角扑救沿用左列、右列，并允许定格读球后恢复',()=>{
   fireEvent.click(screen.getByText('左下角'))
   expect(submit.mock.calls[0][0]).toMatch(/@22,76,65,\d+,62/)
 })
+
+
+it('门线四角也可以定格预选，并由原键亲自扑出',()=>{
+  const submit=vi.fn()
+  render(<GloveSave moment={keeper('close:glove')} id="kick:1:block" submit={submit}/>)
+  const key=screen.getByText('右下角')
+  fireEvent.click(screen.getByText('定格读球'))
+  fireEvent.click(screen.getByRole('button',{name:'预选右下角'}))
+  expect(key).toBeDisabled()
+  fireEvent.click(screen.getByText(/恢复实时/))
+  expect(submit).not.toHaveBeenCalled()
+  expect(screen.getByText('现在扑右下角')).toBe(key)
+  fireEvent.click(key)
+  expect(submit).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/@78,76,65,\d+,62/))
+})
