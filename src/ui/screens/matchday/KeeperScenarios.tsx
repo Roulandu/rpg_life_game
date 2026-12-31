@@ -61,7 +61,7 @@ export function KeeperScenarios({ moment, id, phase, reduce, awake, submit, punc
     <PitchGesture commit={right=>go(right?1:-1)} track={set}>
       <Play clock={hide?undefined:{delta:time-timing,margin:radius+3}} cross={cross} side={showSide(moment,time/timing,side)} advance={time/timing} lean={lean} />
     </PitchGesture>
-    {!blind && <Timing beat={time} timing={timing} margin={radius+3} verb="出击"/>}
+    <Timing beat={time} timing={timing} margin={radius+3} verb="出击"/>
     {controls}
     <div className="mt-2 grid grid-cols-[1fr_1.4fr_1fr] gap-1">
       <button aria-pressed={lean < 0} className="btn-secondary min-h-12 aria-pressed:bg-teal/20" onClick={() => set(-1)}>左移</button>

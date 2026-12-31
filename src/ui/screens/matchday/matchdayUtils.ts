@@ -1,4 +1,4 @@
-import type { KeyMoment, MatchSide } from '../../../domain'
+import { defenseCredit,type KeyMoment,type MatchSide } from '../../../domain'
 
 export interface Momentum {
   rating: number
@@ -34,7 +34,7 @@ export function eventSideLabel(side: MatchSide | undefined): '主' | '客' | nul
 export function momentDelta(moment: KeyMoment): Momentum {
   const outcome = moment.outcome
   if (!outcome) return { rating: 0, morale: 0, coach: 0 }
-  return { rating: outcome.ratingDelta, morale: outcome.moraleDelta, coach: outcome.coachDelta }
+  return { rating: outcome.ratingDelta+(defenseCredit(moment)?.delta??0), morale: outcome.moraleDelta, coach: outcome.coachDelta }
 }
 
 export function momentumOf(moments: KeyMoment[]): Momentum {

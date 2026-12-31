@@ -1,0 +1,34 @@
+import {outsideFrame,overBar,parseTouch,type KeyMoment} from '../../../domain'
+import {shotMotion} from './PowerShot'
+
+export function impact(m:KeyMoment,id:string,success:boolean,t:number) {
+  const a=parseTouch(id)!
+  const high=!success && overBar(m,id,a)
+  const wide=!success && outsideFrame(a)
+  const save=!success && !wide && !high
+  const tx=40+(a.x-36)*15
+  const ty=high?-18:38+(a.y-8)*7
+  const flight=Math.min(1,t/.82)
+  const {lift,bend}=shotMotion(m,id,flight)
+  const x=250+(tx-250)*flight+(a.x<50?bend:-bend)
+  const y=236+(ty-236)*flight-lift
+  const label=success?'球网受力':high?'飞越横梁':wide?'偏出球门':'手套触球'
+  return {x,y,tx,ty,label,catchAt:save?{x:tx,y:ty}:undefined,flight,success}
+}
+
+export function ShotImpact({result,t}:{result:ReturnType<typeof impact>;t:number}) {
+  const {tx,ty,success,catchAt,label}=result
+  if (t<.79)return null
+  const stretch=Math.sin(Math.min(1,(t-.79)/.21)*Math.PI)*18+7
+  return <g aria-label={label}>
+    {success && <g fill="none" stroke="#eafcff" strokeWidth="2" opacity=".94">
+      {[-2,-1,0,1,2].map(i=><g key={i}>
+        <path d={'M'+(tx+i*17)+' 38Q'+(tx+i*22+(tx<250?-stretch:stretch))+' '+ty+' '+(tx+i*17)+' 155'}/>
+        <path d={'M40 '+(ty+i*10)+'Q'+tx+' '+(ty+i*10-stretch)+' 460 '+(ty+i*10)}/>
+      </g>)}
+    </g>}
+    {(success || catchAt) && <g transform={'translate('+tx+' '+ty+')'} fill="none" stroke={success?'#e8ff60':'#fff'} strokeWidth="4">
+      <path d="M-40 -21L-12 -8M-12 -19L-24 -48M32 -34L11 -13M47 7L15 4M-42 17L-13 7"/>
+    </g>}
+  </g>
+}

@@ -1,3 +1,4 @@
+import {twoSteps} from './ReadWindow'
 import {useEffect,useState} from 'react'
 import {ChevronLeft,ChevronRight,Play,Pause,RotateCcw} from 'lucide-react'
 import {displayName,finalBall,parseTouch,type KeyMoment,type MatchReport} from '../../../domain'
@@ -11,6 +12,8 @@ function caption(m:KeyMoment) {
   const o=m.outcome!
   if (o.goal) return '进球'
   if (o.assist) return '助攻'
+  const mixed=twoSteps(m)
+  if(mixed)return mixed
   if (!o.success) return '失手'
   if (finalBall(m,o.optionId)) return '传到'
   if (m.kind==='save') return '扑救'
@@ -22,7 +25,7 @@ function image(m:KeyMoment):Pose {
   const o=m.outcome!
   if (o.goal) return 'goal'
   if (o.assist) return 'assist'
-  if (!o.success) return m.kind==='save'?'beaten':'miss'
+  if (!o.success && !twoSteps(m)) return m.kind==='save'?'beaten':'miss'
   if (m.kind==='save') return 'gloves'
   return m.kind==='duel'?'tackle':'read'
 }

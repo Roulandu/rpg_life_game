@@ -66,6 +66,9 @@ async function matchday(page) {
         selected = true
       } else if (selected) {
         await skip.click()
+        await button(page, '继续手操').click()
+        await skip.click()
+        await button(page, '确认托管本场').click()
         await exit.waitFor()
       } else {
         await button(page, '展开计算依据').click()

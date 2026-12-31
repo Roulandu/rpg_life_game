@@ -1,5 +1,5 @@
 import type { KeyMoment, MatchReport } from '../../../domain'
-import { aimedOption, sequenceView } from '../../../domain'
+import { defenseCredit,aimedOption, sequenceView } from '../../../domain'
 import type { LivePlayback } from '../../../store'
 import { ScoreBridge } from './ScoreBridge'
 import { CutIn } from './CutIn'
@@ -16,6 +16,16 @@ import { momentDelta } from './matchdayUtils'
 
 function percent(value: number): string {
   return `${Math.round(value * 100)}%`
+}
+
+function DefensePoints({moment}:{moment:KeyMoment}) {
+  const first=defenseCredit(moment)
+  if(!first?.delta || !moment.outcome)return null
+  const format=(v:number)=>(v>=0?'+':'')+v.toFixed(1)
+  const last=first.outlet===undefined?'后续处理':'出球'
+  return <p className="mt-2 text-xs font-bold text-muted">
+    防守 {format(first.delta)}　{last} {format(moment.outcome.ratingDelta)}　·　位置贡献另计
+  </p>
 }
 
 function ResultBody({
@@ -36,6 +46,7 @@ function ResultBody({
       <div aria-label="本回合影响" className="mt-3 flex flex-wrap gap-2">
         <MomentumChips momentum={momentDelta(moment)} />
       </div>
+      <DefensePoints moment={moment}/>
       <details className="mt-1 text-xs text-muted">
         <summary className="min-h-11 cursor-pointer py-3 font-semibold">判定详情</summary>
         <p>{option.labelZh} · 成功率 {percent(option.successChance)}</p>
