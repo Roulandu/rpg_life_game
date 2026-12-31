@@ -1,4 +1,4 @@
-import { passAudition, positionGroup, plans, type CareerAction, type KeyMoment, type MatchMemory, type MatchReport, type WorldState } from '../domain'
+import { protectsGoal, passAudition, positionGroup, plans, type CareerAction, type KeyMoment, type MatchMemory, type MatchReport, type WorldState } from '../domain'
 
 type Command = Extract<CareerAction, { type: 'controlMode' | 'gamePlan' | 'nextPlay' | 'earnMinutes' }>
 
@@ -56,7 +56,7 @@ export function preparePlan(w: WorldState, r: MatchReport) {
   const role = positionGroup(w.players[w.playerId].position)
   const defending = role === 'GK' || role === 'DEF'
   const slot = r.keyMoments?.find(m => m.sequence &&
-    ['save', 'duel', 'headerDuel', 'clearance'].includes(m.kind) === defending)
+    protectsGoal(m) === defending)
   if (!slot) return
   setRoute(w, r, slot, last)
 }

@@ -1,3 +1,4 @@
+import { protectsGoal, aerialEnd } from './situations'
 import { liveShot, outsideFrame } from './shotRead'
 import { plans } from './pitchStory'
 import { styleFamily } from './mastery'
@@ -79,8 +80,26 @@ function planMove(m: KeyMoment, stage: Stage): Move[] {
   return [[id, label, 0.9, 'counter', 'press', '回传稳住球权', '回传被截']]
 }
 
+function aerialChoices(m: KeyMoment, stage: Stage): Move[] | undefined {
+  const end = aerialEnd(m)
+  if (!end || (stage !== 'attack' && stage !== 'defend')) return
+  const plan = planMove(m, stage)
+  if (end === 'attack') return [
+    ['shoot','头球攻门',.36,'done','done','头球破门','头球偏出','goal'],
+    ['square','后点摆渡',.41,'done','done','摆渡助攻','摆渡被破坏','assist'],
+    ...plan,
+  ]
+  return [
+    ['anticipate','抢先解围',.69,'counter','done','把球顶出禁区','没能顶远'],
+    ['block','卡住落点',.76,'counter','done','卡住对方中锋','对手抢先碰球'],
+    ...plan,
+  ]
+}
+
 function available(m: KeyMoment, stage: Stage) {
   const field = m.duel?.field
+  const aerial = aerialChoices(m, stage)
+  if (aerial) return aerial
   if (!field) return moves[stage]
   const extra = [...planMove(m, stage), ...(field.fitness >= 35 ? special(m, stage) : [])]
   if (stage !== 'attack') return [...moves[stage], ...extra]
@@ -194,7 +213,7 @@ export function sequenceView(m: KeyMoment) {
   if (!m.sequence) return null
   const history: string[] = []
   let spirit = m.duel?.field?.carry ?? 0
-  let stage: Stage = ['save', 'duel', 'headerDuel', 'clearance'].includes(m.kind) ? 'defend' : 'attack'
+  let stage: Stage = protectsGoal(m) ? 'defend' : 'attack'
   let last: ReturnType<typeof resolveStep>
   for (let i = 0; i < m.sequence.length; i++) {
     last = resolveStep(m, stage, i, spirit)

@@ -22,14 +22,14 @@ export function useWindup() {
   return { phase, reduce }
 }
 
-type Props = { moment: KeyMoment; id: string; awake: boolean; submit: (id: string) => void }
+type Props = { punch?: boolean; moment: KeyMoment; id: string; awake: boolean; submit: (id: string) => void }
 
 function phaseText(hit: boolean, defense: boolean, early: boolean) {
   if (hit) return defense ? '变向！' : '起脚！'
   return early ? '助跑中' : '看下一次摆腿'
 }
 
-export function KeeperRead({ moment, id, awake, submit }: Props) {
+export function KeeperRead({ moment, id, awake, submit, punch }: Props) {
   const { phase, reduce } = useWindup()
   const [manual, setTiming] = useState(50)
   const { timing, radius } = controlWindow(moment, id)
@@ -40,7 +40,7 @@ export function KeeperRead({ moment, id, awake, submit }: Props) {
     submit(id + '@' + x + ',57,65,' + t + ',50' + (awake ? '!' : ''))
   }
   if (saveScene(moment) !== 'close' && !moment.sequence?.length) {
-    return <KeeperScenarios moment={moment} id={id} awake={awake} submit={submit} phase={phase} reduce={reduce} />
+    return <KeeperScenarios punch={punch} moment={moment} id={id} awake={awake} submit={submit} phase={phase} reduce={reduce} />
   }
   const defense = backLine(moment)
   const turn = Math.min(1, t / timing)
