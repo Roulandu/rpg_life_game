@@ -15,6 +15,8 @@ function PairStats({ pair, world }: { pair: Partnership; world: WorldState }) {
       <div className="my-2 h-1.5 overflow-hidden rounded-full bg-line">
         <div className="h-full rounded-full bg-teal" style={{ width: level + '%' }} />
       </div>
+      {level >= 60 && world.players[world.playerId].position !== 'GK' && <p className="mb-1 text-teal">交叉换位已解锁 · 同场时搭档可为你做球</p>}
+      {world.players[pair.id]?.injury && <p>搭档伤停，复出后再一起训练。</p>}
       <p className="text-muted">合练 {pair.training} 天 · 同场 {pair.games} 场 · 连线 {pair.links} 球 · 重逢 {pair.reunions} 次</p>
     </div>
   )
@@ -68,7 +70,7 @@ export function PartnerCard({ world }: { world: WorldState }) {
       {open && <div className="my-3">
         <p className="text-xs leading-relaxed text-muted">
           合练每天 +4，同场 +6，互相助攻每球 +4。默契达到 30 点，俱乐部同场时可在运动战中选择「黄金连线」。
-          恢复课和伤停期间暂停合练，换搭档保留记录。
+          默契达到 60 点，非门将解锁「交叉换位」，搭档回做，你来射门。恢复课和伤停期间暂停合练，换搭档保留记录。
         </p>
         <PartnerPicker world={world} />
         {duo.pairs.filter(p => p !== active).map(p => <PairStats key={p.id} pair={p} world={world} />)}

@@ -8,7 +8,7 @@ import { chooseShirt } from './shirts'
 import { applyCaptaincy, handOver } from './captaincy'
 import { acceptPlan, reviewCoach } from './coaching'
 import { choosePartner } from './partnership'
-import { rivalChallenge } from './rival'
+import { replyToRival, rivalChallenge } from './rival'
 import { renewStaff, staffSession, offSeasonTeam } from './staffContracts'
 import { staffTalk } from './staffRoster'
 import { startStory } from './afterHours'
@@ -81,6 +81,7 @@ function apply(w: WorldState, action: CareerAction) {
 }
 
 function dispatch(w: WorldState, action: CareerAction) {
+  if (action.type === 'rivalReply') return replyToRival(w, action.reply)
   if (action.type === 'rivalChallenge') return rivalChallenge(w)
   if (action.type === 'renewStaff') return renewStaff(w, action.id)
   if (action.type === 'staffSession') return staffSession(w, action.id)

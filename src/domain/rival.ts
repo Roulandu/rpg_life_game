@@ -9,6 +9,10 @@ export const rivalSchema = z.object({
   id: text, name: text, country: text, club: text, initial: z.number().min(0).max(100), since: count,
   wins: count, draws: count, losses: count, together: count, national: count,
   challenge: z.literal(true).optional(),
+  arc: z.object({
+    seen: z.array(text).max(4096).refine(ids => new Set(ids).size === ids.length),
+    state: z.enum(['open', 'lost', 'rematch', 'peace', 'decline', 'avenged', 'failed']),
+  }).strict().optional(),
   lastMatch: text.optional(), lastSeason: count.optional(), retired: count.optional(),
   honors: z.array(text).max(120), transfers: z.array(text).max(80), meetings: z.array(text).max(12),
 }).strict()
@@ -44,7 +48,7 @@ export function chooseRival(user: Player, clubs: Record<string, Club>, players: 
   if (!p) return undefined
   const rival: Rival = {
     id: p.id, name: p.nameZh, country: p.nationality, club: clubs[p.clubId].nameZh, initial: overall(p), since: season,
-    wins: 0, draws: 0, losses: 0, together: 0, national: 0, honors: [], transfers: [], meetings: [],
+    arc: { seen: [], state: 'open' }, wins: 0, draws: 0, losses: 0, together: 0, national: 0, honors: [], transfers: [], meetings: [],
   }
   return rival
 }
@@ -70,9 +74,16 @@ function validPerson(w: WorldState, r: Rival) {
   return p?.id === r.id && !p.isUser && p.nameZh === r.name && p.nationality === r.country
 }
 
+function validArc(r: Rival) {
+  if (!r.arc || r.arc.state === 'open') return true
+  if (!r.losses || !r.arc.seen.length) return false
+  if (r.arc.state === 'avenged') return r.wins > 0 && r.arc.seen.length > 1
+  return r.arc.state !== 'failed' || (r.draws + r.losses >= 2 && r.arc.seen.length > 1)
+}
+
 export function validRival(w: WorldState) {
   const r = w.office?.rival
   if (!r) return Object.keys(w.clubs).length < 2
   if (r.id === w.playerId || r.since > w.season || !validSource(w, r)) return false
-  return validPerson(w, r)
+  return validArc(r) && validPerson(w, r)
 }

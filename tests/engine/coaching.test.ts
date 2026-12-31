@@ -136,3 +136,19 @@ it('三季任期到期可平稳交接，按本任哲学给专项成长加成，�
   expect(w.office!.coaching!.changes).toHaveLength(1)
   expect(w.office!.coaching!.changes[0]).toMatchObject({ previous: id, reason: '任期届满' })
 })
+
+it('第六课传授一次位置绝技，同日重入无奖励', () => {
+  const w = readyWorld()
+  const id = w.clubs[w.clubId].coach.id
+  const focus = coachProfile(w.seed, id).focus
+  careerAction(w, { type: 'coachPlan', id })
+  for (let d = 1; d <= 6; d++) {
+    w.day = d
+    coachingLesson(w, focus)
+  }
+  const p = w.players[w.playerId]
+  expect(p.moves?.filter(m => m.level === 1)).toHaveLength(1)
+  const moves = structuredClone(p.moves)
+  coachingLesson(w, focus)
+  expect(p.moves).toEqual(moves)
+})

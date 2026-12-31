@@ -38,7 +38,7 @@ export function CoachingPlan({ world }: { world: WorldState }) {
         <div className="card-soft space-y-1 p-3">
           <p className="font-medium text-teal">看重{ATTR_LABELS[info.attr]} · 选人评分 {score > 0 ? '+' : ''}{score}</p>
           <p>{TRAINING_LABELS[info.focus]}成长 +8%。完成 6 次该专项训练，转型为{info.role}。</p>
-          <p className="text-muted">每课增加信任，结业后{ATTR_LABELS[info.attr]} +1（上限 96），本任主帅选人评分另加 2 分。</p>
+          <p className="text-muted">每课增加信任，结业后{ATTR_LABELS[info.attr]} +1（上限 96），本任主帅选人评分另加 2 分。若有达到门槛的未学绝技，主帅会亲授一招。</p>
         </div>
         {plan
           ? <p className="text-teal">已完成 {plan.lessons}/6 课 · {plan.lessons === 6 ? '转型完成' : '请在周计划安排' + TRAINING_LABELS[info.focus]}</p>

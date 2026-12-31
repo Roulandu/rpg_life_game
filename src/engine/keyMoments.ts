@@ -1,5 +1,5 @@
 import { recordSignature } from './signature'
-import { duoScorer } from './partnership'
+import { duoScorer, relayPartner } from './partnership'
 import { settleSpirit } from './spirit'
 import { advanceSequence, automaticAction, findAction } from './sequence'
 import { clamp, displayName, round1 } from '../domain'
@@ -152,6 +152,7 @@ interface PreparedMoment {
 function prepareMoment(world: WorldState, momentId: string, optionId: string): PreparedMoment | null {
   const report = world.lastMatch
   if (!report) return null
+  if (optionId.startsWith('relay:') && !relayPartner(world, report, optionId)) return null
   if (optionId.startsWith('duo:') && !duoScorer(world, report, optionId)) return null
   const pending = findPendingOption(report, momentId, optionId)
   if (!pending) return null
@@ -221,13 +222,8 @@ export function resolveKeyMoment(
     textZh: play.text ? displayName(user) + '：' + play.text : outcomeText(moment, choice, outcome.success, displayName(user)),
   }
   if (choice.signature) recordSignature(world, report, moment)
-  const partner = duoScorer(world, report, optionId)
-  if (partner) {
-    moment.outcome.textZh = outcome.success
-      ? displayName(user) + '送出直塞，' + displayName(partner) + '破门！两人击掌完成双人庆祝。'
-      : displayName(partner) + '前插，传球被后卫拦截。'
-  }
   const settlement = { world, report, moment, user, outcome }
+  describeCombination(settlement, optionId)
   return report.status === 'live'
     ? settleLiveMoment(settlement, options)
     : settleFinalMoment(settlement)
@@ -269,4 +265,15 @@ export function finalizeMatchday(world: WorldState): MatchReport | null {
   refreshMatchNews(world, report, displayName(user))
   refreshScoreTimeline(report)
   return report
+}
+
+function describeCombination({ world, report, moment, user, outcome }: MomentSettlement, optionId: string) {
+  const relay = relayPartner(world, report, optionId)
+  if (relay) moment.outcome!.textZh = displayName(relay) + (outcome.success ? '背身回做，你交叉跑位破门！' : '尝试回做，球被断下。')
+  const partner = duoScorer(world, report, optionId)
+  if (partner) {
+    moment.outcome!.textZh = outcome.success
+      ? displayName(user) + '送出直塞，' + displayName(partner) + '破门！两人击掌完成双人庆祝。'
+      : displayName(partner) + '前插，传球被后卫拦截。'
+  }
 }

@@ -51,6 +51,44 @@ function settleChallenge(w: WorldState, report: MatchReport, r: Rival, score: nu
   return passed ? ' · 挑战成功，自信 +3' : ' · 挑战未达成，自信 −1'
 }
 
+const replies = {
+  rematch: '约定复仇，下次直接取胜自信 +4，否则 −2',
+  peace: '握手和解，士气 +2',
+  decline: '拒绝约战，专注自己的训练',
+}
+
+export function replyToRival(w: WorldState, reply: keyof typeof replies) {
+  const r = w.office?.rival
+  if (r?.arc?.state !== 'lost' || r.retired || !r.losses || !Object.hasOwn(replies, reply)) return null
+  r.arc.state = reply
+  const p = w.players[w.playerId]
+  if (reply === 'peace') p.morale = clamp(p.morale + 2, 0, 100)
+  return r.name + ' · ' + replies[reply]
+}
+
+function settleReply(w: WorldState, r: Rival, score: number) {
+  const arc = r.arc!
+  if (arc.state !== 'rematch') {
+    if (score < 0) arc.state = 'lost'
+    else if (arc.state === 'lost') arc.state = 'open'
+    return score < 0 ? ' · 赛后可在一生之敌回应这次失利' : ''
+  }
+  const p = w.players[w.playerId]
+  arc.state = score > 0 ? 'avenged' : 'failed'
+  p.confidence = clamp(p.confidence + (score > 0 ? 4 : -2), 0, 100)
+  return score > 0 ? ' · 复仇成功，自信 +4' : ' · 未能复仇，自信 −2'
+}
+
+function verifiedMeeting(w: WorldState, report: MatchReport, r: Rival) {
+  const f = w.fixtures[report.fixtureId]
+  if (f?.status !== 'played' || f.report !== report || r.arc?.seen.includes(report.fixtureId)) return
+  const kind = meeting(w, report, r)
+  if (!kind) return
+  r.arc ??= { seen: [], state: 'open' }
+  r.arc.seen.push(report.fixtureId)
+  return kind
+}
+
 function outcome(score: number) {
   return score > 0 ? 'wins' : score < 0 ? 'losses' : 'draws'
 }
@@ -62,7 +100,7 @@ function spirit(score: number, kind: string) {
 export function recordRivalMatch(w: WorldState, report: MatchReport) {
   const r = w.office?.rival
   if (!r || r.retired || !report.userPlayed || report.status !== 'final' || r.lastMatch === report.fixtureId) return
-  const kind = meeting(w, report, r)
+  const kind = verifiedMeeting(w, report, r)
   if (!kind) return
   r.lastMatch = report.fixtureId
   const score = (report.homeGoals - report.awayGoals) * (w.clubId === report.homeId ? 1 : -1)
@@ -70,7 +108,8 @@ export function recordRivalMatch(w: WorldState, report: MatchReport) {
   r[kind === 'against' ? result : kind]++
   const label = { national: '国家队并肩', together: '俱乐部并肩', against: '直接交锋' }[kind]
   const line = report.homeName + ' ' + report.homeGoals + '–' + report.awayGoals + ' ' + report.awayName
-  const challenge = settleChallenge(w, report, r, score)
+  const reply = kind === 'against' ? settleReply(w, r, score) : ''
+  const challenge = settleChallenge(w, report, r, score) + reply
   r.meetings.unshift(report.season + ' 第' + report.week + '周 · ' + label + ' · ' + line + challenge)
   r.meetings = r.meetings.slice(0, 12)
   const user = w.players[w.playerId]

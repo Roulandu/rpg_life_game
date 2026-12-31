@@ -139,6 +139,7 @@ export type CareerAction =
   | { type: 'coachPlan'; id: string }
   | { type: 'partner'; id: string }
   | { type: 'rivalChallenge' }
+  | { type: 'rivalReply'; reply: 'rematch' | 'peace' | 'decline' }
   | { type: 'accept' | 'negotiate' | 'decline' | 'visit' | 'listen' | 'interview'; id: string }
   | { type: 'negotiateAbroad' | 'abroad' | 'retain' | 'debrief'; id: string }
   | { type: 'staffTalk' | 'staffSession' | 'renewStaff'; id: string }
