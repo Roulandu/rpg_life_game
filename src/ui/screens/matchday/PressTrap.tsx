@@ -1,3 +1,4 @@
+import {DirectionLock} from './DirectionLock'
 import {observeOnly} from './ContactRing'
 import {useCover,CoverTrace} from './HoldLine'
 import {defendClock} from './ReadWindow'
@@ -62,7 +63,7 @@ function adjustable(reduce:boolean|undefined,scrub:boolean,paused?:number){
 }
 
 function pauseText(moment:KeyMoment,reduce?:boolean){
-  return !reduce && moment.id.includes(':livefoot:') && <span className="text-xs">实战定格只观察</span>
+  return !reduce && moment.id.includes(':livefoot:') && <span className="text-xs">定格选边，恢复后出脚</span>
 }
 
 function TrapPause({onResume}:{onResume:()=>void}){
@@ -102,8 +103,7 @@ export function PressTrap({moment,id,awake,submit}:Props) {
     </PitchGesture>
     <Timing beat={beat} timing={timing} margin={radius+3} verb="出脚"/>
     <div className="flex items-center justify-between">{!cover.active && controls}{cover.controls}</div>
-    {!cover.active && <div className="grid grid-cols-2 gap-2">{[30,70].map((x,i)=><button key={x} disabled={watch} className="btn-secondary min-h-12"
-      onClick={()=>take(x)}>{(pair?['向左合围','向右合围']:['铲向左侧','铲向右侧'])[i]}</button>)}</div>}
+    {!cover.active && <DirectionLock watch={watch} take={take} labels={pair?['向左合围','向右合围']:['铲向左侧','铲向右侧']}/>}
   </section>
 }
 

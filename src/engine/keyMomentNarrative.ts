@@ -140,6 +140,7 @@ function contactLine(moment: KeyMoment, option: KeyMomentOption, success: boolea
   if (moment.kind === 'save' && option.id.split('@')[0] === 'punch') {
     return player + (success ? ' 双拳把球击出危险区！' : ' 没能击远，球出了底线。')
   }
+  if (!success && /^square(One)?(@|$)/.test(option.id))return player+' 的横传没能制造进球。'
   if (isSavedShot(moment, option, success)) return player + ' · ' + option.labelZh + '。'
 }
 

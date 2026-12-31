@@ -45,6 +45,13 @@ it.each([['ST','solo',/虚晃/],['CB','link',/向左合围/],['GK','safe',/扑�
     fireEvent.click(field().getByRole('button',{name:/演练约定/}))
     expect(field().getAllByRole('button',{name:action})[0]).toBeVisible()
   })
+it.each([['GK','safe'],['CB','link']] as const)('%s 签约演练同样先预选再实时出手',(position,route)=>{
+  begin(position,route)
+  fireEvent.click(field().getByRole('button',{name:/演练约定/}))
+  fireEvent.click(field().getByText('定格读球'))
+  expect(field().queryByRole('slider')).toBeNull()
+  expect(field().getByText('预选左侧')).toBeVisible()
+})
 it('伤停期间不推荐演练',()=>{
   begin('ST','solo',true)
   expect(screen.queryByRole('button',{name:/演练约定/})).toBeNull()

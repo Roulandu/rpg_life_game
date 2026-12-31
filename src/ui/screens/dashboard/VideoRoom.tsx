@@ -2,7 +2,7 @@ import { positionGroup, plans, type Route, type WorldState, displayName, POSITIO
 import { useGameStore } from '../../../store'
 import { ReactionFrame } from '../ReactionFrame'
 import { ComicFrame } from '../ComicFrame'
-import { RecordedTouch } from '../matchday/DuelReplay'
+import { FilmReview, coachRead, teammateRead } from './FilmReview'
 
 const stake = {
   elite: '这里没人等新人慢慢适应。替补席叫到你的时候，第一脚就得有用。',
@@ -38,20 +38,17 @@ export function VideoRoom({ world: w }: { world: WorldState }) {
         <p className="text-sm">{displayName(p)}　{w.office?.shirts?.byId[p.id]} 号 · {POSITION_LABELS[p.position]}</p>
       </div>
       <section className="film-room">
-        <div className="film-watch">
-          <RecordedTouch defense={defender} id={trial.path.at(-1)!} success={trial.success} keeper={keeper} />
-          <div><b>回看决选　/　最后一脚</b><p>{trial.line}</p></div>
-        </div>
+        <FilmReview trial={trial} keeper={keeper} defender={defender} />
         <div className="film-line">
           <ReactionFrame pose="mentor" label="教练特写"/>
           <div><b>{club.coach.nameZh}　/　教练</b>
-            <p>“{trial.success ? '看这里。' : '这一球，我们再看一遍。'}{stake[story.tier!]}”</p>
+            <p>“{coachRead(trial)}{stake[story.tier!]}”</p>
           </div>
         </div>
         {mate && <div className="film-line">
           <ReactionFrame pose="partner" label="搭档特写"/>
           <div><b>{mate.nameZh}　/　搭档</b>
-            <p>{keeper ? '“我来封近角。你守门线，还是直接出击？”' : defender ? '“你顶上去，我来封他回传。咱俩一起夹他？”' : '“再碰上这阵势，我就往斜里跑。你敢传，我就敢接。”'}</p>
+            <p>“{teammateRead(trial, keeper, defender)}”</p>
           </div>
         </div>}
       </section>

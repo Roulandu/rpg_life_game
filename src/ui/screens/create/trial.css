@@ -1,0 +1,9 @@
+.trial-scene{min-height:144px;background:#071e31}
+.trial-scene h1{max-width:85%;line-height:1.25;text-shadow:0 1px 5px #00152c}
+.trial-end{background:#092237;color:white;border-radius:17px;padding:10px 10px 0;overflow:hidden}
+.trial-end .score-reveal{margin:4px -10px 0;background:#dcff49;padding:9px 15px;color:#07192c}
+.trial-end .trial-opinion{display:grid;grid-template-columns:32% 1fr;gap:10px;align-items:center;padding:10px 0}
+.trial-opinion svg{width:100%;height:99px;clip-path:polygon(0 0,100% 0,91% 100%,0 100%)}
+.trial-opinion h2{font-size:14px;font-weight:900;color:#dcff49}
+.trial-opinion p{font-size:14px;font-weight:650;line-height:1.55}
+.trial-end>p{color:#bdcfe0}

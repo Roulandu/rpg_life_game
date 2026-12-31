@@ -35,11 +35,15 @@ function ThrowScene({moment,id,beat,t=0}:Play & {beat:number;t?:number}) {
 
 export function KeeperThrow({moment,id,awake,submit}:Play & {awake:boolean;submit:(id:string)=>void}) {
   const [lock,set]=useState<number>()
+  const [wing,pick]=useState<number>()
   const [press,stamp]=useState<number>()
   const {phase,reduce}=useWindup(32,lock!=null || press!=null)
   const beat=press??lock??(reduce?20:phase)
   const lane=passLane(moment,id,beat)
-  function send(x:number) {submit(id+'@'+[x,42,48,beat,50].join(',')+(awake?'!':''))}
+  function send(x:number) {
+    if(lock!=null){stamp(undefined);pick(x);return}
+    submit(id+'@'+[x,42,48,beat,50].join(',')+(awake?'!':''))
+  }
   return <div>
     <p className="my-2 text-sm font-bold">等前锋压上，轻点另一侧的接应人快发。</p>
     <div className="relative">
@@ -56,10 +60,19 @@ export function KeeperThrow({moment,id,awake,submit}:Play & {awake:boolean;submi
         <b className="absolute -top-1 h-4 w-1 bg-white ring-1 ring-black" style={{left:beat+'%'}}/>
       </div>
     </div>
-    <button className="btn-ghost min-h-11" onClick={()=>set(lock==null?beat:undefined)}>{lock==null?'定格观察':'恢复跑动'}</button>
+    <button className="btn-ghost min-h-11" onClick={()=>set(lock==null?beat:undefined)}>{lock==null?'定格读球':'恢复实时 · 看准再出手'}</button>
+    {lock!=null ? <div className="grid grid-cols-2 gap-2">
+      {[24,76].map(x=><button key={x} className="btn-secondary min-h-12 aria-pressed:bg-teal/30" aria-pressed={wing===x}
+        onClick={()=>pick(x)}>预选{x===24?'左':'右'}翼</button>)}
+    </div> : wing ? <div className="flex gap-2">
+      <button className="btn-ghost min-h-12" onClick={()=>pick(undefined)}>换边</button>
+      <button className="btn-primary min-h-12 flex-1" onPointerDown={()=>stamp(beat)}
+        onPointerCancel={()=>stamp(undefined)} onPointerLeave={()=>stamp(undefined)}
+        onClick={()=>send(wing)}>现在抛向{wing===24?'左':'右'}翼</button>
+    </div> :
     <div className="grid grid-cols-2 gap-2">{[24,76].map(x=><button key={x} className="btn-secondary min-h-12"
       onPointerDown={()=>stamp(beat)} onPointerCancel={()=>stamp(undefined)} onPointerLeave={()=>stamp(undefined)}
-      aria-label={x===24?'抛向左翼':'抛向右翼'} onClick={()=>send(x)}><span>抛向{x===24?'左':'右'}翼</span><ReceiverLabel right={x>50}/></button>)}</div>
+      aria-label={x===24?'抛向左翼':'抛向右翼'} onClick={()=>send(x)}><span>抛向{x===24?'左':'右'}翼</span><ReceiverLabel right={x>50}/></button>)}</div>}
   </div>
 }
 

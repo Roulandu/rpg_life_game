@@ -18,7 +18,7 @@ function makeDrill(w:WorldState,opponent:Club) {
   const m=academyTrial(w.week,gift,defending)
   if(user.position==='GK') m.kind='save'
   const prefix=defending?'km:defense:close:retry:':'km:read:carry:'
-  m.id=prefix+'lanes:craft:rushline:tempo:practice:'+opponent.id+':'+w.week
+  m.id=prefix+(defending?'readback:cinema:livefoot:':'')+'lanes:craft:rushline:tempo:practice:'+opponent.id+':'+w.week
   m.duel=duelProfile(user,gift,marker,keeper)
   m.plan=story.route
   m.pressureRead=story.memories.find(x=>x.minute>0 && x.club===w.clubId)?.reaction==='press'
