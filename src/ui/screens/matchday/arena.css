@@ -72,3 +72,7 @@
 .keeper-deck > button {flex:0 0 80px;margin:0;min-height:48px}
 .keeper-deck > div > div:first-child > button:nth-child(2) {flex:1}
 [role=dialog] [aria-label="固定出手区"] > button {min-height:48px}
+
+
+.waiting-keys {display:flex;gap:8px}
+.waiting-keys > button:disabled {flex:1;min-height:24px;padding:2px 4px;font-size:12px;opacity:.55}

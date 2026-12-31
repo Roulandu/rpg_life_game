@@ -29,7 +29,9 @@ function significance(point: Snapshot, winner?: Snapshot) {
 
 function decidingGoal(report: MatchReport, plays: Snapshot[]) {
   if (report.status !== 'final' || report.homeGoals === report.awayGoals) return
-  return [...plays].reverse().find(point => point.margin === 1)
+  const side=report.homeGoals>report.awayGoals?'home':'away'
+  const conceded=Math.min(report.homeGoals,report.awayGoals)
+  return plays.filter(point=>point.goal.side===side)[conceded]
 }
 
 /** 仅使用结构化进球。比分始终按主、客排序，同一分钟保留进球写入顺序。 */

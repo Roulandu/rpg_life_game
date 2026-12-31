@@ -1,6 +1,7 @@
+import {KeeperFooting} from './KeeperFooting'
 import {KeeperAdvice} from './KeeperAdvice'
 import {useState,type ComponentType} from 'react'
-import {manualChoice,liveShot,type KeyMoment} from '../../../domain'
+import {parseTouch,manualChoice,liveShot,type KeyMoment} from '../../../domain'
 
 type Point={x:number;y:number}
 export function ShotTrigger({point,focus,shoot}:{point?:Point;focus:(on:boolean)=>void;shoot:(p:Point)=>void}){
@@ -18,10 +19,14 @@ export function Practice({moment,id,success,film:Film,play:Play}:Props){
   const [shot,set]=useState<string>()
   const key=id.split('@')[0]
   const awake=id.endsWith('!')
+  if(shot==='timing')return <KeeperFooting moment={moment} id={id} film={Film} back={()=>set(undefined)}/>
   if(shot===undefined)return <>
     <KeeperAdvice film={Film} moment={moment} id={id} success={success}/>
     {!success && moment.duel?.field && liveShot(moment,key) &&
-      <button className="btn-secondary w-full min-h-11" onClick={()=>set('')}>重练这一脚</button>}
+      <div className="mt-1 flex gap-1">
+        {parseTouch(id)?.advanced && <button className="btn-ghost min-h-11 flex-1 text-sm" onClick={()=>set('timing')}>只改出脚时机</button>}
+        <button className="btn-secondary min-h-11 flex-1" onClick={()=>set('')}>重练这一脚</button>
+      </div>}
   </>
   const result=manualChoice(moment,{...moment.options[0],id:key,labelZh:'练习'},shot,awake)
   return <div className="rounded-xl border border-teal/40 p-1">

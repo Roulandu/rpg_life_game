@@ -1,3 +1,4 @@
+import {KeeperFootwork} from './KeeperFootwork'
 import {KeeperDeck} from './KeeperDeck'
 import {FilmCue} from './StandReaction'
 import {ConfirmCover,useCover,CoverTrace,ManualMark,releaseHint} from './HoldLine'
@@ -41,8 +42,7 @@ export function Play({ cross, side, advance, lean, clock }: { clock?: {delta:num
     </>}
     <Athlete pose={{ x: 250 + side * 70 * chase * chase, y: cross ? 175 + chase * 22 : 91 + chase * 57,
       color:kit.opponent,angle: side * chase * 16, stride: Math.sin(chase * 11), kick: chase * .48, rival: true, shirt: 9 }}/>
-    <Athlete pose={{ x: 250 + lean * 33, y: 249, angle: lean * 13, stride: lean*.42,keeper:true,
-      kick: 0, rival: false, color: kit.color, shirt: kit.number }}/>
+    <KeeperFootwork lean={lean} clock={clock} cross={cross}/>
     {cross && <path d={'M'+x+' 163V'+y} stroke="#f7ffaf" strokeDasharray="3 5" strokeWidth="2"/>}
     <ellipse cx={x} cy={cross ? 163 : y+8} rx="13" ry="4" fill="#092d35" opacity=".5"/>
     {clock && <g transform={focusPoint(cross,side,x,y)}><ContactRing {...clock}/></g>}

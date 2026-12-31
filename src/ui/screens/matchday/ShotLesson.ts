@@ -31,11 +31,22 @@ export function shotLesson(m:KeyMoment,id:string){
   const a=parseTouch(id)
   if(!a?.advanced || !m.duel?.field)return
   const key=id.split('@')[0]
-  if(/:(lob|panenka)$/.test(key))return
   const check=demonstration(m,key,a)
+  if(/:(lob|panenka)$/.test(key))return chipTiming(a,check)
   const style=strikeStyle(m,key)
   if(style && (a.timing<style.start || a.timing>style.end))return
   return counter(m,a,style?.end??95,check)
+}
+
+function chipTiming(a:Aim,check:Check){
+  for(let delta=1;delta<=100;delta++){
+    for(const timing of [a.timing+delta,a.timing-delta]){
+      if(timing<0 || timing>100)continue
+      const line='保持落点和力度，'+(timing>a.timing?'晚':'早')+delta+' 格挑射，越过门将。'
+      const shot=check({timing},line)
+      if(shot)return shot
+    }
+  }
 }
 
 function counter(m:KeyMoment,a:Aim,end:number,check:Check){

@@ -1,3 +1,4 @@
+import {SaveFrame} from './SaveFrame'
 import {LastTackle} from './LastTackle'
 import {rebound,SecondDive} from './SecondDive'
 import {TrialContact} from './TrialContact'
@@ -98,6 +99,7 @@ export function ReadTrace({ moment, input }: { moment: KeyMoment; input: string 
     {defensiveFilm(moment,input,a,keeper)}
     <div className="p-3">
       <FootCue time={a.aim.timing} target={a.timing.timing} margin={a.margin}/>
+      {keeper && !a.success && <SaveFrame moment={moment} input={input}/>}
       <TrialContact moment={moment} gap={a.error} limit={a.margin}/>
       <p>{review(moment,input,a,keeper)}{value > a.margin && '偏差 ' + value + ' 格。'}</p>
     </div>

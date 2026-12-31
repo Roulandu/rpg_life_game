@@ -109,6 +109,14 @@ function Arrival({flight=0,defense,hit,delta,margin=0}:Props){
   </>
 }
 
+function FootSignal({direction}:{direction:number}){
+  const left=direction<0
+  return <g aria-label="脚边变向信号" transform={'translate('+(left?125:375)+' 206)'}>
+    <path transform={'scale('+direction+' 1)'} d="M-53 -19H22V-31L65 0L22 31V19H-53Z" stroke="#091c2f" strokeWidth="4" fill="#e3ff44"/>
+    <text x={left?6:-6} y="9" fill="#091c2f" textAnchor="middle" fontSize="25" fontWeight="950">{left?'封左':'封右'}</text>
+  </g>
+}
+
 export function KickCloseup(props:Props){
   const {direction,turn,hit,blind,defense}=props
   const side = direction < 0 ? '左' : '右'
@@ -122,6 +130,7 @@ export function KickCloseup(props:Props){
         <path d="M328 214L411 214L396 197L456 221L396 245L411 228H328Z" fill={hit ? '#ffff45' : '#fbfff6'} stroke="#082638" strokeWidth="4"/>
       </g>}
     </g>
+    {blind && defense && hit && <FootSignal direction={direction}/>}
     {!blind && <g transform={'translate(' + (direction > 0 ? 402 : 98) + ' 162)'} opacity={turn > .55 ? 1 : 0}>
       <path d="M-69 -19L78 -24L66 18L-77 23Z" fill="#071d33" />
       <text fill="#fbff7e" textAnchor="middle" y="8" fontSize="24" fontWeight="900">{defense ? '变向' : '支撑脚'} · {side}</text>
