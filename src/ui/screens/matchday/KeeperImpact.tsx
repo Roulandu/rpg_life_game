@@ -3,7 +3,7 @@ import { Athlete } from './PlayerFigure'
 import { useFlight } from './useFlight'
 import { PitchGrass } from './PitchGrass'
 
-type Props={left:boolean;diveLeft:boolean;success:boolean;pair:boolean;error:number}
+type Props={loose?:boolean;left:boolean;diveLeft:boolean;success:boolean;pair:boolean;error:number}
 
 function Gloves({stretch}:{stretch:number}) {
   return <g stroke="#091931" strokeWidth="3" strokeLinejoin="round">
@@ -39,7 +39,7 @@ function ImpactBall({x,y,hit}:{x:number;y:number;hit:boolean}) {
   </g>
 }
 
-export function KeeperImpact({left,diveLeft,success,pair,error}:Props) {
+export function KeeperImpact({loose,left,diveLeft,success,pair,error}:Props) {
   const kit=useKit()
   const clock=useFlight()
   const t=Math.min(1,clock*1.42)
@@ -48,7 +48,8 @@ export function KeeperImpact({left,diveLeft,success,pair,error}:Props) {
   const late=success?0:Math.min(.38,Math.abs(error)/80)
   const stretch=Math.min(1,Math.max(0,(t-.14-late)/.86))
   const ballX=250+side*151*t
-  const ballY=95+t*72-45*Math.sin(Math.PI*t)+(!success?Math.max(0,clock-.71)*442:0)
+  const end=loose?86:442
+  const ballY=95+t*72-45*Math.sin(Math.PI*t)+(!success?Math.max(0,clock-.71)*end:0)
   return <svg role="img" aria-label="来球轨迹与我的移动路线" viewBox="0 0 500 300" className="w-full">
     <PitchGrass near/>
     <path d="M0 121H500M0 249H500M13 292V12H487V292" stroke="#fff" strokeWidth="6" fill="none"/>
@@ -59,6 +60,6 @@ export function KeeperImpact({left,diveLeft,success,pair,error}:Props) {
     <ellipse cx={250+dive*90*stretch} cy="278" rx={40+52*stretch} ry="8" opacity=".3"/>
     <path d={'M250 95Q'+(250+side*94)+' 39 '+ballX+' '+ballY} stroke="#fff8" strokeWidth="4" fill="none"/>
     <Keeper x={250+71*dive*stretch} y={217-18*stretch} angle={dive*73*stretch} stretch={stretch}/>
-    <ImpactBall x={ballX} y={ballY} hit={success && t>.91}/>
+    <g aria-label={loose?'门前活球':undefined}><ImpactBall x={ballX} y={ballY} hit={success && t>.91}/></g>
   </svg>
 }

@@ -27,10 +27,10 @@ export function useCover({moment,id,awake,submit}:Props,{beat,timing,paused}:Tim
   return {controls,mark,shift:side??0,active:enabled && side!==undefined}
 }
 
-export function ConfirmCover({side,arm}:{side:number;arm?:(side:number)=>void}){
-  if(!side || !arm)return null
-  return <><p className="mt-2 text-xs text-accent">恢复后亲自出手，或只把时机交给辅助</p><button className="btn-secondary min-h-11 w-full mt-1 text-xs" onClick={()=>arm(side)}>
-    自动把握时机 · {side<0?'左':'右'}侧　无实时加分
+export function ConfirmCover({side,arm,reserve}:{side:number;arm?:(side:number)=>void;reserve?:boolean}){
+  if(!arm || (!side && !reserve))return null
+  return <><p className="mt-2 text-xs text-accent">{side?'仍是手动 · 恢复后亲自出手':'先选方向，再决定是否交给辅助'}</p><button disabled={!side} className="btn-secondary min-h-11 w-full mt-1 text-xs" onClick={()=>arm(side)}>
+    自动把握时机 · {side?(side<0?'左侧':'右侧'):'等待选边'}　无实时加分
   </button></>
 }
 

@@ -1,3 +1,4 @@
+import {PassCancel,backAtFeet} from './PassCancel'
 import {LinkCall} from './LinkCall'
 import {movePass,PassWindow,laneHint,targetHint,type Held} from './PassWindow'
 import {FieldBall} from './FieldBall'
@@ -88,14 +89,15 @@ export function PassRead({ moment, id, awake, submit }: Props) {
   function send(x:number) { submit(id+'@'+[x,42,58,beat,bend.curve(x)].join(',')+(awake?'!':'')) }
   return <section className="my-2">
     <p className="mb-2 text-sm font-bold">{targetHint(held)}</p>
-    <PassWindow lane={lane} beat={beat} fixed={fixed || !!held}/>
+    <PassWindow held={held} lane={lane} beat={beat} fixed={fixed || !!held}/>
     <svg viewBox="0 0 500 310" role="img" aria-label="观察封堵与接应" className="w-full touch-none rounded-xl"
-      onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);bend.start(e);hold({beat,x:aimAt(e)})}}
-      onPointerMove={e=>{if(e.buttons){bend.move(e);hold({beat,x:aimAt(e)})}}}
+      onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);bend.start(e);hold({beat,x:aimAt(e),pitch:true,cancel:backAtFeet(e)})}}
+      onPointerMove={e=>{if(e.buttons){bend.move(e);hold({beat,x:aimAt(e),pitch:true,cancel:backAtFeet(e)})}}}
       onPointerCancel={()=>hold(undefined)}
-      onPointerUp={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))send(aimAt(e));hold(undefined)}}>
+      onPointerUp={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId) && !backAtFeet(e))send(aimAt(e));hold(undefined)}}>
       <Scene moment={moment} id={id} beat={beat} guide={guide || !!held} arc={bend.arc} aim={held && held.x*5}/>
-      <LinkCall moment={moment} lane={lane}/>
+      <LinkCall moment={moment} lane={lane} fixed={fixed || !!held}/>
+      {held?.pitch && <PassCancel active={held.cancel}/>}
     </svg>
     {reduce && <input type="range" aria-label="观察跑位" value={manual} className="w-full" onChange={e=>set(+e.target.value)}/>}
     {controls}{bend.controls}

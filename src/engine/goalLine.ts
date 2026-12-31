@@ -1,6 +1,6 @@
 import {settleTarget} from './targetShot'
 import {adjustCover} from './coverRead'
-import { displayName, duelProfile, talentChoices, userEntryMinuteOf } from '../domain'
+import { blockedForCorner,displayName, duelProfile, talentChoices, userEntryMinuteOf } from '../domain'
 import type { KeyMoment, MatchReport, MatchSide, WorldState } from '../domain'
 import { createRng } from '../lib'
 import { optionsFor } from './data/keyMomentOptions'
@@ -47,7 +47,7 @@ function coverShot(w:WorldState,r:MatchReport,minute:number,opponent:string,scor
   const read=coverRead(move)
   const phase=prior.length%3
   const titleZh=['肋部二打一','急停 · 反向内切','禁区前沿 · 封住远角'][phase]
-  const id=cover+'craft:tempo:wing:readback:cinema:livefoot:'+read.tag+minute
+  const id=cover+'edge:craft:tempo:wing:readback:cinema:livefoot:'+read.tag+minute
   const promptZh=score+'　'+read.voice+[
     opponent+'和边锋交叉跑动，贴住谁？',
     opponent+'突然减速，别被第一步带走。',
@@ -100,10 +100,18 @@ export function settleShot(w: WorldState, r: MatchReport, m: KeyMoment, concede:
   if(guarding(w,r,m.minute))settleTarget(r,m,r.homeId===w.clubId?'away':'home',concede)
 }
 
+function deflect(r:MatchReport,m:KeyMoment,side:MatchSide){
+  addBeatStats(r,{home:{},away:{},[side]:{shots:1,corners:1}})
+  r.liveState=momentState(side)
+  m.outcome!.textZh='脚尖蹭到了！球擦着立柱出了底线，对方获得角球。比分仍是 '+r.homeGoals+'–'+r.awayGoals+'。'
+  if(m.minute===45)enterHalfTime(r)
+}
+
 function settleLine(w:WorldState,r:MatchReport,m:KeyMoment,concede:(side:MatchSide)=>void){
   const defender=m.id.startsWith(cover)
   if (!(defender || m.id.startsWith(prefix)) || !m.outcome) return
   const side = r.homeId === w.clubId ? 'away' : 'home'
+  if(blockedForCorner(m,m.outcome.optionId))return deflect(r,m,side)
   if (m.outcome.success) {
     addBeatStats(r, { home: {}, away: {}, [side]: { shots: 1, shotsOnTarget: defender?0:1 } })
     r.liveState = momentState(side === 'home' ? 'away' : 'home')

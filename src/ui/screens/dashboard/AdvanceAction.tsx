@@ -1,3 +1,4 @@
+import {RotationDrill} from '../matchday/RotationDrill'
 import {FinishedFixture} from './FinishedFixture'
 import { MatchBrief } from './MatchBrief'
 import { useEffect } from 'react'
@@ -127,6 +128,7 @@ function DayAdvanceControls(props: Props) {
       {action==='fast' ? <MatchBrief world={props.world} reason={reason}/> :
         <p className="my-3 text-sm leading-relaxed">{reason}</p>}
       <Visit world={props.world} />
+      <RotationDrill world={props.world}/>
       <button className="btn-primary w-full" disabled={busy} onClick={actions[action]}>
         {busy ? '正在推进…' : label} <ArrowRight size={16} />
       </button>

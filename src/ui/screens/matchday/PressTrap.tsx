@@ -103,9 +103,10 @@ export function PressTrap({moment,id,awake,submit}:Props) {
       <Chase phase={Math.min(1.6,beat/timing)} pair={pair} side={showSide(moment,beat/timing,run==='左'?-1:1)}/>
       <CoverTrace side={cover.shift}/>
     </PitchGesture>
+    {!cover.active && <DirectionLock watch={watch} take={take} labels={pair?['向左合围','向右合围']:['铲向左侧','铲向右侧']}/>}
     <Timing beat={beat} timing={timing} margin={radius+3} verb="出脚"/>
     <div className="flex items-center justify-between">{!cover.active && controls}{cover.controls}</div>
-    {!cover.active && <DirectionLock watch={watch} take={take} labels={pair?['向左合围','向右合围']:['铲向左侧','铲向右侧']}/>}
+
   </section>
 }
 

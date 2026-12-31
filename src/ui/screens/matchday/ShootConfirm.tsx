@@ -15,7 +15,7 @@ function notice(s:Style,power:number,pos:Point) {
   return '可调整力度，或重新瞄准'
 }
 
-export function useShotAim(m:KeyMoment,shoot:(p:Point)=>void,reset:()=>void,power:number,s:Style) {
+export function useShotAim(m:KeyMoment,shoot:(p:Point)=>void,reset:()=>void,power:number,{style:s,ready}:{style:Style;ready:React.ReactNode}) {
   const [point,set]=useState<Point>()
   const staged=m.id.includes(':cinema:')
   function aim(p:Point) {
@@ -25,6 +25,7 @@ export function useShotAim(m:KeyMoment,shoot:(p:Point)=>void,reset:()=>void,powe
   const direction=point && (point.x<46?'左侧':point.x>54?'右侧':'中路')
   const controls=point && <div aria-label="射门准备" className="mt-1 text-sm">
     <p className="mb-2 font-bold">{direction} · 力度 {power}　{notice(s,power,point)}</p>
+    {ready}
     <div className="flex gap-2">
       <button className="btn-ghost min-h-12" onClick={()=>{set(undefined);reset()}}>重新瞄准</button>
       <button className="btn-primary min-h-12 flex-1" onClick={()=>shoot(point)}>确认射门</button>

@@ -53,7 +53,7 @@ export function DashboardMainColumn({
         onAdvanceDay={onAdvanceDay}
         onPlan={onPlan}
       />
-      <NextLesson world={world} />
+      <NextLesson world={world} drillInAdvance />
       <CareerStory world={world} table={data.table} />
       <DailyAgenda world={world} busy={busy} data={data} />
 

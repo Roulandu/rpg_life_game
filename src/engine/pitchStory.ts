@@ -1,5 +1,5 @@
 import {linkReply} from './linkReply'
-import { finalBall, followsPlan, parseTouch, sequenceView, matchImpact, protectsGoal, passAudition, positionGroup, plans, type CareerAction, type KeyMoment, type MatchMemory, type MatchReport, type WorldState } from '../domain'
+import { defenseCredit,finalBall, followsPlan, parseTouch, sequenceView, matchImpact, protectsGoal, passAudition, positionGroup, plans, type CareerAction, type KeyMoment, type MatchMemory, type MatchReport, type WorldState } from '../domain'
 
 type Command = Extract<CareerAction, { type: 'controlMode' | 'gamePlan' | 'nextPlay' | 'earnMinutes' }>
 
@@ -206,9 +206,16 @@ function followThrough(m:KeyMoment|undefined,memory:MatchMemory) {
   return '第一下没打成，随后补救成功。'
 }
 
-function earnedRotation(r: MatchReport) {
+function defensiveDisplay(w:WorldState,r:MatchReport){
+  const role=positionGroup(w.players[w.playerId].position)
+  if(role!=='GK' && role!=='DEF')return false
+  return !!r.keyMoments?.some(m=>defenseCredit(m)?.won)
+}
+
+function earnedRotation(w:WorldState,r: MatchReport) {
   if (!r.userPlayed || r.userStarted) return false
-  return r.userGoals > 0 || (r.userAssists > 0 && (r.userRating ?? 0) >= 8)
+  if (r.userGoals > 0) return true
+  return (r.userRating ?? 0) >= 8 && (r.userAssists > 0 || defensiveDisplay(w,r))
 }
 
 function makeMemory(w: WorldState, r: MatchReport, m?: KeyMoment): MatchMemory {
@@ -216,7 +223,7 @@ function makeMemory(w: WorldState, r: MatchReport, m?: KeyMoment): MatchMemory {
     match: r.fixtureId, season: w.season, club: w.clubId, minute: m?.minute ?? 0,
     line: m?.outcome?.textZh ?? (r.userPlayed ? '全场结束' : '未登场'),
     input: m?.outcome?.optionId, actor: present(w, r)?.id, response: '',
-    rotation: earnedRotation(r),
+    rotation: earnedRotation(w,r),
     reaction: reaction(w, r, m), success: firstResult(m), kept: promise(w, m),
   }
 }

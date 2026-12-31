@@ -77,7 +77,7 @@ export function RotationDrill({ world: w }: { world: WorldState }) {
   if (!tasks || advice.score >= -9) return null
   const defense = ['DEF', 'GK'].includes(positionGroup(w.players[w.playerId].position))
   return <section className="my-2 rounded-xl border border-teal/40 bg-card p-3 text-sm">
-    <p className="font-bold">教练的三球加试</p>
+    <p className="font-bold">教练的三球加试 · 先加试，再推进</p>
     <p className="mb-2 text-xs leading-5 text-muted">读对两次空当，下场健康且体能达到 45 就有轮换时间。可以重练。</p>
     {started ? <Exercise key={latest.match} tasks={tasks} match={latest.match} defending={defense} /> :
       <button type="button" className="btn-primary w-full" onClick={() => start(true)}>参加加试 · 争取出场</button>}
