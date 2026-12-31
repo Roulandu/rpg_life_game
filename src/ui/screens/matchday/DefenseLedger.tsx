@@ -1,11 +1,34 @@
 import {defenseCredit,type KeyMoment} from '../../../domain'
 
+function category(kind:string) {
+  if(kind==='headerDuel')return '防空'
+  if(kind==='clearance')return '解围'
+  return kind==='save'?'扑救':'拦截'
+}
+
+function Counts({rows}:{rows:{kind:string;won:boolean;recovered:boolean;tried:boolean}[]}){
+  const labels=[...new Set(rows.map(r=>category(r.kind)))]
+  const lost=rows.filter(r=>r.tried)
+  return <div className="mt-1 flex flex-wrap gap-x-3 text-xs font-bold">
+    {labels.map(label=>{
+      const actions=rows.filter(r=>category(r.kind)===label)
+      return <span key={label}>{label} {actions.filter(r=>r.won).length}/{actions.length}</span>
+    })}
+    {!!lost.length && <span>失位后补救 {lost.filter(r=>r.recovered).length}/{lost.length}</span>}
+  </div>
+}
+
+function summarize(m:KeyMoment){
+  const credit=defenseCredit(m)
+  if(!credit || !m.outcome)return []
+  const tried=!credit.won && !!m.sequence?.some(s=>/^seq:2:(recover|press)(@|$)/.test(s))
+  const delta=credit.delta+m.outcome.ratingDelta
+  return [{...credit,tried,recovered:tried && m.outcome.success,id:m.id,minute:m.minute,kind:m.kind,
+    change:(delta>0?'+':'')+delta.toFixed(1)}]
+}
+
 export function DefenseLedger({moments}:{moments:KeyMoment[]}) {
-  const rows=moments.flatMap(m=>{
-    const credit=defenseCredit(m)
-    return credit && ['duel','save'].includes(m.kind)
-      ? [{...credit,recovered:!credit.won && !!m.outcome?.success,id:m.id,minute:m.minute,kind:m.kind}] : []
-  })
+  const rows=moments.flatMap(summarize)
   if (!rows.length) return null
   const passes=rows.filter(r=>r.outlet!=null)
   const label=rows.every(r=>r.kind==='save')?'扑救':'防守'
@@ -14,11 +37,14 @@ export function DefenseLedger({moments}:{moments:KeyMoment[]}) {
       <span className="text-lime-200">全场{label}成功 {rows.filter(r=>r.won).length}/{rows.length}</span>
       {!!passes.length && <span>出球成功 {passes.filter(r=>r.outlet).length}/{passes.length}</span>}
     </div>
+    <Counts rows={rows}/>
+    <p className="my-1 text-xs text-slate-300">回合评分变化 · 位置贡献与总分上限另计</p>
     {rows.map(r=><div key={r.id} className="mt-1 flex gap-2 text-xs">
       <b className="w-8 tabular-nums">{r.minute}′</b>
-      <span>{r.won ? (r.kind==='save'?'扑救成功':'拦截成功') : '未能拦住'}</span>
+      <span>{category(r.kind)}{r.won ? '成功' : '未成'}</span>
       {r.recovered && <span className="text-lime-200">→ 补救成功</span>}
       {r.outlet!=null && <span className={r.outlet?'text-lime-200':'text-orange-300'}>→ {r.outlet?'找到队友':'出球丢失'}</span>}
+      <span className="ml-auto tabular-nums">{r.change}</span>
     </div>)}
   </section>
 }

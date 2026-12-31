@@ -71,13 +71,22 @@ export function KeeperRead({ moment, id, awake, submit, punch }: Props) {
     <Timing beat={t} timing={timing} margin={radius+3} verb={defense?'出脚':'扑救'}/>
     <div className="flex items-center justify-between">{!cover.active && controls}{cover.controls}</div>
     {!hide && <p className={'my-2 text-center text-sm font-bold ' + (hit ? 'text-accent' : 'text-muted')}>{phaseText(hit, defense, t < timing)}</p>}
-    {!cover.active && <fieldset disabled={watch}><DiveButtons dive={dive} defense={defense}/></fieldset>}
+    {!cover.active && <DiveButtons watch={watch} dive={dive} defense={defense}/>}
   </section>
 }
 
-function DiveButtons({dive,defense}:{dive:(x:number)=>void;defense:boolean}) {
-  return <div className="grid grid-cols-2 gap-2">
+function DiveButtons({dive,defense,watch}:{dive:(x:number)=>void;defense:boolean;watch?:boolean}) {
+  const [side,select]=useState<number>()
+  if(watch && !defense)return <div className="grid grid-cols-2 gap-2">
+    {[30,70].map(x=><button key={x} className="btn-secondary min-h-12 aria-pressed:bg-teal/30" aria-pressed={side===x}
+      onClick={()=>select(x)}>预选{x===30?'左':'右'}侧</button>)}
+  </div>
+  if(side && !defense)return <div className="flex gap-2">
+    <button className="btn-ghost min-h-12" onClick={()=>select(undefined)}>换边</button>
+    <button className="btn-primary min-h-12 flex-1" onClick={()=>dive(side)}>现在扑{side===30?'左':'右'}侧</button>
+  </div>
+  return <fieldset disabled={watch} className="grid grid-cols-2 gap-2">
       <button className="btn-secondary min-h-12" onClick={() => dive(30)}>{defense ? '封住左路' : '扑向左侧'}</button>
       <button className="btn-secondary min-h-12" onClick={() => dive(70)}>{defense ? '封住右路' : '扑向右侧'}</button>
-    </div>
+    </fieldset>
 }

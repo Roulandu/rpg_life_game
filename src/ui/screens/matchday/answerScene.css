@@ -1,0 +1,21 @@
+.locker-reply,.locker-answer{margin:12px 0;background:#08192a;color:white;border-radius:10px;overflow:hidden}
+.locker-reply>div{display:flex;align-items:center;justify-content:space-between;font-size:12px;padding:6px 10px;color:#e0ff65}
+.locker-reply>div span{font:italic 900 18px/1.2 Arial}
+.locker-reply button{width:100%;min-height:88px;isolation:isolate;position:relative;display:flex;text-align:left;align-items:center;border-top:3px solid #04101b}
+.locker-reply svg{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+.locker-reply button::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#03182bf7,#02172bda 32%,#04142100 71%)}
+.locker-reply button:last-child svg{transform:scaleX(-1)}
+.locker-reply button span{display:grid;gap:2px;max-width:69%;padding:6px 10px;text-shadow:0 1px 3px #000}
+.locker-reply strong{font-size:18px;font-weight:950;font-style:italic;line-height:1.2}
+.locker-reply small,.locker-answer strong{color:#e2ff58;font-size:12px;font-weight:800}
+.locker-reply em{font-size:12px;font-weight:700;line-height:1.4;font-style:normal}
+.locker-reply button:hover,.locker-reply button:focus-visible{outline:3px solid #e2ff58;outline-offset:-4px}
+.locker-reply button:active{filter:brightness(1.25)}
+.locker-reply button:disabled{opacity:.67}
+.locker-answer svg{width:100%;aspect-ratio:4/1}
+.locker-answer p,.locker-answer strong{display:block;margin:6px 12px;font-weight:800}
+.locker-answer p:last-child{padding-bottom:10px}
+@media(prefers-reduced-motion:no-preference){
+  .locker-answer svg{animation:reply-appear .36s ease-out both}
+  @keyframes reply-appear{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+}
