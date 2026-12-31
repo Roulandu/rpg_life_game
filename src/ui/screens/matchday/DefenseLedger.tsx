@@ -1,3 +1,4 @@
+import {shotLabel,wonSecond} from './TargetShot'
 import {defenseCredit,type KeyMoment} from '../../../domain'
 
 function category(kind:string) {
@@ -23,7 +24,9 @@ function summarize(m:KeyMoment){
   if(!credit || !m.outcome)return []
   const tried=!credit.won && !!m.sequence?.some(s=>/^seq:2:(recover|press)(@|$)/.test(s))
   const delta=credit.delta+m.outcome.ratingDelta
-  return [{...credit,tried,recovered:tried && m.outcome.success,id:m.id,minute:m.minute,kind:m.kind,
+  const recovered=tried && wonSecond(m)
+  const shot=shotLabel(m,credit.won,recovered)
+  return [{...credit,tried,recovered,shot,id:m.id,minute:m.minute,kind:m.kind,
     change:(delta>0?'+':'')+delta.toFixed(1)}]
 }
 
@@ -41,7 +44,7 @@ export function DefenseLedger({moments}:{moments:KeyMoment[]}) {
     <p className="my-1 text-xs text-slate-300">回合评分变化 · 位置贡献与总分上限另计</p>
     {rows.map(r=><div key={r.id} className="mt-1 flex gap-2 text-xs">
       <b className="w-8 tabular-nums">{r.minute}′</b>
-      <span>{category(r.kind)}{r.won ? '成功' : '未成'}</span>
+      <span>{r.shot??(category(r.kind)+(r.won ? '成功' : '未成'))}</span>
       {r.recovered && <span className="text-lime-200">→ 补救成功</span>}
       {r.outlet!=null && <span className={r.outlet?'text-lime-200':'text-orange-300'}>→ {r.outlet?'找到队友':'出球丢失'}</span>}
       <span className="ml-auto tabular-nums">{r.change}</span>

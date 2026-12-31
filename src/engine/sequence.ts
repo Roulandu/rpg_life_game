@@ -23,6 +23,7 @@ function setPossession(report: MatchReport, side: MatchSide, own: boolean, loose
 }
 
 export function countShot(report: MatchReport, m: KeyMoment, own: MatchSide, success: boolean) {
+  if(m.id.includes(':onframe:'))return
   if (m.kind !== 'save' || (m.sequence?.length ?? 0) > 1 || saveScene(m) !== 'close') return
   const stats = report.stats?.[own === 'home' ? 'away' : 'home']
   if (!stats) return

@@ -1,3 +1,4 @@
+import {KeeperAdvice} from './KeeperAdvice'
 import {useState,type ComponentType} from 'react'
 import {manualChoice,liveShot,type KeyMoment} from '../../../domain'
 
@@ -18,7 +19,7 @@ export function Practice({moment,id,success,film:Film,play:Play}:Props){
   const key=id.split('@')[0]
   const awake=id.endsWith('!')
   if(shot===undefined)return <>
-    <Film moment={moment} id={id} success={success}/>
+    <KeeperAdvice film={Film} moment={moment} id={id} success={success}/>
     {!success && moment.duel?.field && liveShot(moment,key) &&
       <button className="btn-secondary w-full min-h-11" onClick={()=>set('')}>重练这一脚</button>}
   </>

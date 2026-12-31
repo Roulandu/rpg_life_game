@@ -1,3 +1,4 @@
+import {settleTarget} from './targetShot'
 import {adjustCover} from './coverRead'
 import { displayName, duelProfile, talentChoices, userEntryMinuteOf } from '../domain'
 import type { KeyMoment, MatchReport, MatchSide, WorldState } from '../domain'
@@ -95,6 +96,11 @@ export function interceptShot(w: WorldState, r: MatchReport, minute: number, thr
 }
 
 export function settleShot(w: WorldState, r: MatchReport, m: KeyMoment, concede: (side: MatchSide) => void) {
+  if(!m.id.includes(':onframe:'))return settleLine(w,r,m,concede)
+  if(guarding(w,r,m.minute))settleTarget(r,m,r.homeId===w.clubId?'away':'home',concede)
+}
+
+function settleLine(w:WorldState,r:MatchReport,m:KeyMoment,concede:(side:MatchSide)=>void){
   const defender=m.id.startsWith(cover)
   if (!(defender || m.id.startsWith(prefix)) || !m.outcome) return
   const side = r.homeId === w.clubId ? 'away' : 'home'
