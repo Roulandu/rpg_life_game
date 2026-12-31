@@ -1,3 +1,4 @@
+import {SlowButton} from './TouchPace'
 import { ReadPlay } from './ReadPlay'
 import { useGameStore } from '../../../store'
 import { useState } from 'react'
@@ -80,6 +81,7 @@ function SequenceHeader({ moment, toggle, manual, view }: { moment:KeyMoment; to
       <div className="field-status"><div className="flex items-center justify-between text-xs font-semibold text-teal">
         {toggle ? <button className="min-h-11 font-bold" aria-pressed={manual}
           onClick={toggle}>{manual ? '手操中 · 切回辅助' : '连续攻防 · 开启手操'}</button> : <span>连续攻防</span>}
+        {manual && <SlowButton/>}
         <span>{view.step === 1 ? '1–4 步' : '第 ' + view.step + ' 步'}</span>
       </div><SpiritBar moment={moment} view={view} /></div>
       <div aria-live="polite">

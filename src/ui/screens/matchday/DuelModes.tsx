@@ -1,3 +1,4 @@
+import {MatchPace} from './TouchPace'
 import { createContext, useEffect, useRef, useContext, useState, type ReactNode } from 'react'
 import { useGameStore } from '../../../store'
 
@@ -30,7 +31,7 @@ export function DuelModes({ children, skip, acting }: { children: ReactNode; ski
       <p className="mt-1 text-xs text-muted">{deep ? '逐分钟观看 · 关键攻防默认手操' : '快速模拟将自动踢完，精彩时刻直达下一次选择。'}</p>
       <ControlSwitch />
     </section>}
-    {children}
+    <MatchPace>{children}</MatchPace>
   </Deep.Provider>
 }
 

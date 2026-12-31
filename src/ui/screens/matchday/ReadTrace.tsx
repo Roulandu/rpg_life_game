@@ -1,11 +1,16 @@
-import { saveScene, controlWindow, parseTouch, sequenceView, type KeyMoment } from '../../../domain'
+import {FootCue} from './FootCue'
+import { timedDefense,saveScene, controlWindow, parseTouch, sequenceView, type KeyMoment } from '../../../domain'
 import { KeeperImpact } from './KeeperImpact'
 import { useFlight } from './useFlight'
 import { useKit } from './ReadPlay'
 
+function defensive(m:KeyMoment,id:string){
+  return ['save', 'duel'].includes(m.kind) || timedDefense(m,id.split('@')[0])
+}
+
 export function readAttempt(m: KeyMoment, input: string) {
-  if (!['save', 'duel'].includes(m.kind)) return
   const id = m.sequence?.at(-1) ?? input
+  if(!defensive(m,id))return
   const aim = parseTouch(id)
   if (!aim?.advanced) return
   const timing = controlWindow(m, id.split('@')[0])
@@ -74,10 +79,7 @@ export function ReadTrace({ moment, input }: { moment: KeyMoment; input: string 
     {keeper ? <KeeperImpact left={a.timing.run==='左'} diveLeft={a.actual==='左'} success={a.success}
       pair={input.startsWith('seq:1:link')} error={a.error}/> : <TraceMap attempt={a} keeper={keeper} />}
     <div className="p-3">
-      <div className="relative mb-2 h-2 rounded-full bg-slate-700">
-        <span className="absolute h-2 bg-lime-400" style={{left: a.timing.timing - a.margin + '%', width: a.margin * 2 + '%'}}/>
-        <span className="absolute -top-1 h-4 w-1 rounded bg-white" style={{left: a.aim.timing + '%'}}/>
-      </div>
+      <FootCue time={a.aim.timing} target={a.timing.timing} margin={a.margin}/>
       <p>{lesson(moment,a,keeper)}{value > a.margin && '偏差 ' + value + ' 格。'}</p>
     </div>
   </section>

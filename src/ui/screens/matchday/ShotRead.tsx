@@ -66,7 +66,7 @@ function Footage({moment,id,success}:Clip) {
   const contact=impact(moment,id,success,t)
   const {x,y}=contact
   const side = aim.x < 46 ? '左角' : aim.x > 54 ? '右角' : '中路'
-  return <figure className="overflow-hidden rounded-xl bg-slate-950">
+  return <figure className="overflow-hidden rounded-xl bg-slate-950 text-white">
     <figcaption className="px-2 py-2 text-xs font-bold text-lime-200">出脚瞬间 · 门将{keeperPose(moment,aim.timing,aim.curve).hint} · {side} · 力度 {aim.power}</figcaption>
     <StrikeTime replay style={strikeStyle(moment,id)} beat={aim.timing}/>
     <svg viewBox="0 0 500 280" role="img" aria-label="触球回放 · 门将移动和射门落点" className="w-full rounded-xl">

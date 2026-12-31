@@ -1,7 +1,8 @@
-import {useState,type ReactNode} from 'react'
+import {useIntervalChoice} from './TouchPace'
+import {type ReactNode} from 'react'
 
 export function LiveInterval({children,tip}:{children:ReactNode;tip:string}){
-  const [open,toggle]=useState(false)
+  const [open,toggle]=useIntervalChoice()
   return <div className="text-xs">
     <div className="flex items-center justify-between gap-1">
       <span>{tip}</span>
