@@ -20,6 +20,7 @@ export function TitleHero() {
       </h1>
       <p className="mt-3 max-w-64 text-sm text-white/90">从第一次合练到最后一场告别赛，<br />每个决定都由你来做。</p>
       <div className="mt-6 max-w-sm flex flex-col gap-2">
+        {!world && <button className="btn-primary w-full" onClick={() => navigate('/academy?story=1')}>从青训开始 · 新手引导</button>}
         <button className="btn-secondary w-full" onClick={() => navigate('/academy')}>青训试训 · 试玩关键攻防</button>
         {world ? (
           <button type="button" className="btn-primary w-full" onClick={() => navigate('/game')}>
@@ -29,7 +30,7 @@ export function TitleHero() {
         ) : null}
         <button
           type="button"
-          className={world ? 'btn-secondary w-full' : 'btn-primary w-full'}
+          className="btn-secondary w-full"
           onClick={() => navigate('/create')}
         >
           <Plus size={16} />

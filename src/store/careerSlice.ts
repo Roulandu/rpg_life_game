@@ -16,6 +16,7 @@ import { startChallenge } from '../engine'
 import { challengeOptions, displayName } from '../domain'
 import type { CareerCreateOptions, WorldState } from '../domain'
 import { loadApiKey } from '../platform'
+import { enroll } from './academy'
 import { generateWorld } from '../world'
 import { invalidateAi } from './aiActions'
 import { downloadWorld } from './exportSave'
@@ -81,12 +82,14 @@ async function createCareer(
   set: StoreSet,
   get: StoreGet,
   options: CareerCreateOptions,
+  trials?: string[][],
 ): Promise<void> {
   invalidateAi(set)
   set({ busy: true, error: null, notice: null })
   try {
     const now = new Date().toISOString()
     const world = generateWorld(challengeOptions(options), now)
+    if (trials) enroll(world, options, trials)
     if (options.challenge) startChallenge(world, options.challenge)
     world.updatedAt = now
     const saveId = createSaveId(world)
@@ -247,7 +250,7 @@ export const createCareerSlice: StoreSlice<CareerSlice> = (set, get) => ({
   init: () => init(set),
   refreshSaves: () => refreshSaves(set),
   startSuccessor: spec => startSuccessor(set, get, spec),
-  createCareer: (options) => createCareer(set, get, options),
+  createCareer: (options, trials) => createCareer(set, get, options, trials),
   loadGame: (id) => loadGame(set, get, id),
   saveNow: () => saveNow(set, get),
   removeSave: (id) => removeSave(set, get, id),

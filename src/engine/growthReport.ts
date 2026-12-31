@@ -1,4 +1,5 @@
-import { moveById, overall, positionGroup, round1, type KeyMoment, type MatchReport, type Player, type WorldState } from '../domain'
+import { grantExp } from './growth'
+import { INVEST_FIRST_COST, moveById, overall, positionGroup, round1, type KeyMoment, type MatchReport, type Player, type WorldState } from '../domain'
 
 const roles = { GK: '关键扑救', DEF: '拦截解围', MID: '创造机会', FWD: '终结进攻' }
 
@@ -42,6 +43,11 @@ export function recordGrowth(w: WorldState, report: MatchReport, before: Before)
   const highlight = (report.userRating ?? 0) >= 7.5 && credit.bonus > 0
   const starred = highlight && g.stars < 3
   if (starred) g.stars++
+  const changes = moveChanges(p, before)
+  if (!g.last && w.eventOnceUsed.includes('academy:firstLesson')) {
+    const gain = grantExp(w, INVEST_FIRST_COST, 'event')
+    changes.unshift('青训首秀 · +' + gain + ' 经验')
+  }
   g.last = { fixture: report.fixtureId, ...credit, exp: p.lifetimeExp - before.exp,
-    changes: moveChanges(p, before), starred, before: before.score, after: overall(p) }
+    changes, starred, before: before.score, after: overall(p) }
 }

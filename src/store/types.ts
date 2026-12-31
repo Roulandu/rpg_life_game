@@ -50,7 +50,7 @@ export interface GameStore {
   init: () => Promise<void>
   refreshSaves: () => Promise<void>
   startSuccessor: (spec: import('../domain').Successor) => Promise<boolean>
-  createCareer: (options: CareerCreateOptions) => Promise<void>
+  createCareer: (options: CareerCreateOptions, trials?: string[][]) => Promise<void>
   loadGame: (id: string) => Promise<boolean>
   actOnCareer: (action: CareerAction) => Promise<boolean>
   saveNow: () => Promise<boolean>

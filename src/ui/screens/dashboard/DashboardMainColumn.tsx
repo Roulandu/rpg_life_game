@@ -1,3 +1,4 @@
+import { NextLesson } from './NextLesson'
 import { CareerStory } from '../story/CareerStory'
 import type { WorldState } from '../../../domain'
 import { AdvanceAction } from './AdvanceAction'
@@ -52,6 +53,7 @@ export function DashboardMainColumn({
         onAdvanceDay={onAdvanceDay}
         onPlan={onPlan}
       />
+      <NextLesson world={world} />
       <CareerStory world={world} table={data.table} />
       <DailyAgenda world={world} busy={busy} data={data} />
 

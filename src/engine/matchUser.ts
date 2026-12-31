@@ -1,4 +1,4 @@
-import { coachScore, traitLevel, clamp, displayName, overall, positionGroup, round1, styleFit, userEntryMinuteOf } from '../domain'
+import { awaitingDebut, coachScore, traitLevel, clamp, displayName, overall, positionGroup, round1, styleFit, userEntryMinuteOf } from '../domain'
 import type { Club, MatchEventLine, MatchReport, Player, WorldState } from '../domain'
 import type { Rng } from '../lib'
 import { computeClubStrength, selectLineup } from '../domain'
@@ -70,7 +70,9 @@ export function determineUserSelection(
   if (user.fitness >= 38 && (score >= -3.5 || (score >= -9 && rng.chance(0.55)))) {
     return { started: true, minutes: 90 }
   }
-  if (user.fitness >= 45 && score >= -18 && rng.chance(0.45)) {
+  if (user.fitness < 45) return { started: false, minutes: 0 }
+  if (awaitingDebut(world)) return { started: false, minutes: 30 }
+  if (score >= -18 && rng.chance(0.45)) {
     return { started: false, minutes: rng.int(15, 30) }
   }
   return { started: false, minutes: 0 }

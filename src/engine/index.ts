@@ -58,3 +58,4 @@ export { liveStandings } from './finalRound'
 
 export { startChallenge } from './challengeStart'
 export { updateChallenge } from './challenge'
+export { finishAcademy, firstLesson } from './prologue'
