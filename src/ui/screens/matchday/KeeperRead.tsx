@@ -14,6 +14,7 @@ import { backLine } from './ReadPlay'
 export function useWindup(tempo = 18,stopped=false,windowSpec?:{timing:number;margin:number}) {
   const {timing=0,margin=0}=windowSpec??{}
   const [phase, set] = useState(0)
+  const [loop,wrapped]=useState(false)
   const offset=useRef(0)
   const rate=useRef(1)
   function focus(slow:boolean){rate.current=slow ? .4 : 1}
@@ -25,7 +26,10 @@ export function useWindup(tempo = 18,stopped=false,windowSpec?:{timing:number;ma
     function tick(ms: number) {
       const delta=ms-(last??ms)
       last=ms
-      offset.current=(offset.current+delta*rate.current)%(tempo*(133+(margin?margin*2+6:0)))
+      const elapsed=offset.current+delta*rate.current
+      const duration=tempo*(133+(margin?margin*2+6:0))
+      if(elapsed>=duration)wrapped(true)
+      offset.current=elapsed%duration
       const raw=offset.current/tempo
       set(margin?readBeat(raw,timing,margin):Math.min(100,Math.round(raw)))
       frame = requestAnimationFrame(tick)
@@ -33,7 +37,7 @@ export function useWindup(tempo = 18,stopped=false,windowSpec?:{timing:number;ma
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
   }, [reduce,tempo,stopped,timing,margin])
-  return { phase, reduce, focus }
+  return { phase, reduce, focus, loop }
 }
 
 type Props = { punch?: boolean; moment: KeyMoment; id: string; awake: boolean; submit: (id: string) => void }

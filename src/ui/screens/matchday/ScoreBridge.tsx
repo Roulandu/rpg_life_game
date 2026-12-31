@@ -1,3 +1,4 @@
+import {GoalBeat} from './GoalBeat'
 import { useState } from 'react'
 import type { MatchReport } from '../../../domain'
 
@@ -23,8 +24,6 @@ export function ScoreBridge({match,until}:{match:MatchReport;until:number}) {
         aria-label={'回放 '+g.minute+'′ '+g.scorerName} aria-pressed={index===i}
         onClick={()=>pick(i===index?undefined:i)}>{g.minute}′ {g.score}</button>)}
     </div>
-    {goal && <p key={index} role="status" className="animate-fade-up pb-2">
-      {goal.side==='home'?match.homeName:match.awayName} · {goal.scorerName} <b>{goal.score}</b>
-    </p>}
+    {goal && <GoalBeat key={index} match={match} goal={goal}/>}
   </section>
 }

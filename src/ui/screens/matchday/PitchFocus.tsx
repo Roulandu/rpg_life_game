@@ -28,9 +28,9 @@ export function PitchFocus({clock,side}:{clock:FocusClock;side:number}){
         <path d="M418 102L457 139L418 176 M451 102L490 139L451 176" stroke={color} strokeWidth="9" fill="none"/>
       </g>}
     </svg>
-    <div className="absolute inset-x-0 top-1.5 flex justify-center text-xs font-black">
-      <span className="bg-slate-950/90 rounded-l-md text-white px-2 py-1">慢动作　{bearing(side)}</span>
-      <span className="rounded-r-md px-2 py-1 text-slate-950" style={{background:color}}>{releaseHint(clock,side)}</span>
+    <div className="absolute inset-x-1.5 top-1.5 flex justify-between text-xs font-black">
+      <span className="bg-slate-950/90 rounded-md text-white px-2 py-1">慢动作　{bearing(side)}</span>
+      <span className="rounded-md px-2 py-1 text-slate-950" style={{background:color}}>{releaseHint(clock,side)}</span>
     </div>
   </div>
 }

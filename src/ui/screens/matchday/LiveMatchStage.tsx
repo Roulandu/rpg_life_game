@@ -12,7 +12,7 @@ import { PitchMap } from './PitchMap'
 import { Celebration } from './Celebration'
 import { Armband } from './Armband'
 import { ScoreCard } from './ScoreCard'
-import { LiveIdentity } from './MomentScore'
+import { LivePerspective } from './MomentScore'
 
 interface LiveMatchStageProps {
   world: WorldState
@@ -35,7 +35,7 @@ export function LiveMatchStage(props: LiveMatchStageProps) {
     <>
       <ScoreCard match={match} clubId={club.id} stadium={stadium} liveMinute={match.currentMinute}
         ended={playback.phase === 'ended'} />
-      <LiveIdentity match={match} />
+      <LivePerspective match={match} />
       {playback.phase === 'ended' && (
         <div className="mb-3 text-center">
           <ScoreBridge match={match} until={match.currentMinute} />
