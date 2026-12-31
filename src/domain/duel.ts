@@ -52,7 +52,8 @@ export function actionFamily(id: string) {
 }
 
 export function timedDefense(m: KeyMoment, id: string) {
-  return m.id.startsWith('km:defense:') && /^(seq|kick):1:/.test(id)
+  if (!m.id.startsWith('km:defense:')) return false
+  return /^(seq|kick):1:/.test(id) || (m.id.includes(':retry:') && /^seq:2:(press|recover)$/.test(id))
 }
 
 function skillBoost(m: KeyMoment, family: string) {
@@ -62,7 +63,7 @@ function skillBoost(m: KeyMoment, family: string) {
 
 export function touchTarget(m: KeyMoment, id: string) {
   const family = actionFamily(id)
-  if (timedDefense(m, id)) return defenseTarget(m)
+  if (timedDefense(m, id)) return defenseTarget(m, id)
   const rng = createRng(m.minute, m.id, id, 'aim')
   const skill = m.duel?.[family] ?? 50
   const boost = skillBoost(m, family)
@@ -72,8 +73,9 @@ export function touchTarget(m: KeyMoment, id: string) {
   return { x: rng.chance(0.5) ? x : 100 - x, y, radius: 4 + mastery + Math.round(skill / 15) + (boost ? 4 : 0), boost }
 }
 
-function defenseTarget(m: KeyMoment) {
-  const left = createRng(m.minute, m.id, 'shot', 'aim').chance(0.5)
+function defenseTarget(m: KeyMoment, id: string) {
+  const phase = id.startsWith('seq:2:') ? 'second' : 'shot'
+  const left = createRng(m.minute, m.id, phase, 'aim').chance(0.5)
   const ability = m.duel?.shield ?? 50
   const mastery = masteryBonus(m.duel?.field?.style, 'shield')
   const boost = skillBoost(m, 'shield')

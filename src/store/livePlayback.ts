@@ -46,10 +46,9 @@ export function historyWith(history: LiveFrame[], frame: LiveFrame): LiveFrame[]
 
 export function playbackPhaseFor(report: MatchReport | undefined): LivePhase {
   if (!report || report.status !== 'live') return 'idle'
-  if (report.currentMinute >= 90) return 'ended'
   const pending = (report.keyMoments ?? []).find((moment) => !moment.outcome)
   if (pending && pending.minute <= report.currentMinute) return 'awaiting'
-  return 'playing'
+  return report.currentMinute >= 90 ? 'ended' : 'playing'
 }
 
 export function playbackFor(world: WorldState | null): LivePlayback {

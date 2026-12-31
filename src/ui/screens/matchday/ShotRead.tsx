@@ -54,17 +54,20 @@ function yPos(y: number) { return 38 + (y - 8) * 7 }
 export function StrikeReplay({ moment, id, success }: {moment: KeyMoment; id: string; success: boolean}) {
   const t = useFlight()
   const aim = parseTouch(id)!
-  const chip = id.startsWith('panenka@')
+  const chip = /(^|:)panenka@/.test(id)
   const x = 250 + (xPos(aim.x) - 250) * t
   const target = aim.power > 96 ? -20 : yPos(aim.y)
   const y = 236 + (target - 236) * t - Math.sin(t * Math.PI) * (chip ? 106 : 26)
-  return <svg viewBox="0 0 500 280" role="img" aria-label="触球回放 · 门将移动和射门落点" className="w-full rounded-xl">
+  const side = aim.x < 46 ? '左角' : aim.x > 54 ? '右角' : '中路'
+  return <figure className="overflow-hidden rounded-xl bg-slate-950">
+    <figcaption className="px-2 py-2 text-xs font-bold text-lime-200">出脚瞬间 · 门将{keeperPose(moment,aim.timing).hint} · {side} · 力度 {aim.power}</figcaption>
+    <svg viewBox="0 0 500 280" role="img" aria-label="触球回放 · 门将移动和射门落点" className="w-full rounded-xl">
     <Goal />
-    <Keeper m={moment} beat={aim.timing * (.65 + .35 * t)} />
+    <Keeper m={moment} beat={aim.timing} />
     <path d={'M250 236Q' + (250+x)/2 + ' ' + ((236+y)/2 - (chip ? 134 : 33) * t) + ' ' + x + ' ' + y}
       stroke={success ? '#edff58' : '#ffae67'} strokeWidth="4" strokeDasharray="8 7" fill="none"/>
     <Ball x={x} y={y} r={1 - t * .52} />
-  </svg>
+  </svg></figure>
 }
 
 function locate(e: PointerEvent<SVGSVGElement>) {
@@ -74,10 +77,16 @@ function locate(e: PointerEvent<SVGSVGElement>) {
   return { x: Math.round(x), y: Math.round(y) }
 }
 
+function shotCue(keeper: ReturnType<typeof keeperPose>, chip: boolean) {
+  if (chip) return keeper.t < .62 ? '等他倒地' : '现在出脚 · 挑中路'
+  if (!keeper.t) return '等他先动'
+  return '现在出脚 · 打' + (keeper.direction > 0 ? '左角' : '右角')
+}
+
 type Props = { moment: KeyMoment; id: string; awake: boolean; submit: (id: string) => void }
 
 export function ShotRead({ moment, id, awake, submit }: Props) {
-  const { phase, reduce } = useWindup()
+  const { phase, reduce } = useWindup(32)
   const [manual, adjust] = useState(50)
   const [target, move] = useState<Target>()
   const chip = id.endsWith(':panenka')
@@ -89,7 +98,7 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
   }
   return <section aria-label="射门对决" className="my-2">
     <div className="mb-2 flex items-center justify-between gap-1 text-sm font-bold">
-      <span>门将重心 · {keeper.hint}</span><span className="text-accent">{chip ? '等他倒地' : '等他先动'}</span>
+      <span>门将重心 · {keeper.hint}</span><span className="text-accent">{shotCue(keeper, chip)}</span>
     </div>
     <svg viewBox="0 0 500 280" className="w-full touch-none rounded-xl" aria-label="拖动射门，松手出脚"
       onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); move(locate(e)) }}

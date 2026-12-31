@@ -1,3 +1,4 @@
+import { interceptShot, settleShot } from './goalLine'
 import { displayName, userEntryMinuteOf, onPitchAt } from '../domain'
 import type {
   Id,
@@ -163,6 +164,11 @@ function simulateMinute(
       away: userHome ? momentum.opponent : momentum.user,
     },
   })
+  const shot = interceptShot(world, report, minute, beats, context.userSide)
+  if (shot) {
+    addBeatStats(report, possessionStats(shot.possession))
+    return pausedResult(report, minute, shot.possession, shot.ballX, shot.carrierId)
+  }
   for (const event of beats.events) appendEvent(report, event)
   addBeatStats(report, beats.stats)
   if (beats.goalSide) {
@@ -248,10 +254,16 @@ function pauseForMoment(
   return null
 }
 
+export function finishShot(world: WorldState, report: MatchReport, m: KeyMoment) {
+  settleShot(world, report, m, side => {
+    const context = contextFor(world, report)!
+    scoreGoal(world, report, context, { side, minute: m.minute, carrierId: report.liveState?.carrierId })
+  })
+}
+
 export function advanceLiveMinute(world: WorldState): LiveMinuteResult | null {
   const report = world.lastMatch
   if (!report || report.status !== 'live') return null
-  if (report.currentMinute >= 90) return finishedResult(report)
   const context = contextFor(world, report)
   if (!context) return null
 
@@ -259,9 +271,10 @@ export function advanceLiveMinute(world: WorldState): LiveMinuteResult | null {
   const pending = (report.keyMoments ?? []).find((moment) => !moment.outcome)
   const pause = pending ? pauseForMoment(report, pending, nextMinute, context.userSide) : null
   if (pause) return pause
+  if (report.currentMinute >= 90) return finishedResult(report)
 
   const result = simulateMinute(world, report, context, nextMinute)
-  if (report.halfTimeHomeGoals == null && nextMinute >= 45) {
+  if (!result.paused && report.halfTimeHomeGoals == null && nextMinute >= 45) {
     enterHalfTime(report)
     result.halfTime = true
   }

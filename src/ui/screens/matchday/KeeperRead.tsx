@@ -4,7 +4,7 @@ import { saveScene, controlWindow, touchTarget, type KeyMoment } from '../../../
 import { KickCloseup } from './KickCloseup'
 import { backLine } from './ReadPlay'
 
-export function useWindup() {
+export function useWindup(tempo = 18) {
   const [phase, set] = useState(0)
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   useEffect(() => {
@@ -13,12 +13,12 @@ export function useWindup() {
     let start: number | undefined
     function tick(ms: number) {
       start ??= ms
-      set(Math.min(100, Math.round(((ms - start) % 2400) / 18)))
+      set(Math.min(100, Math.round(((ms - start) % (tempo * 133)) / tempo)))
       frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [reduce])
+  }, [reduce, tempo])
   return { phase, reduce }
 }
 
