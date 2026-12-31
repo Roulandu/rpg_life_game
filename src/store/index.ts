@@ -1,3 +1,4 @@
+export { rehabDecision } from './rehab'
 export { useGameStore } from './gameStore'
 export { dueAppointment } from '../engine'
 export {

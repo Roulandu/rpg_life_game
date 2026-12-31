@@ -1,3 +1,5 @@
+import {useGameStore} from '../../../store'
+import {ShotFinish} from './ShotFinish'
 import {restartRoute,RestartReplay} from './RestartReplay'
 import {GloveReplay} from './GloveSave'
 import {MarkReplay} from './Backpedal'
@@ -50,10 +52,19 @@ function incoming(keeper: boolean, id: string, defense?: boolean) {
   return (keeper || defense) && !isDistribution(id)
 }
 
-function Flight({ id, success, awake, keeper, defense, penalty, solo }: { solo?: boolean; penalty?: boolean; defense?: boolean; id: string; success: boolean; awake: boolean; keeper: boolean }) {
-  const time = useFlight()
+type KickProps={ scorer?:import('../../../domain').MatchLineupPlayer; solo?: boolean; penalty?: boolean; defense?: boolean; id: string; success: boolean; awake: boolean; keeper: boolean }
+
+function Flight(props:KickProps) {
+  const {scorer,id}=props
+  const clock = useFlight(!!scorer)
+  const time=scorer ? Math.min(clock*2,1) : clock
   const [hidden, hide] = useState(false)
   if (hidden) return null
+  if(scorer && clock>=.5)return <ShotFinish scorer={scorer} id={id} goal wing time={clock*2-1}/>
+  return <KickFrame {...props} time={time} hide={hide}/>
+}
+
+function KickFrame({id,success,awake,keeper,defense,penalty,solo,time,hide}:KickProps & {time:number;hide:(v:boolean)=>void}){
   const t = time * time * (3 - 2 * time)
   const special = /:arc@|:master/.test(id)
   const zoom = 1 + Math.sin(t * Math.PI) * (awake || special ? 0.35 : 0.12)
@@ -130,11 +141,25 @@ function TouchReplay({ moment }: { moment: KeyMoment }) {
   if (isAerial(moment, id)) {
     return <HeaderReplay id={id} moment={moment} success={success} />
   }
+  return ordinaryTouch(moment,id,success)
+}
+
+function ordinaryTouch(moment:KeyMoment,id:string,success:boolean){
+  if (moment.outcome?.assist && id.startsWith('kick:1:combine@'))return <ThroughReplay moment={moment} id={id}/>
   if (defenseTrace(moment, id)) return <ReadTrace key={id} moment={moment} input={id} />
   return <>
     {isDistribution(id) && <PriorStop moment={moment} />}
     <RecordedTouch solo={moment.kind === 'oneOnOne'} penalty={moment.kind === 'penalty'} defense={backLine(moment)} id={id} success={success} keeper={keeperView(moment)} />
   </>
+}
+
+function ThroughReplay({moment,id}:{moment:KeyMoment;id:string}){
+  const scorer=useGameStore(s=>{
+    const r=s.world?.lastMatch
+    const goal=r?.goals.find(g=>g.fromKeyMoment && g.minute===moment.minute && g.assistId===s.world?.playerId)
+    return goal && r?.lineups?.[goal.side].find(p=>p.id===goal.scorerId)
+  })
+  return <Flight id={id} success awake={!!parseTouch(id)?.awake} keeper={false} scorer={scorer}/>
 }
 
 function defenseTrace(moment: KeyMoment, id: string) {

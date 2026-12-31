@@ -3,7 +3,7 @@ import { PitchGrass } from './PitchGrass'
 import { Play } from './KeeperScenarios'
 import { CrossFlight } from './AerialRead'
 import { useGameStore } from '../../../store'
-import { saveScene, aerialEnd, actionFamily, touchTarget, type KeyMoment, type KeyMomentOption } from '../../../domain'
+import { passReceiver,saveScene, aerialEnd, actionFamily, touchTarget, type KeyMoment, type KeyMomentOption } from '../../../domain'
 import { isDistribution } from './DuelReplay'
 import { Ground } from './DuelPitch'
 import { Athlete, type Motion } from './DuelPlayers'
@@ -20,6 +20,12 @@ function oppositeColor(w: import('../../../domain').WorldState, side: string) {
   return opponent ?? '#f54539'
 }
 
+function shirts(w:import('../../../domain').WorldState,side:'home'|'away') {
+  const r=w.lastMatch
+  const partner=w.office?.pitch?.partner
+  if(r)return {mate:passReceiver(r,side,partner)?.number,second:passReceiver(r,side,partner,true)?.number}
+}
+
 export function useKit() {
   const w = useGameStore(s => s.world)
   if (!w) return { number: 10, color: '#36e0df', opponent: '#f54539', mate: undefined }
@@ -28,8 +34,7 @@ export function useKit() {
   const lineup = r?.lineups?.[side]
   const number = lineup?.find(p => p.isUser)?.number ?? registeredNumber(w)
   const club = w.clubs[w.clubId]
-  const mate = lineup?.find(p => p.id === w.office?.pitch?.partner)
-  return { number, color: club.colors.primary, opponent: oppositeColor(w,side), mate: mate?.number }
+  return { number, color: club.colors.primary, opponent: oppositeColor(w,side), ...shirts(w,side) }
 }
 
 function dive(motion?: Motion) {

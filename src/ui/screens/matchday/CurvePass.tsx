@@ -41,8 +41,8 @@ export function useBend(m:KeyMoment) {
   return {start,move,controls,arc,curve:(x:number)=>50+(x<50?-arc:arc)}
 }
 
-export function ReceiverLabel({right}:{right:boolean}) {
-  const player=useReceiver(right)
+export function ReceiverLabel({right,swapped=false}:{right:boolean;swapped?:boolean}) {
+  const player=useReceiver(right!==swapped)
   if(!player)return null
   return <span className="block truncate text-xs font-normal" aria-label={(right?'右':'左')+'路接应人'}>
     {player.number}号 {displayName(player)}

@@ -1,3 +1,4 @@
+import {RehabCard} from './RehabCard'
 import {ChanceBreakdown} from './ChanceBreakdown'
 import { DefenseLedger } from './DefenseLedger'
 import { HighlightReel } from './HighlightReel'
@@ -33,6 +34,7 @@ export function MatchReview({ world, club, match }: { world: WorldState; club: C
     <>
       <div className="final-cover">
         <ScoreCard match={match} clubId={club.id} stadium={stadium} liveMinute={null} />
+        <RehabCard world={world} match={match}/>
         <Interview world={world} match={match} />
         <DefenseLedger moments={moments}/>
         <HighlightReel key={match.fixtureId} match={match}/>

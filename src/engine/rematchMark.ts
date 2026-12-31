@@ -1,3 +1,4 @@
+import {canExchange} from './returnPattern'
 import {finalBall,parseTouch,passReceiver,type KeyMoment,type MatchReport,type WorldState} from '../domain'
 import {previousFilm} from './previousFilm'
 
@@ -31,6 +32,7 @@ function matchSide(w:WorldState,r:MatchReport){
 
 export function markFinisher(w:WorldState,r:MatchReport,m?:KeyMoment){
   if(m?.plan!=='link' || !m.id.includes(':wing:') || m.id.includes(':mark') || m.kind==='save')return
+  if(!m.id.includes(':exchange:') && canExchange(w,r))m.id+=':exchange:'
   const side=matchSide(w,r)
   if(side)m.id+=':mark'+side+':'
 }

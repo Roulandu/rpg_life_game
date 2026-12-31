@@ -26,10 +26,15 @@ function receiverName(mate:ReturnType<typeof useReceiver>) {
   return mate && (mate.nameZh??mate.name)+' · '+mate.number+' 号　'
 }
 
-export function ShotFinish({id,goal,time,wing}:{id:string;goal:boolean;time:number;wing:boolean}) {
-  const kit=useKit()
+export function ShotFinish({id,goal,time,wing,swapped=false,scorer}:{id:string;goal:boolean;time:number;wing:boolean;swapped?:boolean;scorer?:ReturnType<typeof useReceiver>}) {
   const side=parseTouch(id)!.x<50?-1:1
-  const mate=useReceiver(wing && side>0)
+  const runner=useReceiver(wing && (side>0)!==swapped)
+  const mate=scorer??runner
+  return <FinishFrame side={side} mate={mate} time={time} goal={goal}/>
+}
+
+function FinishFrame({side,mate,time,goal}:{side:number;mate:ReturnType<typeof useReceiver>;time:number;goal:boolean}){
+  const kit=useKit()
   const shooter=250+side*117
   const t=Math.min(1,Math.max(0,(time-.12)*1.26))
   const dive=Math.min(1,t*(goal?.52:1.35))
