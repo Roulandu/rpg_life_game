@@ -101,3 +101,51 @@ it('回归: 门将看得到来球、扑向和具体早晚，重新出球之后�
   expect(screen.getByText(/扑向左侧/)).toBeVisible()
   expect(screen.getByText(/过早/)).toBeVisible()
 })
+
+
+it('点球手操可以读取门将重心，门线预览场上只有一颗球', () => {
+  const m = academyTrial(0, 'shield', true)
+  m.duel!.field!.role = 'GK'
+  const view = renderWithRouter(<ReadPlay moment={m} />)
+  const line = screen.getByLabelText('门线视角')
+  expect(line.querySelectorAll('circle[fill="white"]')).toHaveLength(1)
+  view.unmount()
+  const shot = { ...academyTrial(0, 'ice', false), id: 'km:read:penalty:1:78', kind: 'penalty' as const }
+  const option = { ...shot.options[0], id: 'kick:1:panenka', goalOnSuccess: true }
+  renderWithRouter(<DuelPitch moment={shot} option={option} awake={false} submit={vi.fn()} />)
+  expect(screen.getByRole('button', { name: /挑向中路/ })).toBeVisible()
+  expect(screen.getByText(/门将重心/)).toBeVisible()
+})
+
+it('断球成功后出球失误能从第二步重练，原比赛轨迹不变', async () => {
+  const { RetryOutlet } = await import('../../src/ui/screens/matchday/RetryOutlet')
+  const m = academyTrial(1, 'shield', true)
+  m.kind = 'duel'
+  m.duel!.field!.role = 'DEF'
+  m.roll = 0
+  m.sequence = ['seq:1:block', 'seq:2:launch@100,95,0,0,0']
+  const before = JSON.stringify(m)
+  renderWithRouter(<RetryOutlet moment={m} />)
+  fireEvent.click(screen.getByText(/从断球后重练/))
+  fireEvent.click(screen.getByRole('button', { name: /稳住球权/ }))
+  fireEvent.keyDown(screen.getByRole('button', { name: /瞄准目标/ }), { key: 'Enter' })
+  expect(screen.getByText(/练习结果/)).toBeVisible()
+  expect(JSON.stringify(m)).toEqual(before)
+})
+
+
+
+it.each(['rush', 'cross'])('守门场景 %s 先移动站位，再读时机出击', scene => {
+  const m = academyTrial(0, 'shield', true)
+  m.duel!.field!.role = 'GK'
+  m.kind = 'save'
+  m.id = 'km:defense:' + scene + ':1'
+  const submit = vi.fn()
+  renderWithRouter(<DuelPitch moment={m} option={{ ...m.options[0], id: 'seq:1:block' }} awake={false} submit={submit} />)
+  const action = screen.getByRole('button', { name: scene === 'cross' ? '起跳摘球' : '倒地封堵' })
+  expect(action).toBeDisabled()
+  fireEvent.click(screen.getByRole('button', {name:'左移'}))
+  fireEvent.click(screen.getByRole('button', {name:'右移'}))
+  fireEvent.click(action)
+  expect(submit).toHaveBeenCalledWith(expect.stringMatching(/^seq:1:block@70,57,65,/))
+})

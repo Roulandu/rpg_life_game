@@ -77,3 +77,11 @@ it('中后卫以保护禁区为主，门将首轮预判启用新判定', () => {
   const saves = startUserMatch(keeper.w, keeper.f).keyMoments!.filter(k => k.kind === 'save')
   expect(saves[0].id).toMatch(/^km:defense:/)
 })
+
+
+it('门将首秀同一场不连续重复近射，至少两种不同来球', () => {
+  const { w, f } = kickoff('GK')
+  const saves = startUserMatch(w, f).keyMoments!.filter(k => k.kind === 'save')
+  expect(new Set(saves.map(m => m.titleZh)).size).toBeGreaterThanOrEqual(2)
+  expect(saves.some(m => /单刀|传中/.test(m.promptZh))).toBe(true)
+})

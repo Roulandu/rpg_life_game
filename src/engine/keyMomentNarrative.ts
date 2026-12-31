@@ -112,12 +112,19 @@ function assistText(playerName: string, optionId: string): string {
   return `${playerName} 把球舒服地送到门前，队友破门得分！`
 }
 
+function isSavedShot(moment: KeyMoment, option: KeyMomentOption, success: boolean) {
+  return !success && moment.id.startsWith('km:read:') && option.id.includes('@') && option.goalOnSuccess
+}
+
 export function outcomeText(
   moment: KeyMoment,
   option: KeyMomentOption,
   success: boolean,
   playerName: string,
 ): string {
+  if (isSavedShot(moment, option, success)) {
+    return playerName + ' · ' + option.labelZh + '。'
+  }
   if (option.id.includes('@')) {
     if (option.goalOnSuccess && !option.successChance) return playerName + ' 的射门偏出了门框。'
     option = { ...option, id: option.id.split('@')[0] }

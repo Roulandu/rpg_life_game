@@ -1,3 +1,4 @@
+import { liveShot, outsideFrame } from './shotRead'
 import { plans } from './pitchStory'
 import { styleFamily } from './mastery'
 import { moveById } from './moveQueries'
@@ -152,7 +153,8 @@ function optionFor(m: KeyMoment, move: Move, step: number): KeyMomentOption {
 
 function stepRoll(m: KeyMoment, index: number) {
   if (!index) return m.roll
-  return createRng(Math.round(m.roll * 10000), 'sequence', m.id, m.minute, index).next()
+  const seedId = m.id.startsWith('km:read:') ? m.id.replace('km:read:', 'km:').replace(/:\d+$/, '') : m.id
+  return createRng(Math.round(m.roll * 10000), 'sequence', seedId, m.minute, index).next()
 }
 
 // 0、1、2 是斗志，3 表示剩一次，4 表示已消耗。新开球从零开始。
@@ -164,6 +166,15 @@ function spiritAfter(state: number, o: KeyMomentOption, success: boolean, modern
   return modern && success ? Math.min(2, state + 1) : state
 }
 
+function shotStep(m: KeyMoment, o: KeyMomentOption, move: Move, success: boolean) {
+  const [base] = o.id.split('@')
+  const a = parseTouch(o.id)
+  if (!a?.advanced || !liveShot(m, base)) return
+  if (success) return { line: o.labelZh + '，进球！', stage: move[3] }
+  const wide = outsideFrame(a) || a.power > 96
+  return { line: o.labelZh, stage: wide ? 'done' as const : move[4] }
+}
+
 function resolveStep(m: KeyMoment, stage: Stage, i: number, spirit: number) {
   const id = m.sequence![i]
   const move = available(m, stage).find(row => 'seq:' + (i + 1) + ':' + row[0] === id.split('@')[0])
@@ -173,8 +184,10 @@ function resolveStep(m: KeyMoment, stage: Stage, i: number, spirit: number) {
   const roll = stepRoll(m, i)
   const success = option.successChance === 1 || roll < option.successChance
   const touch = id.includes('@') || spirit === 3 ? option.labelZh + '，' : ''
-  return { option, roll, success, line: touch + (success ? move[5] : move[6]),
-    stage: success ? move[3] : move[4], spirit: spiritAfter(spirit, option, success, !!m.duel?.field) }
+  const result = shotStep(m, option, move, success) ?? {
+    line: touch + (success ? move[5] : move[6]), stage: success ? move[3] : move[4],
+  }
+  return { option, roll, success, ...result, spirit: spiritAfter(spirit, option, success, !!m.duel?.field) }
 }
 
 export function sequenceView(m: KeyMoment) {

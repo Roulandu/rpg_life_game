@@ -30,6 +30,7 @@ export const plans = {
 } as const
 
 export function strikeFamily(m: KeyMoment, o: KeyMomentOption) {
+  if (o.id === 'panenka' && m.id.startsWith('km:read:')) return 'panenka'
   if (o.goalOnSuccess) return 'shoot'
   if (o.assistOnSuccess || m.kind === 'freeKick') return 'combine'
   if (['save', 'duel', 'clearance', 'headerDuel'].includes(m.kind)) return 'block'

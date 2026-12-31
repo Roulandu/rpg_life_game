@@ -91,3 +91,35 @@ it('正式防守读对方向并踩准窗口就能拦下，选错方向不会靠�
   m.sequence = [id + '@' + x + ',57,65,100,50']
   expect(sequenceView(m)?.last?.success).toBe(false)
 })
+
+
+it('新点球要等门将倒地再挑中路，原地等球、踢偏和力度不足各有原因', () => {
+  const { m } = attempt()
+  m.id = 'km:read:penalty:2:76'
+  const kick = (x: number, power: number, beat: number) => aimedOption(m, 'panenka@' + [x,16,power,beat,50].join(','))
+  expect(kick(50, 52, 5)?.successChance).toBe(0)
+  expect(kick(50, 52, 5)?.labelZh).toContain('没动')
+  expect(kick(50, 52, 82)?.successChance).toBe(1)
+  expect(kick(50, 52, 82)?.labelZh).toContain('中路')
+  expect(kick(50, 13, 82)?.labelZh).toContain('力度')
+  expect(kick(22, 52, 82)?.labelZh).toContain('门框')
+})
+
+it('同一时刻球门两侧风险不同，瞄准空侧得分，球打向扑救侧被拦', () => {
+  const { m, o } = attempt()
+  m.id = 'km:read:penalty:2:80'
+  o.id = 'placed'
+  const shots = [39, 61].map(x => aimedOption(m, 'placed@' + x + ',16,75,84,50')!)
+  expect(shots.map(x => x.successChance).sort()).toEqual([0, 1])
+  expect(shots.find(x => !x.successChance)?.labelZh).toContain('扑')
+})
+
+
+
+it('看到门将横移之前盲点同一个角，平推会被站稳的门将扑住', () => {
+  const { m, o } = attempt()
+  m.id = 'km:read:penalty:3:74'
+  o.id = 'placed'
+  expect(aimedOption(m, 'placed@39,16,75,1,50')?.labelZh).toContain('重心未动')
+  expect(aimedOption(m, 'placed@61,16,75,1,50')?.successChance).toBe(0)
+})

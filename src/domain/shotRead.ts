@@ -1,0 +1,59 @@
+import type { KeyMoment, KeyMomentOption } from './matchTypes'
+import { createRng } from '../lib'
+
+type Aim = { x: number; y: number; power: number; timing: number; awake: boolean }
+
+export function keeperPose(m: KeyMoment, beat: number) {
+  const rng = createRng(m.minute, m.id, 'keeper')
+  const direction = rng.chance(.5) ? -1 : 1
+  const wait = 31 + rng.int(0, 12)
+  const t = Math.min(1, Math.max(0, (beat - wait) / 33))
+  const x = 50 + direction * t * 11
+  const side = direction < 0 ? '左' : '右'
+  const hint = t > .6 ? '扑向' + side + '侧' : t ? '偏' + side : '居中'
+  return { direction, x, t, hint, side }
+}
+
+export function liveShot(m: KeyMoment, id: string) {
+  return m.id.startsWith('km:read:') && /:(shoot|rebound|masterShot|panenka)$/.test(id)
+}
+
+export function outsideFrame(aim: { x: number; y: number }) {
+  return aim.x < 36 || aim.x > 64 || aim.y < 8 || aim.y > 25
+}
+
+function decision(m: KeyMoment, chip: boolean, a: Aim): [boolean, string] {
+  const g = keeperPose(m, a.timing)
+  if (outsideFrame(a)) return [false, '偏出门框']
+  const power = chip ? [36, 68] : [52, 96]
+  if (a.power < power[0]) return [false, '力度不足，门将抱住了球']
+  if (a.power > power[1]) return [false, '力度过大，球飞过横梁']
+  if (chip && Math.abs(a.x - 50) > 5) return [false, '挑射偏离中路，被门将截住']
+  if (chip && g.t < .62) return [false, '门将还没动，站着接住了挑射']
+  if (chip) return [true, '骗过门将，轻挑中路']
+  return drive(m, a, g)
+}
+
+function drive(m: KeyMoment, a: Aim, g: ReturnType<typeof keeperPose>): [boolean, string] {
+  if (g.t === 0 && a.power < 86) return [false, '门将重心未动，横扑封住了推射']
+  const reach = 6 + ((m.duel?.field?.keeper ?? 55) - (m.duel?.ice ?? 55)) / 16
+  const radius = Math.max(4, reach - (a.awake ? 2 : 0) - (a.power > 86 ? 1 : 0))
+  if (Math.abs(a.x - g.x) <= radius) return [false, '门将' + g.hint + '，扑到了这脚球']
+  return [true, '打进' + finishArea(a.x)]
+}
+
+function finishArea(x: number) {
+  return x < 46 ? '左角' : x > 54 ? '右角' : '中路'
+}
+
+export function shotResult(m: KeyMoment, o: KeyMomentOption, id: string, aim: Aim) {
+  const [scored, line] = decision(m, o.id.endsWith(':panenka'), aim)
+  const labelZh = o.labelZh + ' · ' + line
+  return { ...o, id, labelZh, successChance: scored ? 1 : 0 }
+}
+
+export function saveScene(m: KeyMoment) {
+  if (m.id.startsWith('km:defense:cross:')) return 'cross'
+  if (m.id.startsWith('km:defense:rush:')) return 'rush'
+  return 'close'
+}
