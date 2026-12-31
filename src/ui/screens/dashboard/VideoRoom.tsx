@@ -43,13 +43,13 @@ export function VideoRoom({ world: w }: { world: WorldState }) {
           <div><b>回看决选　/　最后一脚</b><p>{trial.line}</p></div>
         </div>
         <div className="film-line">
-          <ReactionFrame pose="coach" label="教练特写"/>
+          <ReactionFrame pose="mentor" label="教练特写"/>
           <div><b>{club.coach.nameZh}　/　教练</b>
             <p>“{trial.success ? '看这里。' : '这一球，我们再看一遍。'}{stake[story.tier!]}”</p>
           </div>
         </div>
         {mate && <div className="film-line">
-          <ReactionFrame pose="link" label="搭档特写"/>
+          <ReactionFrame pose="partner" label="搭档特写"/>
           <div><b>{mate.nameZh}　/　搭档</b>
             <p>{keeper ? '“我来封近角。你守门线，还是直接出击？”' : defender ? '“你顶上去，我来封他回传。咱俩一起夹他？”' : '“再碰上这阵势，我就往斜里跑。你敢传，我就敢接。”'}</p>
           </div>

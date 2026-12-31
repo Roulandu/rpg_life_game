@@ -1,3 +1,5 @@
+import { PressTrap, trapMode } from './PressTrap'
+import { KeeperThrow } from './KeeperOutlet'
 import { EscapeRead } from './EscapeRead'
 import { PassRead } from './PassRead'
 import { ShotRead } from './ShotRead'
@@ -8,7 +10,7 @@ import { isDistribution } from './DuelReplay'
 import { GoalLine, BackLine, backLine } from './ReadPlay'
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { Players, type Motion } from './DuelPlayers'
-import { clearanceAction, lanePass, supportArrives, liveShot, controlWindow, actionFamily, touchTarget, type KeyMoment, type KeyMomentOption } from '../../../domain'
+import { keeperOutlet, clearanceAction, lanePass, supportArrives, liveShot, controlWindow, actionFamily, touchTarget, type KeyMoment, type KeyMomentOption } from '../../../domain'
 
 type Point = { x: number; y: number }
 type Props = { moment: KeyMoment; option: KeyMomentOption; awake: boolean; submit: (id: string) => void }
@@ -72,7 +74,10 @@ export function DuelPitch(props: Props) {
   if (moment.kind === 'headerDuel' && !moment.sequence?.length) {
     return <AerialRead key={option.id} moment={moment} id={option.id} awake={awake} submit={submit} />
   }
-  if (clearanceAction(moment,option.id) === 'long') return <EscapeRead id={option.id} awake={awake} submit={submit}/>
+  const outlet=keeperOutlet(moment,option.id)
+  if (outlet==='throw') return <KeeperThrow {...props} id={option.id}/>
+  if (trapMode(moment,option.id)) return <PressTrap key={option.id} {...props} id={option.id}/>
+  if (outlet==='punt' || clearanceAction(moment,option.id) === 'long') return <EscapeRead id={option.id} awake={awake} submit={submit}/>
   if (lanePass(moment, option.id)) return <PassRead key={option.id} moment={moment} id={option.id} awake={awake} submit={submit} />
   if (liveShot(moment, option.id)) return <ShotRead key={option.id} moment={moment} id={option.id} awake={awake} submit={submit} />
   if (needsRead(moment, option.id)) {

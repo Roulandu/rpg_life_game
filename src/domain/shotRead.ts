@@ -17,7 +17,7 @@ export function keeperPose(m: KeyMoment, beat: number) {
 
 export function liveShot(m: KeyMoment, id: string) {
   if (!m.id.startsWith('km:read:')) return false
-  return /:(shoot|rebound|masterShot|panenka)$/.test(id) || (m.id.includes(':lanes:') && !!strikeStyle(m,id))
+  return /:(shoot|rebound|masterShot|panenka)$/.test(id) || (m.id.includes(':craft:') && !!strikeStyle(m,id))
 }
 
 export function outsideFrame(aim: { x: number; y: number }) {
@@ -49,7 +49,7 @@ function finishArea(x: number) {
 }
 
 export function shotResult(m: KeyMoment, o: KeyMomentOption, id: string, aim: Aim) {
-  const style = m.id.includes(':lanes:') && strikeStyle(m,o.id)
+  const style = m.id.includes(':craft:') && strikeStyle(m,o.id)
   const error = style && techniqueMiss(style,aim)
   const [scored, line] = error ? [false,error] : decision(m, o.id.endsWith(':panenka'), aim)
   const labelZh = o.labelZh + ' · ' + line

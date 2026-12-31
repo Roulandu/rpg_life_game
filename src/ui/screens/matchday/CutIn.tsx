@@ -3,12 +3,22 @@ import { sequenceView, type KeyMoment } from '../../../domain'
 import { ReactionFrame, type Pose } from '../ReactionFrame'
 import './arena.css'
 
+function setback(m: KeyMoment):Pose {
+  if (m.kind==='save' && m.id.startsWith('km:defense:close:line:')) return 'conceded'
+  if (m.kind==='duel') return 'beaten'
+  if (m.kind==='penalty' || m.kind==='longShot' || m.kind==='oneOnOne') return 'miss'
+  return 'loss'
+}
+
 function resultPanel(m: KeyMoment): Pose {
   if (m.outcome?.goal) return 'goal'
   if (m.outcome?.assist) return 'assist'
-  if (m.outcome?.success && m.kind==='duel') return 'duel'
-  if (!m.outcome?.success) return 'loss'
-  if (m.kind === 'save') return 'save'
+  return m.outcome?.success ? successPanel(m) : setback(m)
+}
+
+function successPanel(m: KeyMoment): Pose {
+  if (m.kind==='duel') return 'duel'
+  if (m.kind === 'save') return m.sequence?.length ? 'gloves' : 'save'
   return m.kind==='clearance' ? 'strike' : 'coach'
 }
 
@@ -16,13 +26,13 @@ function stagePanel(m: KeyMoment): Pose {
   if (m.outcome) return resultPanel(m)
   if (m.sequence?.length) return followup(m)
   if (m.plan === 'link') return 'link'
-  if (m.kind === 'save') return 'save'
+  if (m.kind === 'save') return 'gloves'
   if (m.kind === 'duel') return 'tackle'
   return m.kind === 'freeKick' || m.kind === 'longShot' ? 'strike' : 'read'
 }
 
 function followup(m: KeyMoment):Pose {
-  if (sequenceView(m)?.stage==='counter') return 'link'
+  if (sequenceView(m)?.stage==='counter') return m.kind==='save' ? 'save' : 'link'
   if (m.kind==='save') return 'save'
   if (m.kind==='duel') return 'tackle'
   return 'strike'
@@ -33,6 +43,7 @@ function headline(m: KeyMoment) {
   if (!o) return m.titleZh
   if (o.goal) return '球进了！'
   if (o.assist) return '助攻！传得漂亮！'
+  if (!o.success && setback(m)==='conceded') return '球进了本方球门'
   if (!o.success) return '差了一步'
   return m.kind === 'save' ? '守住了！' : '漂亮！'
 }

@@ -1,4 +1,4 @@
-import { protectsGoal, passAudition, positionGroup, plans, type CareerAction, type KeyMoment, type MatchMemory, type MatchReport, type WorldState } from '../domain'
+import { matchImpact, protectsGoal, passAudition, positionGroup, plans, type CareerAction, type KeyMoment, type MatchMemory, type MatchReport, type WorldState } from '../domain'
 
 type Command = Extract<CareerAction, { type: 'controlMode' | 'gamePlan' | 'nextPlay' | 'earnMinutes' }>
 
@@ -55,10 +55,13 @@ export function preparePlan(w: WorldState, r: MatchReport) {
   const last = story.memories.find(m => m.club === w.clubId && m.minute)
   const role = positionGroup(w.players[w.playerId].position)
   const defending = role === 'GK' || role === 'DEF'
-  const slot = r.keyMoments?.find(m => m.sequence &&
-    protectsGoal(m) === defending)
-  if (!slot) return
-  setRoute(w, r, slot, last)
+  const slot = planSlot(r,defending)
+  if (slot) setRoute(w, r, slot, last)
+}
+
+function planSlot(r: MatchReport,defending:boolean) {
+  const slots = r.keyMoments?.filter(m => m.sequence && protectsGoal(m) === defending)
+  return defending ? slots?.find(m=>m.kind==='duel' || m.kind==='save') ?? slots?.[0] : slots?.[0]
 }
 
 function setRoute(w: WorldState, r: MatchReport, slot: KeyMoment, last?: MatchMemory) {
@@ -138,9 +141,13 @@ function response(w: WorldState, r: MatchReport, memory: MatchMemory) {
   const lead = judgement(memory)
   const state = memory.reaction
   if (state === 'bench') return benchReply(w)
-  if (state === 'return' && !mate) return '教练说，下一次留意队友的前插。'
+  const coach = w.clubs[w.clubId].coach.nameZh
+  if (memory.rotation && state !== 'recover') {
+    const partner = state==='return' && mate ? mate.nameZh + '：“' + partnerReply(w) + '” ' : ''
+    return partner + coach + '：“' + lead + '下场健康、体能到 45，就给你轮换时间。首发还要再争。”'
+  }
+  if (state === 'return' && !mate) return coach + '：“' + lead + '下一次留意队友的前插。”'
   const speaker = state === 'return' && mate ? mate.nameZh : w.clubs[w.clubId].coach.nameZh
-  if (memory.rotation && state !== 'recover') return speaker + '：“' + lead + '下次体能到 45，就给你轮换时间。首发还要再争。”'
   return speaker + '：“' + lead + (state === 'return' ? partnerReply(w) : feedback[state]) + '”'
 }
 
@@ -159,7 +166,9 @@ export function recordPitchStory(w: WorldState, r: MatchReport) {
   if (story.memories.some(m => m.match === r.fixtureId && m.season === w.season)) return
   const m = highlight(r)
   const memory = makeMemory(w, r, m)
-  memory.response = response(w, r, memory)
+  const impact = matchImpact(r)
+  const opener = impact ? impact.minute+'′ '+impact.label+'，'+impact.score+'。' : ''
+  memory.response = opener + response(w, r, memory)
   if (memory.kept !== undefined && story.club === w.clubId) delete story.route
   story.memories.unshift(memory)
   story.memories.splice(120)

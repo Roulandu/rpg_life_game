@@ -1,3 +1,4 @@
+import { keeperPossession } from './keeperOutlet'
 import { groundExit } from './clearance'
 import { protectsGoal, aerialEnd } from './situations'
 import { liveShot, outsideFrame } from './shotRead'
@@ -99,6 +100,12 @@ function aerialChoices(m: KeyMoment, stage: Stage): Move[] | undefined {
 
 function exitChoices(m: KeyMoment): Move[] {
   const plan = planMove(m,'defend')
+  if (m.id.includes(':craft:') && m.plan) {
+    const labels = {link:'队友接应',solo:'越线长传',safe:'短传脱压'}
+    plan[0][1]='约定 · '+labels[m.plan]
+    plan[0][5]='摆脱前场逼抢'
+    plan[0][6]='解围没有送到队友脚下'
+  }
   return [
     ['anticipate','长传找边锋',.66,'counter','done','边锋拿到第二点','落点被对手控制'],
     ['block','短传出压',.78,'counter','done','接应队友拿稳了球','对手截下短传'],
@@ -106,13 +113,27 @@ function exitChoices(m: KeyMoment): Move[] {
   ]
 }
 
-function available(m: KeyMoment, stage: Stage) {
-  const field = m.duel?.field
+const outlets:Move[]=[
+  ['throw','手抛快发',.73,'done','done','边锋接球推进','快发被截'],
+  ['reset','短传组织',.89,'done','done','中卫接应，重新组织','前锋抢断'],
+  ['punt','长传争顶',.57,'done','done','队友争到第一点','丢掉第二点'],
+]
+
+function specialStage(m: KeyMoment, stage: Stage) {
+  if (stage==='counter' && keeperPossession(m)) return outlets
   if (groundExit(m) && stage === 'defend') return exitChoices(m)
-  const aerial = aerialChoices(m, stage)
-  if (aerial) return aerial
+  return aerialChoices(m,stage)
+}
+
+function available(m: KeyMoment, stage: Stage) {
+  const situational=specialStage(m,stage)
+  if (situational) return situational
+  const field = m.duel?.field
   if (!field) return moves[stage]
   const extra = [...planMove(m, stage), ...(field.fitness >= 35 ? special(m, stage) : [])]
+  if (stage==='defend' && m.kind==='duel' && m.id.includes(':craft:')) {
+    extra.push(['slide','滑铲截球',.56,'counter','press','铲下脚边球','被对手扣过'])
+  }
   if (stage !== 'attack') return [...moves[stage], ...extra]
   const arc = field.technique && field.fitness >= 35 && !field.style
   return [...moves.attack, ...routes.slice(0, arc ? 3 : 2), ...extra]
@@ -183,7 +204,7 @@ function optionFor(m: KeyMoment, move: Move, step: number): KeyMomentOption {
 
 function stepRoll(m: KeyMoment, index: number) {
   if (!index) return m.roll
-  const id = m.id.replace(':lanes:', ':').replace(':exit:', ':')
+  const id = m.id.replace(':craft:',':').replace(':lanes:', ':').replace(':exit:', ':')
   const seedId = id.startsWith('km:read:') ? id.replace('km:read:', 'km:').replace(/:\d+$/, '') : id
   return createRng(Math.round(m.roll * 10000), 'sequence', seedId, m.minute, index).next()
 }

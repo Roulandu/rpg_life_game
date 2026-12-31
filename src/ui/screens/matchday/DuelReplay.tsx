@@ -1,10 +1,12 @@
+import { TrapReplay, trapMode } from './PressTrap'
+import { ThrowReplay } from './KeeperOutlet'
 import { EscapeReplay } from './EscapeRead'
 import { Breakdown } from './Breakdown'
 import { useState } from 'react'
 import { ClaimReplay, highClaim } from './ClaimReplay'
 import { PassReplay } from './PassRead'
 import { StrikeReplay } from './ShotRead'
-import { clearanceAction, lanePass, aerialEnd, liveShot, strikeFamily, parseTouch, sequenceView, actionFamily, type KeyMoment } from '../../../domain'
+import { keeperOutlet, clearanceAction, lanePass, aerialEnd, liveShot, strikeFamily, parseTouch, sequenceView, actionFamily, type KeyMoment } from '../../../domain'
 import { useFlight } from './useFlight'
 import { ReadTrace, readAttempt } from './ReadTrace'
 import { CrossFlight } from './AerialRead'
@@ -86,12 +88,23 @@ export function DuelReplay({ moment }: { moment: KeyMoment }) {
 
 function StepReplay({ moment }: { moment: KeyMoment }) {
   const last = moment.sequence?.at(-1) ?? strikeInput(moment)
-  if (parseTouch(last)?.advanced && clearanceAction(moment,last) === 'long') return <EscapeReplay id={last}/>
-  if (lanePass(moment, last) && parseTouch(last)?.advanced) {
-    return <><PriorStop moment={moment}/><PassReplay key={last} moment={moment} id={last} /></>
+  if (parseTouch(last)?.advanced) {
+    const scene=animatedStep(moment,last)
+    if (scene) return scene
   }
   if (highClaim(moment)) return <ClaimReplay moment={moment} />
   return <TouchReplay moment={moment} />
+}
+
+function animatedStep(moment:KeyMoment,last:string) {
+  const outlet=keeperOutlet(moment,last)
+  if (outlet==='throw') return <><PriorStop moment={moment}/><ThrowReplay moment={moment} id={last}/></>
+  if (outlet==='punt') return <><PriorStop moment={moment}/><EscapeReplay id={last}/></>
+  if (trapMode(moment,last)) return <TrapReplay moment={moment} id={last}/>
+  if (clearanceAction(moment,last) === 'long') return <EscapeReplay id={last}/>
+  if (lanePass(moment, last)) {
+    return <><PriorStop moment={moment}/><PassReplay key={last} moment={moment} id={last} /></>
+  }
 }
 
 function TouchReplay({ moment }: { moment: KeyMoment }) {

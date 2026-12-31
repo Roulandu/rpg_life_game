@@ -1,3 +1,4 @@
+import { StoryExit, Playbook } from './StoryExit'
 import { positionGroup, type MatchMemory, type Route, type WorldState } from '../../../domain'
 import { useGameStore } from '../../../store'
 import { RetryOutlet, outletFork } from './RetryOutlet'
@@ -35,19 +36,13 @@ export function NextPlay({ world: w, memory }: { world: WorldState; memory: Matc
   if (!canManage(w, memory)) return null
   const role = positionGroup(w.players[w.playerId].position)
   const mate = w.players[p.partner ?? '']
-  const defense = role === 'GK' || role === 'DEF'
+  const defense = ['GK','DEF'].includes(role)
   const choices = defense ? { link: '一起协防', solo: '抢先出击', safe: '守住位置' } :
     { link: '斜插接应', solo: '虚晃变向', safe: '稳住节奏' }
   const selected = p.route
   const clip = replay(w, memory)
   const retry = clip && outletFork(clip)
-  return <section className="mb-4 rounded-xl border-2 border-teal/40 bg-card p-4 text-sm">
-    {clip && <details><summary className="min-h-11 cursor-pointer font-bold text-accent">
-      重看 {memory.minute}′ · {memory.success ? '这次处理' : '失手的瞬间'}</summary>
-      <DuelReplay moment={clip} /><p className="mb-3">{memory.line}</p>
-    </details>}
-    <Rehearsals world={w}/>
-    {clip && <RetryOutlet key={memory.match} moment={clip} />}
+  return <><section className="episode-choice-box bg-card text-sm">
     {selected ? <p className="font-bold">{memory.next ? '下场约定' : '原约定顺延'} · {choices[selected]}。等到合适的回合再执行。</p> :
       <><h3 className="font-bold">{retry ? '下场先怎么防？' : titles[memory.reaction]}</h3>
       <div className="mt-2 grid grid-cols-3 gap-1">
@@ -56,6 +51,15 @@ export function NextPlay({ world: w, memory }: { world: WorldState; memory: Matc
             disabled={busy || (route === 'link' && mate?.clubId !== w.clubId)}
             onClick={() => void act({ type: 'nextPlay', route, match: memory.match })}>{choices[route]}</button>)}
       </div></>}
+    {selected && <Playbook route={selected} keeper={role==='GK'} defense={defense}/>}
     <RotationDrill world={w} />
+    <StoryExit world={w} />
   </section>
+    {clip && <details><summary className="min-h-11 cursor-pointer font-bold text-accent">
+      重看 {memory.minute}′ · {memory.success ? '这次处理' : '失手的瞬间'}</summary>
+      <DuelReplay moment={clip} /><p className="mb-3">{memory.line}</p>
+    </details>}
+    <Rehearsals world={w}/>
+    {clip && <RetryOutlet key={memory.match} moment={clip} />}
+  </>
 }

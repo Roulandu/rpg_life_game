@@ -21,7 +21,7 @@ type Attempt = NonNullable<ReturnType<typeof readAttempt>>
 function correction(a: Attempt, keeper: boolean) {
   if (a.success) return keeper ? '封住了射门角度。' : '截住了对方的去路。'
   if (a.actual !== a.timing.run) return '下次看支撑脚，先守' + a.timing.run + '侧。'
-  if (a.error < -a.margin) return '方向对了。等白线进绿区再动。'
+  if (a.error < -a.margin) return '方向对了。看球离开对手脚下再动。'
   if (a.error > a.margin) return '方向对了。对手摆腿时就要启动。'
   return '方向和时机都对了，对手又做了一次变向。'
 }
