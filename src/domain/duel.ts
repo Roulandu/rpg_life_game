@@ -60,6 +60,7 @@ export function actionFamily(id: string) {
 }
 
 export function timedDefense(m: KeyMoment, id: string) {
+  if(m.id.includes(':chase:') && /^seq:\d+:(press|recover)$/.test(id))return true
   if (!m.id.startsWith('km:defense:')) return false
   return /^(seq|kick):1:/.test(id) || (m.id.includes(':retry:') && /^seq:2:(press|recover)$/.test(id))
 }

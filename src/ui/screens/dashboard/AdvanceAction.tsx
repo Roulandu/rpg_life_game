@@ -43,7 +43,8 @@ function PendingMatchButton({
       data-dashboard-block="advance"
       onClick={() => navigate('/match')}
     >
-      <Sparkles size={16} /> 继续比赛日 · {resolvedMoments}/{totalMoments}
+      <Sparkles size={16} /> <span>继续比赛日 · 已完成 {resolvedMoments} 回合
+        <small className="block text-xs">待踢 {totalMoments-resolvedMoments} 回合，临场险情会追加</small></span>
     </button>
   )
 }

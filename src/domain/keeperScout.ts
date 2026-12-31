@@ -30,5 +30,10 @@ export function commitment(m:KeyMoment,beat:number,fake:number){
   const seen=studied(m)
   if(!seen)return
   if(fake===20 || fake===80)return {direction:fake<50?-1:1,t:Math.min(1,beat/42),fooled:true}
+  if(m.id.includes(':turn:') && beat>42) {
+    const load=Math.min(1,(beat-42)/36)
+    const shift=.76-1.76*load
+    return {direction:shift>=0?seen:-seen,t:Math.abs(shift),fooled:false}
+  }
   return {direction:seen,t:Math.min(1,Math.max(0,(beat-9)/43)),fooled:false}
 }

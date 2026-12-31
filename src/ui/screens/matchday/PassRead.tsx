@@ -1,3 +1,4 @@
+import {FieldBall} from './FieldBall'
 import {ReceiverLabel,ArcPath,route,useBend} from './CurvePass'
 import { useState, type PointerEvent } from 'react'
 import { ShotFinish,useReceiver } from './ShotFinish'
@@ -23,7 +24,7 @@ function Runner({ side, blocked, progress,guide }: { side: number; blocked: bool
     <path d={'M250 265L' + x + ' ' + y} stroke={color} strokeDasharray="8 6" strokeWidth="5" opacity=".95"/>
     <ellipse cx={x} cy={y} rx="35" ry="11" fill={color} fillOpacity=".26" stroke={color} strokeWidth="3"/>
     <Athlete pose={{x,y,angle:side*7,stride:Math.sin(progress*17),kick:0,shirt:player?.number??(side<0 ? kit.mate ?? 11 : 8),color:kit.color,rival:false}}/>
-    <g transform={'translate(' + (x + side * 38) + ' ' + (y - 24) + ')'}>
+    <g transform={'translate(' + (x + side * 62) + ' ' + (y - 24) + ')'}>
       <rect x="-28" y="-14" width="56" height="27" rx="4" fill="#071c31" stroke={color} strokeWidth="2"/>
       <text y="6" textAnchor="middle" fontSize="17" fontWeight="bold" fill={color}>{guide ? (blocked ? '封锁' : '空当') : side<0?'左翼':'右翼'}</text>
     </g>
@@ -50,7 +51,7 @@ function Scene({ moment, id, beat, t, aim,guide=false,arc=0 }: Scene) {
     <Athlete pose={{x:250,y:283,angle:-6,stride:.45,kick:Math.sin(time*Math.PI),shirt:kit.number,color:kit.color,rival:false}}/>
     <ArcPath arc={bend} y={reach}/>
     {!!x && !bend && <path d={'M250 265L'+end+' '+reach} stroke="white" strokeWidth="3" strokeDasharray="4 7" fill="none"/>}
-    <circle cx={250+(end-250)*time+path.shift(time)} cy={265+(reach-265)*time-22*Math.sin(time*Math.PI)} r={10-3*time} fill="white" stroke="#13243a" strokeWidth="3"/>
+    <FieldBall x={250+(end-250)*time+path.shift(time)} y={265+(reach-265)*time-22*Math.sin(time*Math.PI)} spin={time*610} r={11-3*time}/>
   </>
 }
 

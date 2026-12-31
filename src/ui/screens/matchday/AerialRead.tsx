@@ -74,11 +74,12 @@ function useJumpClock(moment:KeyMoment) {
   const {phase,reduce}=useWindup(26,paused)
   const free=useReadClock(phase,reduce)
   if(!moment.id.includes(':wing:') || reduce || assisted)return {...free,guided:true}
-  const controls=<div className="mt-1 flex items-center justify-between gap-2 text-xs">
+  const watch=paused && moment.id.includes(':livefoot:')
+  const controls=watch?<button className="btn-secondary min-h-11" onClick={()=>stop(false)}>恢复实时 · 看准再起跳</button>:<div className="mt-1 flex items-center justify-between gap-2 text-xs">
     <button className="btn-secondary min-h-11" onClick={()=>stop(!paused)}>{paused?'恢复实时':'定格读球'}</button>
     {paused?<button className="btn-ghost min-h-11" onClick={()=>{free.toggle();stop(false);guide(true)}}>辅助回看</button>:'看准落点，定格后从原地继续'}
   </div>
-  return {time:phase,controls,guided:paused && !moment.id.includes(':cinema:')}
+  return {watch,time:phase,controls,guided:paused && !moment.id.includes(':cinema:')}
 }
 
 export function AerialRead({ moment, id, awake, submit }: {
@@ -93,13 +94,14 @@ export function AerialRead({ moment, id, awake, submit }: {
 function Jump({moment,id,awake,submit,mark}:{
   moment:KeyMoment;id:string;awake:boolean;submit:(id:string)=>void;mark:number
 }) {
-  const {time:t,controls,guided} = useJumpClock(moment)
+  const {time:t,controls,guided,watch} = useJumpClock(moment)
   const w=controlWindow(moment,id)
   const {curve}=w
   const power=mark || w.power
   const {timing,margin,note}=boxWindow(moment,power,w.timing,w.radius)
   const target = touchTarget(moment, id)
   function jump(right: boolean) {
+    if(watch)return
     const edge = actionFamily(id) === 'ice' ? 39 : 31
     submit(id + '@' + [right ? 100 - edge : edge, target.y, power, t, curve].join(',') + (awake ? '!' : ''))
   }
@@ -111,8 +113,8 @@ function Jump({moment,id,awake,submit,mark}:{
     <Timing beat={t} timing={timing} margin={margin}/>
     {controls}
     <div className="mt-2 grid grid-cols-2 gap-1">
-      <button className="btn-secondary min-h-12 text-sm" onClick={() => jump(false)}>起跳 · 顶向左侧</button>
-      <button className="btn-secondary min-h-12 text-sm" onClick={() => jump(true)}>起跳 · 顶向右侧</button>
+      <button disabled={watch} className="btn-secondary min-h-12 text-sm" onClick={() => jump(false)}>起跳 · 顶向左侧</button>
+      <button disabled={watch} className="btn-secondary min-h-12 text-sm" onClick={() => jump(true)}>起跳 · 顶向右侧</button>
     </div>
   </section>
 }

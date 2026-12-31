@@ -1,3 +1,4 @@
+import {tempoPool} from './tempoPool'
 import {saveSceneIndex,spaceClearances} from './saveVariety'
 import { applyFilm,type FilmRead,moveById, optionsInPlay, positionGroup } from '../domain'
 import type { KeyMoment, KeyMomentKind, KeyMomentOption, Player, WorldState } from '../domain'
@@ -72,6 +73,7 @@ export interface KeyMomentRequest {
   minutes: number
   isHome: boolean
   defendPlan?: boolean
+  international?: boolean
   previousKinds?: KeyMomentKind[]
   film?: FilmRead
   study?: 'L'|'R'
@@ -102,8 +104,9 @@ export function generateKeyMoments(request: KeyMomentRequest): KeyMoment[] {
   const windowEnd = Math.min(89, startMinute + minutes - 1)
   if (windowEnd <= windowStart) return []
 
-  const count = Math.min(rng.int(5, 7), countCap(minutes))
-  const pool = rng.shuffle(kindPool(player))
+  const rolls = rng.int(5, 7)
+  const pool = tempoPool(rng.shuffle(kindPool(player)),request)
+  const count = Math.min(rolls,countCap(minutes),player.position==='CB'?3:7)
   if (player.position!=='GK') avoidRepeat(pool,count,request.previousKinds)
   applyRehearsal(pool,request)
   spaceClearances(pool)
@@ -136,12 +139,20 @@ export function generateKeyMoments(request: KeyMomentRequest): KeyMoment[] {
   setCorners(player, moments)
   diversifySaves(moments, request, windowStart, windowEnd)
   applyFilm(moments,request.film)
+  markFootwork(moments,player)
   return moments
+}
+
+function markFootwork(ms:KeyMoment[],player:Player){
+  for(const m of ms){
+    if(player.position==='CB' || player.position==='GK')m.id+=':livefoot:'
+    if(m.id.startsWith('km:read:'))m.id+=':chase:'
+  }
 }
 
 function markCorner(moments:KeyMoment[],side:string) {
   const first=moments.find(m=>m.id.startsWith('km:read:') && !['headerDuel','duel','cross'].includes(m.kind))
-  if(first)first.id+=':study'+side+':'
+  if(first)first.id+=':study'+side+':turn:'
 }
 
 function setCorners(player: Player, moments: KeyMoment[]) {

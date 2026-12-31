@@ -1,3 +1,4 @@
+import {timedDefense} from '../../../domain'
 import {GloveSave} from './GloveSave'
 import {Backpedal} from './Backpedal'
 import { Touchline } from './Touchline'
@@ -70,7 +71,7 @@ function cue(keeper: boolean, id: string, kind: string) {
 
 function needsRead(moment: KeyMoment, id: string) {
   if (moment.kind === 'clearance' || isDistribution(id)) return false
-  return moment.duel?.field?.role === 'GK' || backLine(moment)
+  return moment.duel?.field?.role === 'GK' || backLine(moment) || timedDefense(moment,id)
 }
 
 function highBall(m:KeyMoment) {

@@ -1,4 +1,4 @@
-import {coveredFinish,outsideFrame,overBar,parseTouch,type KeyMoment} from '../../../domain'
+import {strikeStyle,coveredFinish,outsideFrame,overBar,parseTouch,type KeyMoment} from '../../../domain'
 import {shotMotion} from './PowerShot'
 
 function contactType(success:boolean,high:boolean,wide:boolean,blocked:boolean) {
@@ -8,19 +8,31 @@ function contactType(success:boolean,high:boolean,wide:boolean,blocked:boolean) 
   return blocked?'回追封堵':'手套触球'
 }
 
+function closedWindow(m:KeyMoment,id:string){
+  const s=strikeStyle(m,id)
+  const a=parseTouch(id)!
+  if(!s || a.power<s.min || a.power>s.max)return false
+  return a.timing<s.start || a.timing>s.end
+}
+
+function contactHeight(high:boolean,blocked:boolean,y:number) {
+  return high?-18:blocked?146:38+(y-8)*7
+}
+
 export function impact(m:KeyMoment,id:string,success:boolean,t:number) {
   const a=parseTouch(id)!
   const high=!success && overBar(m,id,a)
   const wide=!success && outsideFrame(a)
-  const blocked=!success && coveredFinish(m,id,a)
+  const closed=!success && closedWindow(m,id)
+  const blocked=closed || (!success && coveredFinish(m,id,a))
   const save=!success && !wide && !high && !blocked
   const tx=40+(a.x-36)*15
-  const ty=high?-18:blocked?146:38+(a.y-8)*7
+  const ty=contactHeight(high,blocked,a.y)
   const flight=Math.min(1,t/.82)
   const {lift,bend}=shotMotion(m,id,flight)
   const x=250+(tx-250)*flight+(a.x<50?bend:-bend)
   const y=236+(ty-236)*flight-lift
-  const label=contactType(success,high,wide,blocked)
+  const label=closed?'错过出脚窗口':contactType(success,high,wide,blocked)
   return {x,y,tx,ty,label,catchAt:save?{x:tx,y:ty}:undefined,flight,success}
 }
 
@@ -29,6 +41,10 @@ export function ShotImpact({result,t}:{result:ReturnType<typeof impact>;t:number
   if (t<.79)return null
   const stretch=Math.sin(Math.min(1,(t-.79)/.21)*Math.PI)*18+7
   return <g aria-label={label}>
+    {label==='错过出脚窗口' && <g transform={'translate('+tx+' '+ty+') rotate(-15)'}>
+      <path d="M-18 -56H6L9 -6H-10Z" fill="#ff8153" stroke="#111d33" strokeWidth="3"/>
+      <path d="M-13 -12H9L37 1V9H-14Z" fill="#151d31" stroke="#fff" strokeWidth="2"/>
+    </g>}
     {success && <g fill="none" stroke="#eafcff" strokeWidth="2" opacity=".94">
       {[-2,-1,0,1,2].map(i=><g key={i}>
         <path d={'M'+(tx+i*17)+' 38Q'+(tx+i*22+(tx<250?-stretch:stretch))+' '+ty+' '+(tx+i*17)+' 155'}/>
