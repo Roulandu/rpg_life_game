@@ -1,4 +1,5 @@
 import {
+  ARCHETYPE_LABELS, gifts, moveById, playStyle,
   ATTR_KEYS,
   ATTR_LABELS,
   attributeCap,
@@ -39,6 +40,7 @@ export function ProfileGrowth({ world, user }: { world: WorldState; user: Player
 
   return (
     <section className="mb-3">
+      <TalentProgress world={world} />
       <SectionTitle right={<span className="chip text-accent">{user.exp} 点可用</span>}>成长投资</SectionTitle>
       <Card>
         <p className="text-[11px] leading-relaxed text-muted">
@@ -85,4 +87,20 @@ export function ProfileGrowth({ world, user }: { world: WorldState; user: Player
       </Card>
     </section>
   )
+}
+
+function TalentProgress({ world }: { world: WorldState }) {
+  const style = playStyle(world)
+  const g = world.office?.growth
+  const gift = world.office?.gift
+  if (!style || !g) return null
+  const name = style.signature ?? (style.move && moveById(style.move)?.nameZh)
+  return <div className="training-ground mb-4 space-y-2 rounded-2xl p-4 text-sm text-white">
+    <h2 className="text-base font-bold">核心踢法 · {ARCHETYPE_LABELS[style.core]}</h2>
+    {gift && <p>特殊天赋 · {gifts[gift][0]}，{gifts[gift][1]}</p>}
+    <p>后天觉醒 · {g.stars} / 3 {style.evolved ? '全动作判定范围扩大' : '单场评分达 7.5 且有位置贡献，积一颗星。'}</p>
+    <progress aria-label="实战高光" value={g.stars} max={3} className="h-2 w-full accent-lime-300" />
+    <p>{name ? '实战招式 · ' + name + '，强度 ' + style.rank + ' / 6' : '在周计划里选择一项适合位置的绝技。'}</p>
+    <p className="text-xs">优先使用已学会的周特训动作。强度 2 解锁专属路线，4 可抵消对手的封线惩罚。开球体能需达 35。</p>
+  </div>
 }

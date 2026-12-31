@@ -1,6 +1,6 @@
 import {
   ARCHETYPE_LABELS, CURRENT_SAVE_VERSION, DEFAULT_WEEK_PLAN, NATIONALITIES, POSITION_LABELS,
-  assertWorld, chooseRival, computeClubStrength, displayName, inheritHistory, initialShirts, newOffice, talentChoices,
+  assertWorld, chooseRival, computeClubStrength, displayName, inheritHistory, initialShirts, newGrowth, newOffice, talentChoices,
   type Club, type Player, type Successor, type WorldState,
 } from '../domain'
 import { createRng, seededId } from '../lib'
@@ -84,6 +84,7 @@ export function createSuccessor(source: WorldState, spec: Successor, now: string
   const p = replacePlayer(w, spec, club)
   const personal = career(w, p, club)
   personal.office.heritage = heritage
+  personal.office.growth = newGrowth(spec.archetype)
   const next: WorldState = {
     ...personal, playerId: p.id, clubId: club.id, season: w.season, week: 1, day: 1, totalWeeks: w.totalWeeks,
     seed: w.seed, players: w.players, clubs: w.clubs, leagues: w.leagues, fixtures: w.fixtures,

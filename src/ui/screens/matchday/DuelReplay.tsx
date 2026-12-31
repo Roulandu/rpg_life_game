@@ -38,7 +38,7 @@ function Flight({ id, success, awake }: { id: string; success: boolean; awake: b
   const [hidden, hide] = useState(false)
   if (hidden) return null
   const t = time * time * (3 - 2 * time)
-  const special = id.includes(':arc@')
+  const special = /:arc@|:master/.test(id)
   const zoom = 1 + Math.sin(t * Math.PI) * (awake || special ? 0.35 : 0.12)
   const end = trajectory(id, 1)
   const ball = trajectory(id, t)
@@ -60,7 +60,7 @@ function Flight({ id, success, awake }: { id: string; success: boolean; awake: b
     {(awake || special) && <g opacity={1 - t}>
       <path d="M0 17L386 6L343 62L0 72Z" fill="#101b30" />
       <text x="22" y="51" fontSize="28" fontWeight="900" fontStyle="italic" fill="#fff060">
-        {special ? '旋风弧线' : '觉醒'} · {success ? '撕开防线' : '遭遇反制'}
+        {special ? '绝技' : '觉醒'} · {success ? '撕开防线' : '遭遇反制'}
       </text>
     </g>}
   </svg>

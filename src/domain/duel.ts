@@ -1,3 +1,4 @@
+import { masteryBonus, type Style } from './mastery'
 import { positionGroup } from './attributes'
 import { createRng } from '../lib'
 import type { KeyMoment, KeyMomentOption } from './matchTypes'
@@ -24,6 +25,7 @@ export interface PitchState {
   pressure: number
   keeper: number
   carry: number
+  style?: Style
   technique: boolean
 }
 
@@ -41,9 +43,10 @@ export type DuelProfile = Omit<ReturnType<typeof duelProfile>, 'field'> & { fiel
 
 export function actionFamily(id: string) {
   const key = id.split(':')[2]
-  if (['shoot', 'rebound', 'long', 'arc'].includes(key)) return 'ice'
+  if (key === 'master') return 'vision'
+  if (['shoot', 'rebound', 'long', 'arc', 'masterShot'].includes(key)) return 'ice'
   if (['combine', 'split', 'square', 'launch', 'layoff', 'reset'].includes(key)) return 'vision'
-  if (['dribble', 'press'].includes(key)) return 'burst'
+  if (['dribble', 'press', 'masterRun'].includes(key)) return 'burst'
   return 'shield'
 }
 
@@ -53,9 +56,10 @@ export function touchTarget(m: KeyMoment, id: string) {
   const skill = m.duel?.[family] ?? 50
   const gift = m.duel?.gift
   const boost = gift === family || (gift === 'late' && m.minute >= 80)
+  const mastery = masteryBonus(m.duel?.field?.style, family)
   const x = family === 'ice' ? 39 : rng.int(21, 39)
   const y = { ice: 23, vision: 42, burst: 53, shield: 57 }[family]
-  return { x: rng.chance(0.5) ? x : 100 - x, y, radius: 4 + Math.round(skill / 15) + (boost ? 4 : 0), boost }
+  return { x: rng.chance(0.5) ? x : 100 - x, y, radius: 4 + mastery + Math.round(skill / 15) + (boost ? 4 : 0), boost }
 }
 
 function idealPower(family: string, id: string) {
@@ -88,6 +92,10 @@ export function parseTouch(id: string) {
 
 type Touch = NonNullable<ReturnType<typeof parseTouch>>
 
+function countersPress(m: KeyMoment, id: string) {
+  return (m.duel?.field?.style?.rank ?? 0) >= 4 && id.includes(':master')
+}
+
 function execution(m: KeyMoment, id: string, aim: Touch) {
   const w = controlWindow(m, id)
   const skill = m.duel![actionFamily(id)]
@@ -95,7 +103,7 @@ function execution(m: KeyMoment, id: string, aim: Touch) {
   const strong = Math.abs(aim.power - w.power) <= 14
   const clean = gap <= w.radius + 3
   const bends = Math.abs(aim.curve - w.curve) <= 14
-  const read = w.covered && !bends
+  const read = w.covered && !bends && !countersPress(m, id)
   const delta = (strong ? 0.03 : -0.07) + (clean ? 0.05 : -0.08) + (bends ? 0.02 : -0.03)
   const balance = (skill - w.pressure) / 500 - Math.max(0, 55 - m.duel!.field!.fitness) / 450
   const text = [strong ? '力度合适' : '力度偏差', clean ? '时机正好' : '错过时机',

@@ -1,3 +1,4 @@
+import { styleSchema } from '../mastery'
 import { gifts } from '../duel'
 import type { KeyMoment, MatchReport } from '../matchTypes'
 import { sequenceSlots, sequenceView } from '../sequence'
@@ -5,6 +6,7 @@ import { sequenceSlots, sequenceView } from '../sequence'
 function validField(m: KeyMoment) {
   const f = m.duel?.field
   if (!f) return true
+  if (f.style && !styleSchema.safeParse(f.style).success) return false
   const stats = [f.fitness, f.keeper, f.pressure]
   return ['FWD', 'MID', 'DEF', 'GK'].includes(f.role) && typeof f.technique === 'boolean' &&
     Number.isInteger(f.carry) && f.carry >= 0 && f.carry <= 4 &&

@@ -1,4 +1,4 @@
-import { talentChoices, initialShirts, chooseRival, newOffice, CURRENT_SAVE_VERSION, DEFAULT_WEEK_PLAN, computeClubStrength, generateFixtures } from '../domain'
+import { talentChoices, initialShirts, chooseRival, newGrowth, newOffice, CURRENT_SAVE_VERSION, DEFAULT_WEEK_PLAN, computeClubStrength, generateFixtures } from '../domain'
 import type { CareerCreateOptions, Club, Id, League, Player, WorldState } from '../domain'
 import { COUNTRY_PACKS, getCountryPack } from './datapack'
 import { ENGINE_VERSION, START_SEASON, TOTAL_CLUBS_PER_LEAGUE, TOTAL_WEEKS } from './constants'
@@ -68,7 +68,7 @@ export function generateWorld(options: CareerCreateOptions, now: string): WorldS
     updatedAt: now,
     playerId: user.id,
     retiredPlayers: {},
-    office: { ...newOffice(), gift: options.gift ?? talentChoices(seed)[0],
+    office: { ...newOffice(), growth: newGrowth(options.archetype), gift: options.gift ?? talentChoices(seed)[0],
       shirts: initialShirts(chosenClub), rival: chooseRival(user, clubs, players, START_SEASON, fixtures) },
     international: { start: START_SEASON, matches: [], recent: [], pyramid: {} },
     clubId: chosenClub.id,

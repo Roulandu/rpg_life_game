@@ -26,6 +26,7 @@ export function MatchReview({ world, club, match }: { world: WorldState; club: C
   return (
     <>
       <ScoreCard match={match} clubId={club.id} stadium={stadium} liveMinute={null} />
+      <GrowthReceipt world={world} match={match} />
       <TurningPoint world={world} match={match} />
       <UserPerformanceCard match={match} moments={moments} momentum={momentum} />
       <p className="mb-4 border-l-2 border-accent pl-3 text-sm leading-relaxed">{nextFocus(world, match)}</p>
@@ -91,4 +92,24 @@ export function nextFocus(world: WorldState, match: MatchReport) {
   if (!match.userPlayed) return '这场没有出场。去成长查看教练评估，再为下一次机会安排训练。'
   if (!match.userStarted) return `替补出场 ${match.userMinutes} 分钟。回顾关键回合，再去成长查看同位置竞争。`
   return user.fitness < 45 ? '首发后体能偏低，建议先安排恢复。' : '这场你首发登场。去成长查看可用经验，为下一场补强。'
+}
+
+function GrowthReceipt({ world, match }: { world: WorldState; match: MatchReport }) {
+  const g = world.office?.growth
+  const result = g?.last
+  if (!g || result?.fixture !== match.fixtureId || !match.userPlayed) return null
+  const key = definingMoment(match)
+  return <section aria-label="本场成长" className="card mb-3 space-y-2 p-4 text-sm">
+    <h2 className="text-base font-bold">本场成长 · +{result.exp} 经验</h2>
+    <p>{result.role} · 位置评分贡献 +{result.bonus.toFixed(1)} · 综合能力 {result.before} → {result.after}</p>
+    {key && <p>{key.minute}′ {key.outcome?.textZh}</p>}
+    {result.changes.map(line => <p key={line}>{line}</p>)}
+    <p className="font-semibold text-teal">{result.starred ? '实战高光 +1 · ' : ''}后天觉醒 {g.stars} / 3</p>
+    <p>{g.stars < 3 ? '下一步 · 争取位置贡献并拿到 7.5 分。' : '下一步 · 选择已学招式作为特训目标，在关键时刻试试进化路线。'}</p>
+  </section>
+}
+
+function definingMoment(match: MatchReport) {
+  return match.keyMoments?.find(m => m.outcome?.goal || m.outcome?.assist) ??
+    match.keyMoments?.find(m => m.outcome?.success)
 }

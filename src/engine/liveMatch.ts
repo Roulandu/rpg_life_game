@@ -2,7 +2,7 @@ import { startTrial } from './retraining'
 import { prepareDefense } from './scouting'
 import { duoScorer, offerCombination } from './partnership'
 import { applyBehavior } from './behavior'
-import { duelProfile, talentChoices, displayName, openSequences, userEntryMinuteOf } from '../domain'
+import { playStyle, duelProfile, talentChoices, displayName, openSequences, userEntryMinuteOf } from '../domain'
 import type { Fixture, KeyMomentOutcome, MatchReport, MatchSide, WorldState } from '../domain'
 import { createRng } from '../lib'
 import { generateKeyMoments } from './keyMomentGen'
@@ -48,8 +48,13 @@ export function startUserMatch(world: WorldState, fixture: Fixture): MatchReport
   offerCombination(world, report)
   prepareDefense(world, report)
   openSequences(report)
+  const gift = world.office?.gift ?? talentChoices(world.seed)[0]
+  const style = playStyle(world)
   for (const m of keyMoments) {
-    if (m.sequence) m.duel = duelProfile(setup.user, world.office?.gift ?? talentChoices(world.seed)[0], opponents?.marker, opponents?.keeper)
+    if (!m.sequence) continue
+    const duel = duelProfile(setup.user, gift, opponents?.marker, opponents?.keeper)
+    duel.field.style = style
+    m.duel = duel
   }
   fixture.status = 'live'
   fixture.homeGoals = 0

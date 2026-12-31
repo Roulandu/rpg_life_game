@@ -1,3 +1,4 @@
+import { growthSchema } from './mastery'
 import { z } from 'zod'
 import { heritageSchema } from './heritage'
 import { farewellSchema } from './farewell'
@@ -105,6 +106,7 @@ export const officeSchema = z.object({
     fixture: z.string(), text: z.string(), fan: z.string(), room: z.string(), response: z.string().optional(),
   }).optional(),
   memories: z.array(z.object({ person: z.string(), text: z.string(), season: z.number(), week: z.number() })),
+  growth: growthSchema.optional(),
   gift: z.enum(['burst', 'vision', 'ice', 'shield', 'late']).optional(),
   legacyPath: z.enum(['home', 'mentor']).optional(),
 })
