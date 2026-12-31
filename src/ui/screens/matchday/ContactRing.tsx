@@ -20,7 +20,7 @@ function clockTime(manual:number|undefined,reduce:boolean|undefined,phase:number
 }
 
 function clockNote(locked:boolean|undefined,real:boolean){
-  if(locked)return '定格观察，恢复后再出脚'
+  if(locked)return '实战定格只观察，恢复后再行动'
   return real?'实战读球 · 成功评分 +0.1，定格转辅助':'看球上的圈，合拢发亮时行动'
 }
 
@@ -34,7 +34,7 @@ export function useReadClock(phase:number, reduce:boolean|undefined, challenge=f
   const time = clockTime(manual,reduce,phase)
   function toggle() { stop?.(manual==null);assist(!locked);set(manual == null ? time : undefined) }
   const watch=observeOnly(locked,manual,reduce)
-  const controls=watch?<button className="btn-secondary min-h-11 my-1" onClick={toggle}>恢复实时 · 看准再出脚</button>:clockPanel({locked,manual,toggle,real,reduce,scrub,enable,time,set})
+  const controls=watch?<button className="btn-secondary min-h-11 my-1" onClick={toggle}>恢复实时 · 看准再行动</button>:clockPanel({locked,manual,toggle,real,reduce,scrub,enable,time,set})
   return { watch, time, controls, real, toggle,blind,stopped:manual!=null||reduce,hide:real||blind && !reduce }
 }
 

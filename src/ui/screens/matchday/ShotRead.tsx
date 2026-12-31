@@ -7,7 +7,7 @@ import {useRef} from 'react'
 import {swipePower,presetPower,useShotAim} from './ShootConfirm'
 import {FeintShot} from './FeintShot'
 import { useState, type PointerEvent } from 'react'
-import { Charge, FlightZones, techniqueCue, zoneName } from './PowerShot'
+import { StrikeTime, Charge, FlightZones, techniqueCue, zoneName } from './PowerShot'
 import { strikeStyle, keeperPose, parseTouch, type KeyMoment } from '../../../domain'
 import { useWindup } from './KeeperRead'
 import { useFlight } from './useFlight'
@@ -60,6 +60,7 @@ export function StrikeReplay({ moment, id, success }: {moment: KeyMoment; id: st
   const side = aim.x < 46 ? '左角' : aim.x > 54 ? '右角' : '中路'
   return <figure className="overflow-hidden rounded-xl bg-slate-950">
     <figcaption className="px-2 py-2 text-xs font-bold text-lime-200">出脚瞬间 · 门将{keeperPose(moment,aim.timing,aim.curve).hint} · {side} · 力度 {aim.power}</figcaption>
+    <StrikeTime replay style={strikeStyle(moment,id)} beat={aim.timing}/>
     <svg viewBox="0 0 500 280" role="img" aria-label="触球回放 · 门将移动和射门落点" className="w-full rounded-xl">
     <Goal />
     <Keeper m={moment} time={t} catchAt={contact.catchAt} beat={aim.timing} fake={aim.curve} lob={id.includes(":lob@")} />
@@ -156,6 +157,7 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
     </svg>
     {lob && <LobDepth advance={keeper.advance}/>}
     <FeintShot moment={moment} id={id} choice={fake} set={bluff}/>
+    <StrikeTime style={style} beat={beat}/>
     <Charge style={style} power={power} change={change}/>
     {duel && locked.controls && <b className="text-accent">确认时才出脚 · 注意他会反扑</b>}
     {locked.controls ?? <>{controls(locked.staged)}

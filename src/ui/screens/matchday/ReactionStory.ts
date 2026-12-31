@@ -34,6 +34,14 @@ function response(m:KeyMoment,diff:number,conceded:boolean) {
   return {frame:5,call:'下一脚，看这边！'}
 }
 
+function expectPlay(m:KeyMoment,diff:number){
+  if(diff>0)return {frame:2,call:'守住！'}
+  if(diff<0)return {frame:5,call:'再追一球！'}
+  if(m.minute>=80)return {frame:2,call:'最后几分钟！'}
+  if(m.plan)return {frame:5,call:'照约定来！'}
+  return {frame:6,call:''}
+}
+
 function userSide(r:MatchReport) {
   if(r.lineups?.home.some(p=>p.isUser))return 'home'
   if(r.lineups?.away.some(p=>p.isUser))return 'away'
@@ -45,7 +53,7 @@ export function crowdReaction(r:MatchReport,m:KeyMoment) {
   if(r.events.some(e=>e.isUser && e.type==='injury' && e.minute<m.minute))return
   const {difference,behind,now}=atMinute(r,m.minute,own)
   const o=m.outcome
-  if(!o)return {frame:m.minute>=80?2:6,call:''}
+  if(!o)return expectPlay(m,difference)
   if(!o.goal && !o.assist)return response(m,difference,now.some(g=>g.side!==own))
   const goal=now.find(g=>g.side===own && g.fromKeyMoment && (o.goal?g.isUser:g.isUserAssist))
   if(!goal)return

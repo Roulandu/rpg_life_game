@@ -41,3 +41,17 @@ export function Charge({style:s,power,change}:{style:Style;power:number;change:(
     </label>
   </>
 }
+
+export function StrikeTime({style:s,beat,replay}:{style:Style;beat:number;replay?:boolean}){
+  if(!s)return null
+  const diff=beat<s.start?beat-s.start:beat>s.end?beat-s.end:0
+  const when=diff===0?'正好':diff<0?'早了 '+(-diff)+' 格':'晚了 '+diff+' 格'
+  return <section aria-label="射门出脚窗口" className="my-1 px-1 text-xs font-bold tabular-nums">
+    <div className="flex justify-between"><span>{replay?'出脚回看':'出脚时机'} {s.start}–{s.end}　当前 {beat}</span>
+      <b className={diff?'text-orange-300':'text-lime-300'}>{when}</b></div>
+    <div className="relative my-2 h-2 rounded bg-slate-600">
+      <span className="absolute h-2 rounded bg-lime-400" style={{left:s.start+'%',width:s.end-s.start+'%'}}/>
+      <span className="absolute -top-1 h-4 w-1 border border-slate-900 bg-white" style={{left:beat+'%'}}/>
+    </div>
+  </section>
+}

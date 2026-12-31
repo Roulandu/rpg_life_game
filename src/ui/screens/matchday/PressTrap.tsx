@@ -61,6 +61,10 @@ function adjustable(reduce:boolean|undefined,scrub:boolean,paused?:number){
   return reduce || (scrub && paused!=null)
 }
 
+function pauseText(moment:KeyMoment,reduce?:boolean){
+  return !reduce && moment.id.includes(':livefoot:') && <span className="text-xs">实战定格只观察</span>
+}
+
 function TrapPause({onResume}:{onResume:()=>void}){
   return <button className="btn-secondary min-h-11" onClick={onResume}>恢复跑动 · 看准再出脚</button>
 }
@@ -74,6 +78,7 @@ function useTrapClock(moment:KeyMoment,id:string) {
   const watch=observeOnly(moment.id.includes(':livefoot:'),paused,reduce)
   const controls=watch?<TrapPause onResume={()=>set(undefined)}/>:<div className="flex items-center gap-2">
       {!reduce && <button className="btn-ghost min-h-11 shrink-0" onClick={()=>{assist(!moment.id.includes(':livefoot:'));set(paused==null?beat:undefined)}}>{paused==null?'定格读球':'恢复跑动'}</button>}
+      {pauseText(moment,reduce)}
       {paused!=null && !scrub && <button className="btn-ghost min-h-11" onClick={()=>enable(true)}>辅助调时</button>}
       {adjustable(reduce,scrub,paused) && <input type="range" aria-label="回看跑动" className="min-w-0 flex-1" value={beat} onChange={e=>set(+e.target.value)}/>}
     </div>

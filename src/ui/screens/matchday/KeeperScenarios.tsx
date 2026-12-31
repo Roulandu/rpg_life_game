@@ -8,14 +8,14 @@ import { useState } from 'react'
 import { controlWindow, saveScene, type KeyMoment } from '../../../domain'
 import { Athlete } from './DuelPlayers'
 import { useKit } from './ReadPlay'
-import grandstand from './grandstand.webp'
+import {PitchGrass} from './PitchGrass'
+import {FieldBall} from './FieldBall'
 
 type Scenario = { stop?:(v:boolean)=>void; punch?: boolean; moment: KeyMoment; id: string; awake: boolean; submit: (id: string) => void; phase: number; reduce?: boolean }
 
 function Arena() {
   return <>
-    <rect width="500" height="260" fill="#105945" />
-    <image href={grandstand} width="500" height="72" preserveAspectRatio="xMidYMid slice" />
+    <PitchGrass horizon={72}/>
     <path d="M25 260L126 72H374L475 260ZM74 166H426M0 81H500" stroke="#dcfff1" strokeWidth="3" fill="none"/>
     <path d="M0 118H500M0 225H500" stroke="#47bc73" strokeWidth="45" opacity=".25"/>
     <path d="M120 260V236H380V260" fill="none" stroke="white" strokeWidth="6"/>
@@ -35,27 +35,31 @@ export function Play({ cross, side, advance, lean, clock }: { clock?: {delta:num
       <ellipse cx={250+side*76} cy="159" rx="37" ry="12" fill="#eaff5944" stroke="#eaff59" strokeWidth="3"/>
     </>}
     <Athlete pose={{ x: 250 + side * 70 * chase * chase, y: cross ? 175 + chase * 22 : 91 + chase * 57,
-      angle: side * chase * 16, stride: Math.sin(chase * 11), kick: chase * .48, rival: true, shirt: 9 }}/>
-    <Athlete pose={{ x: 250 + lean * 48, y: 234, angle: lean * 22, stride: .8,
+      color:kit.opponent,angle: side * chase * 16, stride: Math.sin(chase * 11), kick: chase * .48, rival: true, shirt: 9 }}/>
+    <Athlete pose={{ x: 250 + lean * 33, y: 249, angle: lean * 13, stride: lean*.42,keeper:true,
       kick: 0, rival: false, color: kit.color, shirt: kit.number }}/>
     {cross && <path d={'M'+x+' 163V'+y} stroke="#f7ffaf" strokeDasharray="3 5" strokeWidth="2"/>}
     <ellipse cx={x} cy={cross ? 163 : y+8} rx="13" ry="4" fill="#092d35" opacity=".5"/>
     {clock && <g transform={'translate('+x+' '+y+')'}><ContactRing {...clock}/></g>}
-    <circle aria-label={cross?'传中来球':'单刀来球'} cx={x} cy={y} r="11" fill="white" stroke="#0d2035" strokeWidth="3"/>
-    <circle cx={x} cy={y} r="4" fill="#0d2035"/>
+    <FieldBall label={cross?'传中来球':'单刀来球'} x={x} y={y} spin={side*t*456} r={10+t*3}/>
   </svg>
+}
+
+function claimLabel(punch:boolean|undefined,cross:boolean){
+  return punch ? '起跳击出' : cross ? '起跳摘球' : '倒地封堵'
 }
 
 export function KeeperScenarios({ moment, id, phase, reduce, awake, submit, punch, stop }: Scenario) {
   const [lean, set] = useState(0)
-  const {time,controls,real,hide,stopped:fixed} = useReadClock(phase,reduce,moment.id.includes(':craft:'),moment.id.includes(':readback:'),{study:moment.id.includes(':cinema:'),stop})
+  const {watch,time,controls,real,hide,stopped:fixed} = useReadClock(phase,reduce,moment.id.includes(':craft:'),moment.id.includes(':readback:'),{study:moment.id.includes(':cinema:'),stop,locked:moment.id.includes(':livefoot:')})
   const { run, radius, timing } = controlWindow(moment, id)
   const cover=useCover({moment,id,awake,submit},{beat:time,timing,paused:fixed})
   const cross = saveScene(moment) === 'cross'
   const side = run === '左' ? -1 : 1
   const ready = Math.abs(time - timing) <= radius + 3
-  const action = punch ? '起跳击出' : cross ? '起跳摘球' : '倒地封堵'
+  const action = claimLabel(punch,cross)
   function go(direction=lean) {
+    if(watch)return
     submit(id + '@' + [50 + 20 * direction,57,65,time,real?51:50].join(',') + (awake ? '!' : ''))
   }
   return <section className="my-2">
@@ -70,7 +74,7 @@ export function KeeperScenarios({ moment, id, phase, reduce, awake, submit, punc
     {!cover.active && <div className="mt-2 grid grid-cols-[1fr_1.4fr_1fr] gap-1">
       <button aria-pressed={lean < 0} className="btn-secondary min-h-12 aria-pressed:bg-teal/20" onClick={() => set(-1)}>左移</button>
       <button className="min-h-12 rounded-lg bg-slate-800 text-sm font-bold text-white disabled:opacity-50"
-        disabled={!lean} style={!hide && ready ? {background:'#dcff52', color:'#0a2035'} : undefined} onClick={()=>go()}>{action}</button>
+        disabled={!lean || watch} style={!hide && ready ? {background:'#dcff52', color:'#0a2035'} : undefined} onClick={()=>go()}>{action}</button>
       <button aria-pressed={lean > 0} className="btn-secondary min-h-12 aria-pressed:bg-teal/20" onClick={() => set(1)}>右移</button>
     </div>}
     <p className="mt-1 text-center text-xs">{hide?'按来球选边，接近落点时出击。':'可随时换边，按钮亮起时出击。'}</p>

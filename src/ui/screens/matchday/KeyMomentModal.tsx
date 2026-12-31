@@ -1,3 +1,4 @@
+import {RetryDefense} from './RetryDefense'
 import type { KeyMoment, MatchReport } from '../../../domain'
 import { defenseCredit,aimedOption, sequenceView } from '../../../domain'
 import type { LivePlayback } from '../../../store'
@@ -115,6 +116,7 @@ export function KeyMomentModal({
         {(moment.outcome.goal || moment.outcome.assist) && (
           <NetCam key={moment.id} shot={moment.outcome.goal ? moment.outcome.optionId : undefined} home={match.goals.some(g => g.minute === moment.minute && g.side === 'home' && (g.isUser || g.isUserAssist))} />
         )}
+        <RetryDefense key={moment.id} moment={moment}/>
         <ResultBody fixture={match.fixtureId} moment={moment} onContinue={onContinue} />
         {moment.outcome.goal && <DuelReplay moment={moment} />}
       </Modal>

@@ -135,16 +135,19 @@ export function generateKeyMoments(request: KeyMomentRequest): KeyMoment[] {
       roll: Math.round(rng.next() * 10000) / 10000,
     })
   }
-  markFootwork(moments,player)
   if(request.study) markCorner(moments,request.study)
   setCorners(player, moments)
   diversifySaves(moments, request, windowStart, windowEnd)
   applyFilm(moments,request.film)
+  markFootwork(moments,player)
   return moments
 }
 
 function markFootwork(ms:KeyMoment[],player:Player){
-  if(player.position==='CB')for(const m of ms)m.id+=':livefoot:'
+  for(const m of ms){
+    if(player.position==='CB' || player.position==='GK')m.id+=':livefoot:'
+    if(m.id.startsWith('km:read:'))m.id+=':chase:'
+  }
 }
 
 function markCorner(moments:KeyMoment[],side:string) {

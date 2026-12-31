@@ -39,6 +39,10 @@ function phaseText(hit: boolean, defense: boolean, early: boolean) {
   return early ? '助跑中' : '看下一次摆腿'
 }
 
+function pressing(moment:KeyMoment){
+  return backLine(moment) || moment.id.includes(':chase:')
+}
+
 export function KeeperRead({ moment, id, awake, submit, punch }: Props) {
   const [stopped,stop]=useState(false)
   const { phase, reduce } = useWindup(26,stopped,defendClock(moment,id))
@@ -55,7 +59,7 @@ export function KeeperRead({ moment, id, awake, submit, punch }: Props) {
   if (scene) {
     return <KeeperScenarios stop={stop} punch={punch} moment={moment} id={id} awake={awake} submit={submit} phase={phase} reduce={reduce} />
   }
-  const defense = backLine(moment)
+  const defense = pressing(moment)
   const turn = Math.min(1, t / timing)
   return <section className="my-2" aria-label="门线预判">
     <p className="mb-2 text-sm font-bold">{defense ? '看带球人重心，变向时横划封堵。' : '看支撑脚和肩膀，横划选边，摆腿时松手。'}</p>
