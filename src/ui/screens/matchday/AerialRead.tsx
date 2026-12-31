@@ -48,7 +48,7 @@ export function AerialRead({ moment, id, awake, submit }: {
     submit(id + '@' + [right ? 100 - edge : edge, target.y, power, t, curve].join(',') + (awake ? '!' : ''))
   }
   return <section className="mt-2">
-    <p className="mb-2 text-sm font-bold">白线进绿区时起跳，选择顶球方向。</p>
+    <p className="mb-2 text-sm font-bold">白线进绿区时起跳。{moment.id.includes(':lanes:') ? '空当在' + (target.x < 50 ? '左' : '右') + '侧。' : '选择顶球方向。'}</p>
     <CrossFlight end={aerialEnd(moment)} stage={Math.min(1.32, t / timing)} side={moment.minute % 2 ? 1 : -1} />
     <div className="relative mt-2 h-2 overflow-hidden rounded-lg bg-slate-700" aria-label="起跳窗口">
       <span className="absolute inset-y-0 bg-lime-400" style={{left: timing-target.radius-3+'%', width:(target.radius+3)*2+'%'}}/>

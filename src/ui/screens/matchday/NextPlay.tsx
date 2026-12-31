@@ -2,6 +2,7 @@ import { positionGroup, type MatchMemory, type Route, type WorldState } from '..
 import { useGameStore } from '../../../store'
 import { RetryOutlet, outletFork } from './RetryOutlet'
 import { RotationDrill } from './RotationDrill'
+import { Rehearse } from './Rehearse'
 import { DuelReplay } from './DuelReplay'
 
 const titles = {
@@ -23,6 +24,10 @@ function replay(w: WorldState, memory: MatchMemory) {
   return w.lastMatch?.keyMoments?.find(k => k.minute === memory.minute && k.outcome?.optionId === memory.input)
 }
 
+function Rehearsals({world}:{world:WorldState}) {
+  return world.lastMatch?.keyMoments?.map(m=><Rehearse key={m.id} moment={m}/>)
+}
+
 export function NextPlay({ world: w, memory }: { world: WorldState; memory: MatchMemory }) {
   const p = w.office!.pitch!
   const act = useGameStore(s => s.actOnCareer)
@@ -41,6 +46,7 @@ export function NextPlay({ world: w, memory }: { world: WorldState; memory: Matc
       重看 {memory.minute}′ · {memory.success ? '这次处理' : '失手的瞬间'}</summary>
       <DuelReplay moment={clip} /><p className="mb-3">{memory.line}</p>
     </details>}
+    <Rehearsals world={w}/>
     {clip && <RetryOutlet key={memory.match} moment={clip} />}
     {selected ? <p className="font-bold">{memory.next ? '下场约定' : '原约定顺延'} · {choices[selected]}。等到合适的回合再执行。</p> :
       <><h3 className="font-bold">{retry ? '下场先怎么防？' : titles[memory.reaction]}</h3>

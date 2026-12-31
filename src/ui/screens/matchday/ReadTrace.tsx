@@ -1,4 +1,4 @@
-import { controlWindow, parseTouch, sequenceView, type KeyMoment } from '../../../domain'
+import { saveScene, controlWindow, parseTouch, sequenceView, type KeyMoment } from '../../../domain'
 import { useFlight } from './useFlight'
 import { useKit } from './ReadPlay'
 
@@ -24,6 +24,13 @@ function correction(a: Attempt, keeper: boolean) {
   if (a.error < -a.margin) return '方向对了。等白线进绿区再动。'
   if (a.error > a.margin) return '方向对了。对手摆腿时就要启动。'
   return '方向和时机都对了，对手又做了一次变向。'
+}
+
+function lesson(m: KeyMoment, a: Attempt, keeper: boolean) {
+  if (saveScene(m) !== 'rush' || (m.sequence?.length ?? 0) > 1) return correction(a,keeper)
+  if (a.success) return '对手趟球离脚时，你封住了角度。'
+  if (a.actual !== a.timing.run) return '盯住趟球方向，先移向' + a.timing.run + '侧，再倒地封堵。'
+  return a.error < 0 ? '等对手趟球离脚，再倒地封堵。' : '趟球已经离脚。下次按钮一亮就倒地封堵。'
 }
 
 function TraceMap({ attempt: a, keeper }: { attempt: Attempt; keeper: boolean }) {
@@ -69,7 +76,7 @@ export function ReadTrace({ moment, input }: { moment: KeyMoment; input: string 
         <span className="absolute h-2 bg-lime-400" style={{left: a.timing.timing - a.margin + '%', width: a.margin * 2 + '%'}}/>
         <span className="absolute -top-1 h-4 w-1 rounded bg-white" style={{left: a.aim.timing + '%'}}/>
       </div>
-      <p>{correction(a,keeper)}{value > a.margin && '偏差 ' + value + ' 格。'}</p>
+      <p>{lesson(moment,a,keeper)}{value > a.margin && '偏差 ' + value + ' 格。'}</p>
     </div>
   </section>
 }

@@ -91,7 +91,8 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
   const [target, move] = useState<Target>()
   const chip = id.endsWith(':panenka')
   const [power, change] = useState(chip ? 52 : 77)
-  const beat = reduce ? manual : phase
+  const [released, freeze] = useState<number>()
+  const beat = released ?? (reduce ? manual : phase)
   const keeper = keeperPose(moment, beat)
   function shoot({ x, y }: Target) {
     submit(id + '@' + [x,y,power,beat,50].join(',') + (awake ? '!' : ''))
@@ -101,8 +102,8 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
       <span>门将重心 · {keeper.hint}</span><span className="text-accent">{shotCue(keeper, chip)}</span>
     </div>
     <svg viewBox="0 0 500 280" className="w-full touch-none rounded-xl" aria-label="拖动射门，松手出脚"
-      onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); move(locate(e)) }}
-      onPointerMove={e => { if (e.buttons) move(locate(e)) }} onPointerCancel={() => move(undefined)}
+      onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); freeze(beat); move(locate(e)) }}
+      onPointerMove={e => { if (e.buttons) move(locate(e)) }} onPointerCancel={() => {freeze(undefined);move(undefined)}}
       onPointerUp={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) shoot(locate(e)); move(undefined) }}>
       <Goal />
       <Keeper m={moment} beat={beat} />
@@ -114,7 +115,7 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
       <input type="range" aria-label="射门力度" className="min-w-0 flex-1 accent-teal" value={power} onChange={e => change(+e.target.value)}/>
     </label>
     <div className="grid grid-cols-3 gap-1">{[39,50,61].map((x,i) =>
-      <button key={x} type="button" className="btn-secondary min-h-12 px-1 text-sm" onClick={() => shoot({x,y:16})}>
+      <button key={x} type="button" className="btn-secondary min-h-12 px-1 text-sm" onPointerDown={()=>freeze(beat)} onPointerLeave={()=>freeze(undefined)} onPointerCancel={()=>freeze(undefined)} onClick={() => shoot({x,y:16})}>
         {i === 1 && chip ? '挑向中路' : ['左角','中路','右角'][i]}
       </button>)}</div>
     <p className="mt-2 text-xs leading-5">按住球拖向球门，松手射门。也能直接选方向。{chip ? '轻挑中路，别发大力。' : '等重心偏移，打另一侧。'}</p>

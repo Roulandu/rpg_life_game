@@ -1,0 +1,34 @@
+import { clearanceAction } from './clearance'
+import { createRng } from '../lib'
+import type { KeyMoment, KeyMomentOption } from './matchTypes'
+
+export function lanePass(m: KeyMoment, id: string) {
+  if (clearanceAction(m,id) === 'short') return true
+  if (!m.id.includes(':lanes:') || !id.startsWith('seq:')) return false
+  if (m.kind === 'headerDuel' && id.startsWith('seq:1:')) return false
+  if (id.startsWith('seq:1:') && ['save','duel','clearance'].includes(m.kind)) return false
+  return /:(split|link|combine|master|square|safe|layoff|launch|reset)(@|$)/.test(id)
+}
+
+export function passLane(m: KeyMoment, id: string, beat: number) {
+  const rng = createRng(m.minute,m.id,id.split('@')[0],'screen')
+  const first = rng.chance(.5) ? -1 : 1
+  const switchAt = rng.int(36,62)
+  const side = beat < switchAt ? first : -first
+  const move = Math.max(-1,Math.min(1,(switchAt-beat)/14))*first
+  return { move, side, blocked: side < 0 ? '左' : '右', open: side < 0 ? '右' : '左' }
+}
+
+type Aim = { x:number; y:number; timing:number; power:number }
+
+export function readPass(m: KeyMoment, o: KeyMomentOption, id: string, aim: Aim) {
+  const d = passLane(m,id,aim.timing)
+  const gap = d.side < 0 ? 76 : 24
+  const success = Math.abs(aim.x-gap) <= 18 && Math.abs(aim.y-42) <= 29
+  const hint = success ? '传入' + d.open + '路空当' : '后卫封住' + d.blocked + '路，空当在' + d.open + '路'
+  return { ...o, id, labelZh:o.labelZh + ' · ' + hint, successChance: success ? 1 : 0 }
+}
+
+export function fieldTouch(m: KeyMoment, id: string) {
+  return m.id.includes(':lanes:') && (m.kind === 'clearance' || m.kind === 'headerDuel') && /^(seq|kick):1:/.test(id)
+}

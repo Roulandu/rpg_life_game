@@ -1,3 +1,4 @@
+import { groundExit } from './clearance'
 import { z } from 'zod'
 import type { KeyMoment, KeyMomentOption } from './matchTypes'
 import { manualChoice, parseTouch } from './duel'
@@ -30,6 +31,7 @@ export const plans = {
 } as const
 
 export function strikeFamily(m: KeyMoment, o: KeyMomentOption) {
+  if (groundExit(m)) return o.id.split('@')[0]
   if (o.id === 'panenka' && m.id.startsWith('km:read:')) return 'panenka'
   if (o.goalOnSuccess) return 'shoot'
   if (o.assistOnSuccess || m.kind === 'freeKick') return 'combine'

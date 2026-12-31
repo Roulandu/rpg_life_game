@@ -36,3 +36,17 @@
   .action-strip { height:64px; }
   [role=dialog]:has(.action-strip) [aria-label="本回合局势"] {padding-block:6px;}
 }
+
+.match-alternates:not([hidden]) {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;
+}
+.match-alternates > button {margin:0!important;padding:9px 10px;line-height:1.2;border-radius:9px;box-shadow:0 2px 0 #07182e21;}
+.match-alternates > button:last-child:nth-child(odd) {grid-column:1/-1;}
+.match-alternates > button:hover,.match-alternates > button:focus-visible {border-color:#0bb487;}
+[role=dialog]:has(.action-strip) :is(.match-alternates button,.play-choice):active {transform:translateY(2px);box-shadow:none;}
+[role=dialog]:has(.action-strip) [aria-label="本回合影响"] {margin-top:7px;}
+[role=dialog]:has(.action-strip) .btn-primary {position:sticky;bottom:0;z-index:2;}
+[role=dialog]:has(.action-strip) [aria-label="连续攻防"]:has(.play-choice[aria-pressed=true]) ~ .match-alternates {display:none;}
+@media(max-width:420px) {
+  .match-alternates > button > span:nth-child(2){font-size:11px;line-height:1.5;}
+}

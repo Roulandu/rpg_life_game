@@ -1,4 +1,4 @@
-import { aimedOption, manualChoice, sequenceView, type KeyMoment, type KeyMomentOption, type MatchReport, type MatchSide } from '../domain'
+import { saveScene, aimedOption, manualChoice, sequenceView, type KeyMoment, type KeyMomentOption, type MatchReport, type MatchSide } from '../domain'
 
 export function findAction(m: KeyMoment, id: string) {
   if (id.startsWith('seq:')) {
@@ -22,11 +22,20 @@ function setPossession(report: MatchReport, side: MatchSide, own: boolean, loose
   report.liveState = { possession, ballX: side === 'home' ? distance : 1 - distance }
 }
 
+export function countShot(report: MatchReport, m: KeyMoment, own: MatchSide, success: boolean) {
+  if (m.kind !== 'save' || (m.sequence?.length ?? 0) > 1 || saveScene(m) !== 'close') return
+  const stats = report.stats?.[own === 'home' ? 'away' : 'home']
+  if (!stats) return
+  stats.shots++
+  if (success) stats.shotsOnTarget++
+}
+
 export function advanceSequence(report: MatchReport, m: KeyMoment, action: KeyMomentOption, side: MatchSide) {
   if (!action.id.startsWith('seq:')) return { roll: m.roll, text: '' }
   m.sequence!.push(action.id)
   const view = sequenceView(m)!
   const { success, roll } = view.last!
+  countShot(report,m,side,success)
   const stats = report.stats?.[side]
   // 进球和助攻交给 recordGoal。这里仅记扑出和偏出的射门。
   if (stats && action.goalOnSuccess && !success) {

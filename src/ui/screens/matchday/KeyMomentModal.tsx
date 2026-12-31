@@ -6,6 +6,7 @@ import { Modal } from '../../components/Modal'
 import { Celebration } from './Celebration'
 import { KeyMomentCard } from './KeyMomentCard'
 import { DuelReplay } from './DuelReplay'
+import { Rehearse } from './Rehearse'
 import { NetCam } from './NetCam'
 import { MomentScore } from './MomentScore'
 import { MomentumChips } from './MomentumChips'
@@ -41,6 +42,7 @@ function ResultBody({
           {outcome.success ? '成功' : '失败'}
         </p>
       </details>
+      <Rehearse key={moment.id} moment={moment}/>
       {outcome.goal && <Celebration fixture={fixture} minute={moment.minute} />}
       <button type="button" className="btn-primary mt-2 w-full justify-center" onClick={onContinue}>
         继续比赛

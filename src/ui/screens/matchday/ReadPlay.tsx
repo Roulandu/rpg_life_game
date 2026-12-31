@@ -1,3 +1,4 @@
+import { PitchGrass } from './PitchGrass'
 import { Play } from './KeeperScenarios'
 import { CrossFlight } from './AerialRead'
 import { useGameStore } from '../../../store'
@@ -11,16 +12,23 @@ function registeredNumber(w: import('../../../domain').WorldState) {
   return w.office?.shirts?.byId[w.playerId] ?? 10
 }
 
+function oppositeColor(w: import('../../../domain').WorldState, side: string) {
+  const r = w.lastMatch
+  const away = r && w.clubs[side === 'home' ? r.awayId : r.homeId]
+  const opponent = away?.colors.primary === w.clubs[w.clubId].colors.primary ? away?.colors.secondary : away?.colors.primary
+  return opponent ?? '#f54539'
+}
+
 export function useKit() {
   const w = useGameStore(s => s.world)
-  if (!w) return { number: 10, color: '#36e0df', mate: undefined }
+  if (!w) return { number: 10, color: '#36e0df', opponent: '#f54539', mate: undefined }
   const r = w.lastMatch
   const side = r?.homeId === w.clubId ? 'home' : 'away'
   const lineup = r?.lineups?.[side]
   const number = lineup?.find(p => p.isUser)?.number ?? registeredNumber(w)
   const club = w.clubs[w.clubId]
   const mate = lineup?.find(p => p.id === w.office?.pitch?.partner)
-  return { number, color: club.colors.primary, mate: mate?.number }
+  return { number, color: club.colors.primary, opponent: oppositeColor(w,side), mate: mate?.number }
 }
 
 function dive(motion?: Motion) {
@@ -32,22 +40,30 @@ function dive(motion?: Motion) {
   return { t, x, dir, outlet }
 }
 
-export function GoalLine({ motion, windup }: { motion?: Motion; windup?: number }) {
+function Outlet({ x }: {x:number}) {
+  const kit = useKit()
+  const left = x < 250
+  return <g aria-label="反击接应与盯防">
+    <Athlete pose={{ x, y:126, angle:left ? -7 : 7, stride:.78, kick:0, shirt:kit.mate ?? 6, color:kit.color, rival:false }}/>
+    <Athlete pose={{ x:x+(left ? 66 : -66), y:148, angle:left ? -18 : 18, stride:-.85, kick:0, shirt:5, color:kit.opponent, rival:true }}/>
+    <Athlete pose={{ x:500-x, y:173, angle:-9, stride:.64, kick:0, shirt:8, color:kit.color, rival:false }}/>
+  </g>
+}
+
+export function GoalLine({ motion, windup, outletX }: { motion?: Motion; windup?: number; outletX?: number }) {
   const kit = useKit()
   const { t, x, dir, outlet } = dive(motion)
   return <g aria-label="门线视角">
-    <rect width="500" height="310" fill="#0f253e" />
-    <path d="M0 43H500V310H0Z" fill="#117352" />
+    <PitchGrass near />
     <path d="M0 47H500M0 128H500M0 272H500M86 272L157 105H343L414 272Z" stroke="#dcffef" strokeWidth="3" fill="none" />
     <path d="M0 83H500M0 202H500" stroke="#79ffb2" strokeWidth="42" opacity=".12" />
     <path d="M12 306V14H488V306" fill="none" stroke="#f3ffff" strokeWidth="9" />
     <path d="M23 39H477" stroke="#e6ecff" strokeDasharray="4 7" strokeWidth="8" />
-    {outlet ? <Athlete pose={{ x: motion!.x, y: motion!.y, angle: 6, stride: 0.6, kick: 0,
-      shirt: kit.mate ?? 6, color: kit.color, rival: false }} /> :
+    {outlet || outletX ? <Outlet x={outletX ?? motion!.x}/> :
       <Striker windup={windup} t={t} />}
-    <Athlete pose={{ x, y: 268 - t * 49, angle: dir * t * 62, stride: t, kick: 0,
+    <Athlete pose={{ keeper:true, x, y: 268 - t * 49, angle: dir * t * 62, stride: t, kick: 0,
       shirt: kit.number, color: kit.color, rival: false }} />
-    {!motion && <circle cx="266" cy="117" r="8" fill="white" />}
+    {!motion && <circle cx={outletX ? 270 : 266} cy={outletX ? 269 : 117} r="8" fill="white" />}
   </g>
 }
 
@@ -124,8 +140,7 @@ export function BackLine({ motion, windup }: { motion?: Motion; windup?: number 
   const x = 250 + dx * (motion?.success ? 1 : 0.56)
   const y = 252 + ((motion?.y ?? 180) - 252) * t
   return <g aria-label="保护本方禁区">
-    <rect width="500" height="310" fill="#176855" />
-    <path d="M0 45H500M0 137H500M0 229H500" stroke="#249267" strokeWidth="46" />
+    <PitchGrass near />
     <path d="M0 293H500M28 293L119 128H381L472 293M119 293L145 228H355L381 293M184 128Q250 67 316 128"
       fill="none" stroke="#ebfff4" strokeWidth="3" />
     <path d="M162 310V295H338V310" fill="none" stroke="white" strokeWidth="7" />

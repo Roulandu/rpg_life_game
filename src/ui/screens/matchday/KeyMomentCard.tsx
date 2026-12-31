@@ -1,3 +1,4 @@
+import { SecondAct } from './SecondAct'
 import { CutIn } from './CutIn'
 import { ReadPlay } from './ReadPlay'
 import { DuelPitch } from './DuelPitch'
@@ -82,6 +83,7 @@ export function KeyMomentCard({ active, acting, onChoose, onSkip }: {
   return (
     <div>
       <CutIn moment={active} />
+      <SecondAct moment={active}/>
       <div className="arena-tools">
         {opening && <p className="text-text">{active.promptZh}</p>}
         {opening && (
@@ -102,7 +104,7 @@ export function KeyMomentCard({ active, acting, onChoose, onSkip }: {
       {!shot && <SequenceChoices key={active.id} fitness={fitness} moment={active} acting={acting} choose={onChoose} />}
       {shot && <button type="button" className="btn-ghost min-h-11" onClick={() => setShot(undefined)}>重选打法</button>}
       {opening && (
-        <div className="mt-3 space-y-2">
+        <div hidden={!!shot} className="mt-3 space-y-2 match-alternates">
           {actionsFor(active).map(option => (
             <OptionButton key={option.id} option={option} acting={acting} expanded={expanded}
               onChoose={take} />

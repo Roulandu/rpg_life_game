@@ -283,6 +283,8 @@ export { positionGoal, positionLocked, keeperCommitment, type Retraining } from 
 
 export { newGrowth, playStyle, styleFamily } from './mastery'
 export { optionsInPlay, aerialEnd, protectsGoal, supportArrives } from './situations'
+export { groundExit, clearanceAction } from './clearance'
+export { lanePass, passLane } from './lanes'
 export { liveShot, keeperPose, outsideFrame, saveScene } from './shotRead'
 export { timedDefense, controlWindow, parseTouch, awakening, actionFamily, gifts, talentChoices, touchTarget, manualChoice, duelProfile, type Gift } from './duel'
 export { academyTrial, awaitingDebut } from './academy'
