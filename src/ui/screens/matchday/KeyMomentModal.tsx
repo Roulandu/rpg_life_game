@@ -8,9 +8,8 @@ import './night.css'
 import { Modal } from '../../components/Modal'
 import { Celebration } from './Celebration'
 import { KeyMomentCard } from './KeyMomentCard'
-import { DuelReplay } from './DuelReplay'
+import {ResultReplay} from './ResultReplay'
 import { Rehearse } from './Rehearse'
-import { NetCam } from './NetCam'
 import { MomentScore } from './MomentScore'
 import { MomentumChips } from './MomentumChips'
 import { momentDelta } from './matchdayUtils'
@@ -112,13 +111,9 @@ export function KeyMomentModal({
       >
         <MomentScore match={match} minute={moment.minute} />
         <CutIn moment={moment} match={match} />
-        {!moment.outcome.goal && <DuelReplay moment={moment} />}
-        {(moment.outcome.goal || moment.outcome.assist) && (
-          <NetCam key={moment.id} shot={moment.outcome.goal ? moment.outcome.optionId : undefined} home={match.goals.some(g => g.minute === moment.minute && g.side === 'home' && (g.isUser || g.isUserAssist))} />
-        )}
-        <RetryDefense key={moment.id} moment={moment}/>
+        <ResultReplay key={moment.id} moment={moment} match={match}/>
+        <RetryDefense key={'practice:'+moment.id} moment={moment}/>
         <ResultBody fixture={match.fixtureId} moment={moment} onContinue={onContinue} />
-        {moment.outcome.goal && <DuelReplay moment={moment} />}
       </Modal>
     )
   }

@@ -12,8 +12,8 @@ export function audition(w: WorldState) {
   if (!pitch?.trial || !latest || latest.rotation || latest.club !== w.clubId || unavailable(w)) return
   if (pitch.club !== w.clubId || latest.season !== w.season) return
   const rng = createRng(w.seed, 'rotation', latest.season, latest.match)
-  return Array.from({ length: 3 }, () => {
-    const [open, mark, cover] = rng.shuffle([0, 1, 2])
+  return rng.shuffle([0,1,2]).map(open=>{
+    const [mark,cover]=rng.shuffle([(open+1)%3,(open+2)%3])
     return { open, mark, cover, side: rng.chance(0.5) ? 1 : -1 }
   })
 }

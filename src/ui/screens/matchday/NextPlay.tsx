@@ -1,7 +1,7 @@
 import {OpponentRead} from './OpponentRead'
 import { StoryExit, Playbook } from './StoryExit'
-import { positionGroup, type MatchMemory, type Route, type WorldState } from '../../../domain'
-import { useGameStore } from '../../../store'
+import { positionGroup, type MatchMemory, type WorldState } from '../../../domain'
+import {AnswerScene,Answered} from './AnswerScene'
 import { RetryOutlet, outletFork } from './RetryOutlet'
 import { RotationDrill } from './RotationDrill'
 import { Rehearse } from './Rehearse'
@@ -36,27 +36,17 @@ function Rehearsals({world}:{world:WorldState}) {
 
 export function NextPlay({ world: w, memory }: { world: WorldState; memory: MatchMemory }) {
   const p = w.office!.pitch!
-  const act = useGameStore(s => s.actOnCareer)
-  const busy = useGameStore(s => s.busy)
   if (!canManage(w, memory)) return null
   const role = positionGroup(w.players[w.playerId].position)
-  const mate = w.players[p.partner ?? '']
   const defense = ['GK','DEF'].includes(role)
-  const choices = defense ? { link: '一起协防', solo: '抢先出击', safe: '守住位置' } :
-    { link: '斜插接应', solo: '虚晃变向', safe: '稳住节奏' }
   const selected = p.route
   const clip = replay(w, memory)
   const retry = clip && outletFork(clip)
   return <><section className="episode-choice-box bg-card text-sm">
     <OpponentRead world={w}/>
-    {selected ? <p className="font-bold">{memory.next ? '下场约定' : '原约定顺延'} · {choices[selected]}。等到合适的回合再执行。</p> :
+    {selected ? <Answered world={w} memory={memory} route={selected}/> :
       <><h3 className="font-bold">{retry ? '下场先怎么防？' : titles[memory.reaction]}</h3>
-      <div className="mt-2 grid grid-cols-3 gap-1">
-        {(Object.keys(choices) as Route[]).map(route =>
-          <button type="button" key={route} className="btn-secondary min-h-12 px-1 text-xs"
-            disabled={busy || (route === 'link' && mate?.clubId !== w.clubId)}
-            onClick={() => void act({ type: 'nextPlay', route, match: memory.match })}>{choices[route]}</button>)}
-      </div></>}
+      <AnswerScene world={w} memory={memory}/></>}
     {selected && <Playbook route={selected} keeper={role==='GK'} defense={defense}/>}
     <RotationDrill world={w} />
     <StoryExit world={w} />

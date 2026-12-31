@@ -20,7 +20,7 @@ function clockTime(manual:number|undefined,reduce:boolean|undefined,phase:number
 }
 
 function clockNote(locked:boolean|undefined,real:boolean){
-  if(locked)return '实战定格只观察，恢复后再行动'
+  if(locked)return '定格选边，恢复后看准时机'
   return real?'实战读球 · 成功评分 +0.1，定格转辅助':'看球上的圈，合拢发亮时行动'
 }
 
