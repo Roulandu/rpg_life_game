@@ -1,3 +1,4 @@
+import {FrameLabel,useStrikeFrame} from './FirstTime'
 import {ChipRead,chipShot} from './ChipRead'
 import {ShotTrigger,Practice} from './ShotPractice'
 import {LiveInterval} from './LiveInterval'
@@ -110,11 +111,18 @@ function aimGuide(staged:boolean){
   return staged?'滑得越远，力度越大。松手后还能微调。':'按住球，拖向球门后松手。也能直接选方向。'
 }
 
+function selectedX(point?:Target){return point?.x}
+
 function aimLabel(staged:boolean){return staged?'拖动瞄准，松手调整力度':'拖动射门，松手出脚'}
 
 type Props = { moment: KeyMoment; id: string; awake: boolean; submit: (id: string) => void }
 
 function liveAim(m:KeyMoment){return m.id.includes(':turn:') || m.id.includes(':chase:')}
+
+function buttonTip(duel:boolean,staged:boolean,instant:boolean){
+  if(!duel)return aimGuide(staged)
+  return instant?'点门框预瞄，角度键直接踢。':'点选落点，可微调后确认。'
+}
 
 function useShotClock(moment:KeyMoment,id:string){
   const [paused,pause] = useState(false)
@@ -125,11 +133,11 @@ function useShotClock(moment:KeyMoment,id:string){
   const duel=liveAim(moment) && !reduce && !guided
   const watch=duel && paused
   const beat = duel?phase:released ?? (reduce || paused ? manual : phase)
-  const controls=(staged:boolean)=><div className="mb-1 flex items-center gap-2">
+  const controls=(staged:boolean,instant:boolean)=><div className="mb-1 flex items-center gap-2">
       {!reduce && <button className="btn-ghost min-h-11 shrink-0 text-xs" onClick={()=>{guide(false);adjust(beat);pause(!paused)}}>
         {paused?'恢复实时':'定格瞄准'}</button>}
       {watch?<button className="btn-secondary min-h-11 text-xs" onClick={()=>guide(true)}>辅助瞄准</button>:reduce || paused ? <input type="range" aria-label="出脚时机" value={manual} className="min-w-0 flex-1" onChange={e=>adjust(+e.target.value)}/>
-        : <span className="text-xs">{duel?'点选落点，可微调后确认。':aimGuide(staged)}</span>}
+        : <span className="text-xs">{buttonTip(duel,staged,instant)}</span>}
     </div>
   return {duel,paused,reduce,watch,beat,freeze,controls,focus}
 }
@@ -143,8 +151,22 @@ function direct(duel:boolean,paused:boolean,staged:boolean,target?:Target){
   return !!(duel && !paused && staged && !target)
 }
 
+function strikeButtons(instant:boolean,trigger:{press:(t?:number)=>void;shoot:(p:Target)=>void},preview:{press:(t?:number)=>void;shoot:(p:Target)=>void}){
+  const choice=instant?trigger:preview
+  return {freeze:choice.press,shoot:choice.shoot}
+}
+
+function InstantHint({frame}:{frame:ReturnType<typeof useStrikeFrame>}){
+  return <div className="flex items-center justify-between gap-1">
+    <p className="strike-tip">{frame.direct?'点下方角度直接出脚，无需确认。':'按球慢放，划向球门松手射门。收回取消。'}</p>
+    {frame.switcher}
+  </div>
+}
+
 export function ShotRead({ moment, id, awake, submit }: Props) {
-  const {duel,paused,reduce,watch,beat,freeze,controls,focus}=useShotClock(moment,id)
+  const {duel,paused,reduce,watch,beat:current,freeze,controls,focus}=useShotClock(moment,id)
+  const frame=useStrikeFrame(current)
+  const beat=frame.beat
   const style = strikeStyle(moment,id)
   const lob=id.endsWith(':lob')
   const [power, change] = useState(presetPower(style,id))
@@ -156,10 +178,16 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
   }
   const ready=duel && <><div className="my-1 text-xs font-bold text-lime-300">只锁方向，时机仍在走 · 确认时才出脚</div>
     <ChipRead m={moment} id={id} beat={beat}/><StrikeTime style={style} beat={beat}/></>
-  const locked=useShotAim(moment,shoot,()=>freeze(undefined),power,{style,ready})
+  const stamp=<FrameLabel live={duel} hint={keeper.hint} beat={beat}/>
+  const locked=useShotAim(moment,shoot,()=>freeze(undefined),power,{style,ready,stamp,press:frame.press})
   const quick=direct(duel,paused,locked.staged,locked.point)
   const {drag,events}=useQuickStrike({distance:distanceFor(style,id),power,change,quick,watch,focus,freeze,beat,kick:shoot,aim:locked.aim,staged:locked.staged})
   const target=drag?.point??locked.point
+  function frameLock(t?:number){
+    if(t==null)frame.press.onPointerCancel()
+    else frame.press.onPointerDown()
+  }
+  function aimAt(p:Target){freeze(beat);locked.aim(p)}
   const hint=aimLabel(locked.staged)
   return <section aria-label="射门对决" className="my-2 quick-shot">
     <Watch keeper={keeper} id={id} beat={beat} style={style} live={isLive(moment,reduce,paused,assist)}/>
@@ -170,20 +198,20 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
       <Keeper m={moment} beat={beat} fake={fake} lob={lob} chip={chipShot(id)}/>
       <Sweep m={moment} id={id} beat={beat}/>
       {target && <path d={'M250 236L' + xPos(target.x) + ' ' + yPos(target.y)} stroke="#ecff59" strokeDasharray="9 5" strokeWidth="4"/>}
-      <ShotDial m={moment} id={id} beat={beat} fake={fake}/>
+      <ShotDial m={moment} id={id} beat={beat} fake={fake} x={selectedX(target)}/>
       <Crosshair enabled={quick} drag={drag}/>
       <Ball x={250} y={236} r={1}/>
     </svg>
     <ShotTrigger point={duel?locked.point:undefined} focus={focus} shoot={shoot}/></div>
-    {quick && <p className="strike-tip">按球慢放，划向球门松手射门。收回取消。</p>}
+    {quick && <InstantHint frame={frame}/>}
     {lob && <LobDepth advance={keeper.advance}/>}
     <FeintShot moment={moment} id={id} choice={fake} set={bluff}/>
     {watch && <span className="text-xs">恢复后再选角，确认时才出脚</span>}
     <ShotTiming duel={duel} style={style} beat={beat} selected={!!locked.point}/>
     <Charge style={style} power={power} change={change}/>
-    {locked.controls ?? <>{controls(locked.staged)}
+    {locked.controls ?? <>{controls(locked.staged,frame.direct)}
     {!watch && <><Help moment={moment} paused={paused} reduce={reduce} assist={assist} guide={guide}/>
-    <FinishButtons id={id} style={style} beat={beat} freeze={freeze} shoot={p=>{freeze(beat);locked.aim(p)}}/></>}</>}
+    <FinishButtons id={id} style={style} beat={beat} {...strikeButtons(quick && frame.direct,{press:frameLock,shoot},{press:freeze,shoot:aimAt})}/></>}</>}
   </section>
 }
 

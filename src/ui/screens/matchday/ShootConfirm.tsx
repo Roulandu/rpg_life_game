@@ -15,7 +15,7 @@ function notice(s:Style,power:number,pos:Point) {
   return '可调整力度，或重新瞄准'
 }
 
-export function useShotAim(m:KeyMoment,shoot:(p:Point)=>void,reset:()=>void,power:number,{style:s,ready}:{style:Style;ready:React.ReactNode}) {
+export function useShotAim(m:KeyMoment,shoot:(p:Point)=>void,reset:()=>void,power:number,{style:s,ready,stamp,press}:{style:Style;ready:React.ReactNode;stamp?:React.ReactNode;press:React.DOMAttributes<HTMLButtonElement>}) {
   const [point,set]=useState<Point>()
   const staged=m.id.includes(':cinema:')
   function aim(p:Point) {
@@ -28,7 +28,9 @@ export function useShotAim(m:KeyMoment,shoot:(p:Point)=>void,reset:()=>void,powe
     {ready}
     <div className="flex gap-2">
       <button className="btn-ghost min-h-12" onClick={()=>{set(undefined);reset()}}>重新瞄准</button>
-      <button className="btn-primary min-h-12 flex-1" onClick={()=>shoot(point)}>确认射门</button>
+      <button {...press} className="btn-primary min-h-12 flex-1 flex-col leading-tight" onClick={()=>shoot(point)}>
+        <span>确认射门</span>{stamp}
+      </button>
     </div>
   </div>
   return {aim,controls,point,staged}

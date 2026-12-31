@@ -21,7 +21,13 @@ function open(id:string,g:ReturnType<typeof keeperPose>){
   return g.t>0
 }
 
-export function ShotDial({m,id,beat,fake}:{m:KeyMoment;id:string;beat:number;fake:number}){
+function closing(m:KeyMoment,beat:number,fake:number,x?:number){
+  if(x==null || Math.abs(x-50)<4)return false
+  const pose=keeperPose(m,beat,fake)
+  return pose.t>0 && (x-50)*pose.direction>0
+}
+
+export function ShotDial({m,id,beat,fake,x}:{m:KeyMoment;id:string;beat:number;fake:number;x?:number}){
   const style=useMemo(()=>gate(m,id,fake),[m,id,fake])
-  return <BallWindow style={style} beat={beat}/>
+  return <BallWindow style={style} beat={beat} crowded={closing(m,beat,fake,x)}/>
 }
