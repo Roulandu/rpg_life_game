@@ -12,7 +12,9 @@ function trial(turn: number, gift: Gift, defending: boolean): KeyMoment {
     options: [{ id, labelZh: '试训', successChance: 0.55, ratingOnSuccess: 0, ratingOnFail: 0,
       descriptionZh: '', moraleOnSuccess: 0, moraleOnFail: 0 }],
     defaultOptionId: id, sequence: [], roll: [0.52, 0.75, 0.63, 0.3][turn % 4],
-    duel: { gift, vision: 61, burst: 64, ice: 55, shield: 59 },
+    duel: { gift, vision: 61, burst: 64, ice: 55, shield: 59,
+      field: { role: defending ? 'DEF' : gift === 'vision' ? 'MID' : 'FWD', fitness: 87,
+        pressure: turn % 2 ? 82 : 54, keeper: 74, carry: 0, technique: true } },
   }
 }
 
@@ -46,13 +48,21 @@ export function AcademyScreen() {
         </select>
       </label><p className="text-xs text-muted">{gifts[gift][1]}</p>
     </div>}
-    {done ? <section className="card space-y-3 p-4" aria-live="polite">
-      <h2 className="text-xl font-bold">{scored ? '扳平了！' : '本次对抗结束'}</h2>
-      {scored ? <NetCam home shot={last?.option.id} /> : <DuelReplay moment={m} />}
-      {view.history.map((line, i) => <p className="text-sm" key={i}>{line}</p>)}
-      <p>{scored ? '记住这次配合，去职业赛场试试。' : '瞄准亮圈积攒斗志，下一步开启觉醒能提高成功率。'}</p>
-      <button className="btn-primary w-full" onClick={again}>再战一次</button>
-    </section> : <SequenceChoices key={m.id + m.kind} moment={m} practice acting={false}
+    {done ? <TrialResult m={m} again={again} scored={!!scored} /> : <SequenceChoices key={m.id + m.kind} moment={m} practice acting={false}
       choose={(_, id) => record([...path, id])} />}
   </main>
+}
+
+function TrialResult({ m, again, scored }: { m: KeyMoment; again: () => void; scored: boolean }) {
+  const view = sequenceView(m)!
+  const last = view.last!
+  return <section className="card space-y-3 p-4" aria-live="polite">
+      <h2 className="text-xl font-bold">{scored ? '扳平了！' : '本次对抗结束'}</h2>
+      <DuelReplay moment={m} />
+      {scored && <NetCam home shot={last.option.id} />}
+      <p className="text-sm">最终成功率 {Math.round(last.option.successChance * 100)}% · 本次判定 {Math.round(last.roll * 100)}%</p>
+      {view.history.map((line, i) => <p className="text-sm" key={i}>{line}</p>)}
+      <p>{scored ? '记住这次配合，去职业赛场试试。' : '瞄准亮圈积攒斗志。对手提前封堵时，试试变线或传切。'}</p>
+      <button className="btn-primary w-full" onClick={again}>再战一次</button>
+    </section>
 }

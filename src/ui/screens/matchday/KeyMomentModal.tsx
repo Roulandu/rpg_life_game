@@ -91,9 +91,10 @@ export function KeyMomentModal({
         onClose={() => undefined}
       >
         <MomentScore match={match} minute={moment.minute} />
-        {(moment.outcome.goal || moment.outcome.assist) ? (
+        <DuelReplay moment={moment} />
+        {(moment.outcome.goal || moment.outcome.assist) && (
           <NetCam key={moment.id} shot={moment.outcome.goal ? moment.outcome.optionId : undefined} home={match.goals.some(g => g.minute === moment.minute && g.side === 'home' && (g.isUser || g.isUserAssist))} />
-        ) : <DuelReplay moment={moment} />}
+        )}
         <ResultBody fixture={match.fixtureId} moment={moment} onContinue={onContinue} />
       </Modal>
     )

@@ -6,6 +6,7 @@ import { CupResult } from '../components/CupResult'
 import { Card } from '../components/Card'
 import { nextFixtureOf, opponentOfClub } from '../gameHelpers'
 import { KeyMomentModal } from './matchday/KeyMomentModal'
+import { DuelModes } from './matchday/DuelModes'
 import { LiveMatchStage } from './matchday/LiveMatchStage'
 import { MatchReview } from './matchday/MatchReview'
 import { MatchdayExit } from './matchday/MatchdayExit'
@@ -80,7 +81,7 @@ export function MatchdayScreen() {
       {!match ? (
         <EmptyMatchday world={world} clubId={club.id} />
       ) : match.status === 'live' ? (
-        <>
+        <DuelModes skip={() => void skip()} acting={acting}>
           <LiveMatchStage
             world={world}
             club={club}
@@ -101,7 +102,7 @@ export function MatchdayScreen() {
             onSkip={() => void skip()}
             onContinue={continueAfterMoment}
           />
-        </>
+        </DuelModes>
       ) : (
         <>
           <MatchReview world={world} club={club} match={match} />

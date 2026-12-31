@@ -281,4 +281,4 @@ export { challengeOptions, challenges, renewalBlocked, type Challenge, type Chal
 export { legacyTitles } from './legacyTitles'
 export { positionGoal, positionLocked, keeperCommitment, type Retraining } from './retraining'
 
-export { actionFamily, gifts, talentChoices, touchTarget, manualChoice, duelProfile, type Gift } from './duel'
+export { controlWindow, parseTouch, awakening, actionFamily, gifts, talentChoices, touchTarget, manualChoice, duelProfile, type Gift } from './duel'

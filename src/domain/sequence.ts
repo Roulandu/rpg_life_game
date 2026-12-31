@@ -1,4 +1,4 @@
-import { manualChoice } from './duel'
+import { controlWindow, manualChoice, parseTouch } from './duel'
 import { counterChoice, openPlay } from './scouting'
 import { createRng } from '../lib'
 import type { KeyMoment, KeyMomentOption, MatchReport } from './matchTypes'
@@ -34,6 +34,18 @@ const moves: Record<Stage, Move[]> = {
   done: [],
 }
 
+const routes: Move[] = [
+  ['split', '斜塞身后', 0.39, 'done', 'press', '直塞助攻破门', '传球被拦下', 'assist'],
+  ['long', '迎球远射', 0.22, 'done', 'loose', '远射破门', '门将扑出', 'goal'],
+  ['arc', '绝技 · 旋风弧线', 0.35, 'done', 'press', '弧线绕过门将', '弧线被看穿', 'goal'],
+]
+
+function available(m: KeyMoment, stage: Stage) {
+  const field = m.duel?.field
+  if (stage !== 'attack' || !field) return moves[stage]
+  return [...moves.attack, ...routes.slice(0, field.technique && field.fitness >= 35 ? 3 : 2)]
+}
+
 const prompts: Record<Stage, string> = {
   attack: '防线露出空当，准备怎么打进去？',
   defend: '对方压上来了，把球抢下来就能反击。',
@@ -64,6 +76,21 @@ function difficulty(m: KeyMoment, key: string) {
   return base / 3 - 0.17
 }
 
+function readSpace(m: KeyMoment, o: KeyMomentOption, key: string) {
+  const f = m.duel?.field
+  if (!f || !['split', 'long', 'arc'].includes(key)) return
+  const window = controlWindow(m, o.id)
+  const pass = key === 'split'
+  const skill = pass ? m.duel!.vision : m.duel!.ice
+  const cover = pass ? '紧贴盯防' : '门将封角'
+  const opening = pass ? '无人跟防' : '远角有空当'
+  const line = pass ? '队友前插' : '起脚'
+  const shift = (skill - window.pressure) / 500 + (f.fitness - 60) / 1000
+  const chance = o.successChance + shift + (window.covered ? -0.04 : 0.02)
+  o.successChance = Math.round(Math.max(0.05, Math.min(0.92, chance)) * 100) / 100
+  o.successBasisZh = window.run + '路' + line + ' · ' + (window.covered ? cover : opening)
+}
+
 function optionFor(m: KeyMoment, move: Move, step: number): KeyMomentOption {
   const [key, labelZh, chance, , , yes, no, reward] = move
   const adjusted = Math.min(0.95, Math.max(0.05, chance + difficulty(m, key)))
@@ -75,6 +102,7 @@ function optionFor(m: KeyMoment, move: Move, step: number): KeyMomentOption {
     coachOnSuccess: 1, coachOnFail: -1,
     goalOnSuccess: reward === 'goal', assistOnSuccess: reward === 'assist',
   }
+  readSpace(m, option, key)
   counterChoice(option, m.scout)
   return option
 }
@@ -84,29 +112,43 @@ function stepRoll(m: KeyMoment, index: number) {
   return createRng(Math.round(m.roll * 10000), 'sequence', m.id, m.minute, index).next()
 }
 
-/** 每步只存动作编号。对位概率与预抽值随原回合锁定，读档可重建分支和叙述。 */
+// 0、1、2 是斗志，3 表示剩一次，4 表示已消耗。新开球从零开始。
+function spiritAfter(state: number, o: KeyMomentOption, success: boolean, modern: boolean) {
+  if (state >= 3) return 4
+  const aim = parseTouch(o.id)
+  if (aim?.awake) return aim.advanced ? 3 : 4
+  if (o.labelZh.startsWith('精准')) return 2
+  return modern && success ? Math.min(2, state + 1) : state
+}
+
+function resolveStep(m: KeyMoment, stage: Stage, i: number, spirit: number) {
+  const id = m.sequence![i]
+  const move = available(m, stage).find(row => 'seq:' + (i + 1) + ':' + row[0] === id.split('@')[0])
+  if (!move) return
+  const option = manualChoice(m, optionFor(m, move, i + 1), id, spirit === 2, Number(spirit === 3))
+  if (!option) return
+  const roll = stepRoll(m, i)
+  const success = roll < option.successChance
+  const touch = id.includes('@') || spirit === 3 ? option.labelZh + '，' : ''
+  return { option, roll, success, line: touch + (success ? move[5] : move[6]),
+    stage: success ? move[3] : move[4], spirit: spiritAfter(spirit, option, success, !!m.duel?.field) }
+}
+
 export function sequenceView(m: KeyMoment) {
   if (!m.sequence) return null
   const history: string[] = []
-  let charged = false
-  let spent = false
+  let spirit = m.duel?.field?.carry ?? 0
   let stage: Stage = ['save', 'duel', 'headerDuel', 'clearance'].includes(m.kind) ? 'defend' : 'attack'
-  let last: { option: KeyMomentOption; roll: number; success: boolean } | undefined
-  for (const [i, id] of m.sequence.entries()) {
-    const move: Move | undefined = moves[stage].find(row => 'seq:' + (i + 1) + ':' + row[0] === id.split('@')[0])
-    if (!move) return null
-    const option = manualChoice(m, optionFor(m, move, i + 1), id, charged)
-    if (!option) return null
-    if (id.endsWith('!')) spent = true
-    charged = !spent && (charged || option.labelZh.startsWith('精准'))
-    const roll = stepRoll(m, i)
-    const success = roll < option.successChance
-    last = { option, roll, success }
-    const touch = id.includes('@') ? option.labelZh + '，' : ''
-    history.push(touch + (success ? move[5] : move[6]))
-    stage = success ? move[3] : move[4]
+  let last: ReturnType<typeof resolveStep>
+  for (let i = 0; i < m.sequence.length; i++) {
+    last = resolveStep(m, stage, i, spirit)
+    if (!last) return null
+    history.push(last.line)
+    stage = last.stage
+    spirit = last.spirit
   }
   const step = history.length + 1
-  const options = moves[stage].map(move => optionFor(m, move, step))
-  return { stage, step, charged, options, prompt: prompts[stage], history, last }
+  const options = available(m, stage).map(move => optionFor(m, move, step))
+  return { stage, step, spirit, active: Number(spirit === 3), charged: spirit === 2,
+    options, prompt: prompts[stage], history, last }
 }

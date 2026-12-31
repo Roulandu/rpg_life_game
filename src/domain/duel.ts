@@ -1,3 +1,4 @@
+import { positionGroup } from './attributes'
 import { createRng } from '../lib'
 import type { KeyMoment, KeyMomentOption } from './matchTypes'
 import type { Player } from './types'
@@ -17,17 +18,31 @@ export function talentChoices(seed: number): Gift[] {
   return Array.from({ length: 3 }, () => bag.splice(rng.int(0, bag.length - 1), 1)[0])
 }
 
-export function duelProfile(player: Player, gift: Gift) {
+export interface PitchState {
+  role: ReturnType<typeof positionGroup>
+  fitness: number
+  pressure: number
+  keeper: number
+  carry: number
+  technique: boolean
+}
+
+export function duelProfile(player: Player, gift: Gift, marker?: Player | null, keeper?: Player | null) {
   const a = player.attributes
-  return { gift, burst: (a.dribbling + a.pace) / 2, vision: a.passing, ice: a.shooting,
+  const field: PitchState = {
+    role: positionGroup(player.position), fitness: player.fitness,
+    pressure: marker?.attributes.defending ?? 55, keeper: keeper?.attributes.goalkeeping ?? 55,
+    carry: 0, technique: !!player.moves?.some(move => move.level > 0),
+  }
+  return { gift, field, burst: (a.dribbling + a.pace) / 2, vision: a.passing, ice: a.shooting,
     shield: player.position === 'GK' ? a.goalkeeping : a.defending }
 }
-export type DuelProfile = ReturnType<typeof duelProfile>
+export type DuelProfile = Omit<ReturnType<typeof duelProfile>, 'field'> & { field?: PitchState; legacy?: boolean }
 
 export function actionFamily(id: string) {
   const key = id.split(':')[2]
-  if (['shoot', 'rebound'].includes(key)) return 'ice'
-  if (['combine', 'square', 'launch', 'layoff', 'reset'].includes(key)) return 'vision'
+  if (['shoot', 'rebound', 'long', 'arc'].includes(key)) return 'ice'
+  if (['combine', 'split', 'square', 'launch', 'layoff', 'reset'].includes(key)) return 'vision'
   if (['dribble', 'press'].includes(key)) return 'burst'
   return 'shield'
 }
@@ -43,23 +58,91 @@ export function touchTarget(m: KeyMoment, id: string) {
   return { x: rng.chance(0.5) ? x : 100 - x, y, radius: 4 + Math.round(skill / 15) + (boost ? 4 : 0), boost }
 }
 
-export function manualChoice(m: KeyMoment, base: KeyMomentOption, id: string, charged: boolean) {
-  if (id === base.id) return base
-  if (!m.duel || !id.startsWith(base.id + '@')) return
-  const aim = parseAim(id.slice(base.id.length), charged)
-  if (!aim) return
-  const target = touchTarget(m, base.id)
-  const distance = Math.hypot(+aim[1] - target.x, (+aim[2] - target.y) * 0.62)
-  const clean = distance <= target.radius
-  const quality = clean ? 0.16 : distance <= target.radius * 2 ? 0 : -0.21
-  const chance = Math.min(0.98, Math.max(0.04, base.successChance + quality + (aim[3] ? 0.22 : 0)))
-  const touch = clean ? '精准' : quality ? '偏离' : '擦边'
-  const labelZh = (aim[3] ? '觉醒 · ' : '') + touch + ' · ' + base.labelZh
-  return { ...base, id, labelZh, successChance: Math.round(chance * 100) / 100 }
+function idealPower(family: string, id: string) {
+  if (family === 'ice') return id.endsWith(':long') ? 90 : 78
+  return family === 'vision' ? 58 : 65
 }
 
-function parseAim(raw: string, charged: boolean) {
-  const aim = /^@([0-9]{1,3}),([0-9]{1,3})(!?)$/.exec(raw)
-  if (!aim || +aim[1] > 100 || +aim[2] > 100 || (aim[3] && !charged)) return
-  return aim
+export function controlWindow(m: KeyMoment, id: string) {
+  const family = actionFamily(id)
+  const { x, radius } = touchTarget(m, id)
+  const field = m.duel?.field
+  const shot = family === 'ice'
+  const pressure = (shot ? field?.keeper : field?.pressure) ?? 55
+  const covered = pressure >= (m.minute >= 80 ? 60 : 75)
+  const run = x < 50 ? '左' : '右'
+  const power = idealPower(family, id)
+  const timing = covered ? 40 : 55
+  const curve = shot && covered ? (x < 50 ? 25 : 75) : 50
+  return { power, timing, curve, covered, run, radius, pressure }
+}
+
+export function parseTouch(id: string) {
+  const parts = id.split('@')
+  if (parts.length !== 2) return
+  const raw = parts[1].replace(/!$/, '').split(',')
+  if (![2, 5].includes(raw.length) || raw.some(n => !/^[0-9]{1,3}$/.test(n) || +n > 100)) return
+  const [x, y, power, timing, curve] = raw.map(Number)
+  return { x, y, power, timing, curve, awake: id.endsWith('!'), advanced: raw.length === 5 }
+}
+
+type Touch = NonNullable<ReturnType<typeof parseTouch>>
+
+function execution(m: KeyMoment, id: string, aim: Touch) {
+  const w = controlWindow(m, id)
+  const skill = m.duel![actionFamily(id)]
+  const gap = Math.abs(aim.timing - w.timing)
+  const strong = Math.abs(aim.power - w.power) <= 14
+  const clean = gap <= w.radius + 3
+  const bends = Math.abs(aim.curve - w.curve) <= 14
+  const read = w.covered && !bends
+  const delta = (strong ? 0.03 : -0.07) + (clean ? 0.05 : -0.08) + (bends ? 0.02 : -0.03)
+  const balance = (skill - w.pressure) / 500 - Math.max(0, 55 - m.duel!.field!.fitness) / 450
+  const text = [strong ? '力度合适' : '力度偏差', clean ? '时机正好' : '错过时机',
+    read ? '对手觉醒封线' : bends ? '绕开防线' : '弧线偏移'].join(' · ')
+  return { delta: delta + balance - (read ? 0.13 : 0), text: ' · ' + text }
+}
+
+export const awakening = {
+  GK: ['极限扑救', 'shield'], DEF: ['铁壁封锁', 'shield'], MID: ['全域视野', 'vision'], FWD: ['禁区主宰', 'ice'],
+} as const
+
+function awakened(m: KeyMoment, base: KeyMomentOption, active: boolean) {
+  if (!active) return base
+  const field = m.duel?.field
+  const [name, family] = field ? awakening[field.role] : ['觉醒', '']
+  const bonus = family === actionFamily(base.id) ? 0.27 : 0.16
+  return { ...base, labelZh: '觉醒 · ' + name + ' · ' + base.labelZh, successChance: base.successChance + bonus }
+}
+
+function bounded(n: number) {
+  return Math.round(Math.min(0.98, Math.max(0.04, n)) * 100) / 100
+}
+
+export function manualChoice(m: KeyMoment, base: KeyMomentOption, id: string, charged: boolean, active = 0) {
+  if (id === base.id) {
+    const o = awakened(m, base, active > 0)
+    return active ? { ...o, successChance: bounded(o.successChance) } : base
+  }
+  if (!m.duel || !id.startsWith(base.id + '@')) return
+  const aim = parseTouch(id)
+  if (!aim || (aim.awake && !charged) || (aim.advanced && !m.duel.field)) return
+  return aimedResult(m, base, id, aim, active)
+}
+
+function precision(m: KeyMoment, base: KeyMomentOption, aim: Touch) {
+  const target = touchTarget(m, base.id)
+  const distance = Math.hypot(aim.x - target.x, (aim.y - target.y) * 0.62)
+  const quality = distance <= target.radius ? 0.16 : distance <= target.radius * 2 ? 0 : -0.21
+  const touch = quality > 0 ? '精准' : quality ? '偏离' : '擦边'
+  return { quality, touch }
+}
+
+function aimedResult(m: KeyMoment, base: KeyMomentOption, id: string, aim: Touch, active: number) {
+  const { quality, touch } = precision(m, base, aim)
+  const extra = aim.advanced ? execution(m, base.id, aim) : { delta: aim.awake ? 0.22 : 0, text: '' }
+  const o = awakened(m, base, active > 0 || (aim.advanced && aim.awake))
+  const prefix = !aim.advanced && aim.awake ? '觉醒 · ' : ''
+  const labelZh = prefix + touch + ' · ' + o.labelZh + extra.text
+  return { ...o, id, labelZh, successChance: bounded(o.successChance + quality + extra.delta) }
 }

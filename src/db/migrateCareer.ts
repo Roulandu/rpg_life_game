@@ -37,4 +37,12 @@ export const careerSteps: MigrationStep[] = [
   { from: 59, run: w => { if (w.office) w.office.wall ??= [] } },
   { from: 60, run: w => { if (w.office) w.office.farewells ??= [] } },
   { from: 61, run: w => { if (w.office) w.office.heritage ??= { ancestors: [] } } },
+  { from: 63, run: w => {
+    // 旧比赛不补造对手数据。已经开始的攻防保留旧触球窗口。
+    for (const m of w.lastMatch?.keyMoments ?? []) {
+      if (m.duel && !m.duel.field) m.duel.legacy = true
+    }
+    const fixture = w.lastMatch && w.fixtures[w.lastMatch.fixtureId]
+    if (fixture?.report?.status === 'live') fixture.report = w.lastMatch!
+  } },
 ]

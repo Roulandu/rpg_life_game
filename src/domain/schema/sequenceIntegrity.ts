@@ -2,6 +2,15 @@ import { gifts } from '../duel'
 import type { KeyMoment, MatchReport } from '../matchTypes'
 import { sequenceSlots, sequenceView } from '../sequence'
 
+function validField(m: KeyMoment) {
+  const f = m.duel?.field
+  if (!f) return true
+  const stats = [f.fitness, f.keeper, f.pressure]
+  return ['FWD', 'MID', 'DEF', 'GK'].includes(f.role) && typeof f.technique === 'boolean' &&
+    Number.isInteger(f.carry) && f.carry >= 0 && f.carry <= 4 &&
+    stats.every(n => Number.isFinite(n) && n >= 0 && n <= 100)
+}
+
 function validDuel({ duel }: KeyMoment) {
   if (duel === undefined) return true
   if (!duel || !Object.hasOwn(gifts, duel.gift)) return false
@@ -9,7 +18,7 @@ function validDuel({ duel }: KeyMoment) {
 }
 
 function validInputs(m: KeyMoment) {
-  if (!validDuel(m) || !Array.isArray(m.sequence) || !m.sequence.every(id => typeof id === 'string')) return false
+  if (!validField(m) || !validDuel(m) || !Array.isArray(m.sequence) || !m.sequence.every(id => typeof id === 'string')) return false
   if (m.sequence.length > 4) return false
   if (!Number.isFinite(m.roll) || m.roll < 0 || m.roll > 1) return false
   if (!Array.isArray(m.options) || !m.options.length) return false
@@ -41,7 +50,15 @@ export function validSequences(report?: MatchReport | null) {
   if (!report?.keyMoments) return true
   if (!Array.isArray(report.keyMoments)) return false
   const slots = sequenceSlots(report)
+  if (!validCarry(slots)) return false
   return report.keyMoments.every(m => m.sequence === undefined
     ? ordinary(m)
     : slots.includes(m) && validPath(m, report))
+}
+
+function validCarry(slots: KeyMoment[]) {
+  if (slots[0]?.duel?.field?.carry) return false
+  const second = slots[1]?.duel?.field
+  if (second && second.carry !== (slots[0].outcome ? sequenceView(slots[0])?.spirit : 0)) return false
+  return true
 }
