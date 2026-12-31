@@ -1,3 +1,4 @@
+import {varyKeeper,markTarget} from './saveTempo'
 import {reserveFilm,prepareBait} from './filmChallenge'
 import {tempoPool} from './tempoPool'
 import {saveSceneIndex,spaceClearances} from './saveVariety'
@@ -111,6 +112,7 @@ export function generateKeyMoments(request: KeyMomentRequest): KeyMoment[] {
   if (player.position!=='GK') avoidRepeat(pool,count,request.previousKinds)
   applyRehearsal(pool,request)
   reserveFilm(pool,count,request)
+  varyKeeper(pool,request)
   spaceClearances(pool)
   const moments: KeyMoment[] = []
   let lastMinute = windowStart - 1
@@ -144,6 +146,7 @@ export function generateKeyMoments(request: KeyMomentRequest): KeyMoment[] {
   if(!request.international)applyFilm(moments,request.film)
   disguiseShot(moments,request)
   markFootwork(moments,player)
+  markTarget(moments,request)
   return moments
 }
 

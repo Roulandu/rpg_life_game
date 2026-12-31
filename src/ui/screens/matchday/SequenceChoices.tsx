@@ -1,3 +1,4 @@
+import {TargetShot} from './TargetShot'
 import {SlowButton} from './TouchPace'
 import { ReadPlay } from './ReadPlay'
 import { useGameStore } from '../../../store'
@@ -42,6 +43,7 @@ export function SequenceChoices({ moment, acting, choose, practice = false, fitn
     <section className="mt-3 rounded-xl border border-teal/30 bg-teal/5 p-2.5" aria-label="连续攻防">
       <SequenceHeader moment={moment} manual={manual} view={view}
         toggle={canSwitch(moment, practice) ? () => { setManual(!manual); setAim(''); void act({ type: 'controlMode', mode: manual ? 'assist' : 'manual' }) } : undefined} />
+      <TargetShot moment={moment}/>
       <FollowUp moment={moment} view={view}/>
       <PlanCue manual={manual} start={setAim} moment={moment} view={view} selected={selected}/>
       {moment.pressureRead && <p className="text-sm font-bold">两人封射门，留意侧翼空当。</p>}
