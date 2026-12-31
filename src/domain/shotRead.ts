@@ -27,6 +27,17 @@ export function outsideFrame(aim: { x: number; y: number }) {
   return aim.x < 36 || aim.x > 64 || aim.y < 8 || aim.y > 25
 }
 
+export function overBar(m:KeyMoment,id:string,a:Pick<Aim,'power'|'timing'>) {
+  if (!m.id.includes(':readback:')) return a.power>96
+  const key=id.split('@')[0]
+  if (key.endsWith(':lob')) {
+    const advance=keeperPose(m,a.timing).advance
+    return advance>=.4 && advance<=.87 && a.power>63+advance*4
+  }
+  const max=strikeStyle(m,key)?.max ?? (key.endsWith(':panenka')?68:96)
+  return a.power>max
+}
+
 function decision(m: KeyMoment, chip: boolean, a: Aim): [boolean, string] {
   const g = keeperPose(m, a.timing,a.curve)
   if (outsideFrame(a)) return [false, '偏出门框']

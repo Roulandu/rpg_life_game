@@ -1,7 +1,7 @@
 import {FeintShot} from './FeintShot'
 import { useState, type PointerEvent } from 'react'
 import { Charge, FlightZones, techniqueCue, zoneName, shotMotion } from './PowerShot'
-import { strikeStyle, keeperPose, parseTouch, type KeyMoment } from '../../../domain'
+import { overBar, strikeStyle, keeperPose, parseTouch, type KeyMoment } from '../../../domain'
 import { useWindup } from './KeeperRead'
 import { useFlight } from './useFlight'
 import stands from './grandstand.webp'
@@ -60,7 +60,7 @@ export function StrikeReplay({ moment, id, success }: {moment: KeyMoment; id: st
   const chip = /(^|:)(panenka|lob)@/.test(id)
   const {lift,bend}=shotMotion(moment,id,t)
   const x = 250 + (xPos(aim.x) - 250) * t + (aim.x<50?bend:-bend)
-  const target = aim.power > 96 ? -20 : yPos(aim.y)
+  const target = overBar(moment,id,aim) ? -20 : yPos(aim.y)
   const y = 236 + (target - 236) * t - lift
   const side = aim.x < 46 ? '左角' : aim.x > 54 ? '右角' : '中路'
   return <figure className="overflow-hidden rounded-xl bg-slate-950">

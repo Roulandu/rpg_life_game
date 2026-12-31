@@ -8,28 +8,28 @@ import { Athlete } from './PlayerFigure'
 import { PitchGrass } from './PitchGrass'
 
 type Action = { moment: KeyMoment; id: string }
-type Scene = Action & { beat: number; t?: number; aim?: number }
+type Scene = Action & { beat: number; t?: number; aim?: number; guide?:boolean }
 const green = '#e1ff5b'
 const red = '#ff624f'
 
-function Runner({ side, blocked, progress }: { side: number; blocked: boolean; progress: number }) {
+function Runner({ side, blocked, progress,guide }: { side: number; blocked: boolean; progress: number; guide:boolean }) {
   const player=useReceiver(side>0)
   const kit = useKit()
   const x = 250 + side * (96 + 34 * progress)
   const y = 150 - 37 * progress
-  const color = blocked ? red : green
+  const color = guide ? blocked ? red : green : '#d9f4ff'
   return <g aria-label={side<0?'左路接应':'右路接应'}>
     <path d={'M250 265L' + x + ' ' + y} stroke={color} strokeDasharray="8 6" strokeWidth="5" opacity=".95"/>
     <ellipse cx={x} cy={y} rx="35" ry="11" fill={color} fillOpacity=".26" stroke={color} strokeWidth="3"/>
     <Athlete pose={{x,y,angle:side*7,stride:Math.sin(progress*17),kick:0,shirt:player?.number??(side<0 ? kit.mate ?? 11 : 8),color:kit.color,rival:false}}/>
     <g transform={'translate(' + (x + side * 38) + ' ' + (y - 24) + ')'}>
       <rect x="-28" y="-14" width="56" height="27" rx="4" fill="#071c31" stroke={color} strokeWidth="2"/>
-      <text y="6" textAnchor="middle" fontSize="17" fontWeight="bold" fill={color}>{blocked ? '封锁' : '空当'}</text>
+      <text y="6" textAnchor="middle" fontSize="17" fontWeight="bold" fill={color}>{guide ? (blocked ? '封锁' : '空当') : side<0?'左翼':'右翼'}</text>
     </g>
   </g>
 }
 
-function Scene({ moment, id, beat, t, aim }: Scene) {
+function Scene({ moment, id, beat, t, aim,guide=false }: Scene) {
   const kit = useKit()
   const read = passLane(moment,id,beat)
   const progress = beat / 100
@@ -39,7 +39,7 @@ function Scene({ moment, id, beat, t, aim }: Scene) {
   return <>
     <PitchGrass/>
     <path d="M0 70H500M58 70L0 143H500L442 70M196 143Q250 185 304 143" fill="none" stroke="white" strokeWidth="2"/>
-    {[-1,1].map(side => <Runner key={side} side={side} blocked={read.closes || side === read.side} progress={progress}/>)}
+    {[-1,1].map(side => <Runner guide={guide || t!=null} key={side} side={side} blocked={read.closes || side === read.side} progress={progress}/>)}
     <path d={'M250 158Q' + marker + ' 157 ' + marker + ' 186'} stroke={red} strokeWidth="6" fill="none"/>
     {read.pair && <g aria-label="第二名后卫补位">
       <Athlete pose={{x:250-read.side*(read.closes?79:165),y:186,angle:-read.side*14,stride:Math.sin(progress*18),kick:0,shirt:4,color:kit.opponent,rival:true}}/>
@@ -65,14 +65,14 @@ export function PassRead({ moment, id, awake, submit }: Props) {
   const beat = locked ?? held?.beat ?? (reduce ? manual : phase)
   function send(x:number) { submit(id+'@'+[x,42,58,beat,50].join(',')+(awake?'!':'')) }
   return <section className="my-2">
-    <p className="mb-2 text-sm font-bold">{held?'已锁定防线 · '+(held.x<50?'左路':'右路')+'，松手出球':'看中卫往哪边扑。按下锁定防线，拖向空当松手。'}</p>
+    <p className="mb-2 text-sm font-bold">{held?'已锁定防线 · '+(held.x<50?'左路':'右路')+'，松手出球':'盯住中卫，他会回追。按下锁定，向另一侧松手。'}</p>
     {passLane(moment,id,beat).pair && <p className="mb-1 text-xs font-bold text-gold">双人封锁 · 等第二个人离开传球线</p>}
     <svg viewBox="0 0 500 310" role="img" aria-label="观察封堵与接应" className="w-full touch-none rounded-xl"
       onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);hold({beat,x:aimAt(e)})}}
       onPointerMove={e=>{if(e.buttons)hold({beat,x:aimAt(e)})}}
       onPointerCancel={()=>hold(undefined)}
       onPointerUp={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))send(aimAt(e));hold(undefined)}}>
-      <Scene moment={moment} id={id} beat={beat} aim={held && held.x*5}/>
+      <Scene moment={moment} id={id} beat={beat} guide={!!reduce || locked!=null} aim={held && held.x*5}/>
     </svg>
     {reduce && <input type="range" aria-label="观察跑位" value={manual} className="w-full" onChange={e=>set(+e.target.value)}/>}
     <button type="button" aria-pressed={locked !== undefined} className="btn-ghost min-h-11 w-full"

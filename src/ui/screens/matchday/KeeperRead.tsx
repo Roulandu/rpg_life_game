@@ -36,7 +36,7 @@ function phaseText(hit: boolean, defense: boolean, early: boolean) {
 
 export function KeeperRead({ moment, id, awake, submit, punch }: Props) {
   const { phase, reduce } = useWindup(26)
-  const {time:t, controls,real} = useReadClock(phase,reduce,moment.id.includes(':craft:'))
+  const {time:t, controls,real} = useReadClock(phase,reduce,moment.id.includes(':craft:'),moment.id.includes(':readback:'))
   const { timing, radius } = controlWindow(moment, id)
   const direction = touchTarget(moment, id).x < 50 ? -1 : 1
   const hit = Math.abs(t - timing) <= radius + 3

@@ -1,12 +1,12 @@
 import { grantExp } from './growth'
-import { INVEST_FIRST_COST, moveById, overall, positionGroup, round1, type KeyMoment, type MatchReport, type Player, type WorldState } from '../domain'
+import { defenseCredit, INVEST_FIRST_COST, moveById, overall, positionGroup, round1, type KeyMoment, type MatchReport, type Player, type WorldState } from '../domain'
 
 const roles = { GK: '关键扑救', DEF: '拦截解围', MID: '创造机会', FWD: '终结进攻' }
 
 function contributes(role: keyof typeof roles, m: KeyMoment) {
+  if (role === 'GK') return m.kind === 'save' && defenseCredit(m)?.won
+  if (role === 'DEF') return m.kind !== 'save' && defenseCredit(m)?.won
   if (!m.outcome?.success) return false
-  if (role === 'GK') return m.kind === 'save'
-  if (role === 'DEF') return ['duel', 'clearance', 'headerDuel'].includes(m.kind)
   if (role === 'MID') return m.outcome.assist || ['throughBall', 'cross'].includes(m.kind)
   return m.outcome.goal
 }

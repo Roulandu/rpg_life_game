@@ -1,3 +1,4 @@
+import { DefenseLedger } from './DefenseLedger'
 import { HighlightReel } from './HighlightReel'
 import { NextPlay } from './NextPlay'
 import { ComicFrame } from '../ComicFrame'
@@ -32,6 +33,7 @@ export function MatchReview({ world, club, match }: { world: WorldState; club: C
       <div className="final-cover">
         <ScoreCard match={match} clubId={club.id} stadium={stadium} liveMinute={null} />
         <Interview world={world} match={match} />
+        <DefenseLedger moments={moments}/>
         <HighlightReel key={match.fixtureId} match={match}/>
       </div>
       <AfterMatch world={world} match={match}/>

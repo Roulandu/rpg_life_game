@@ -42,17 +42,17 @@ export function SequenceChoices({ moment, acting, choose, practice = false, fitn
       {manual && <ManualControls moment={moment} charged={view.charged} acting={acting} fitness={fitness}
         selected={selected} submit={id => { setAim(''); choose(moment.id, id) }} />}
       {selected && <button className="btn-ghost min-h-11 w-full" onClick={() => setAim('')}>换招 · {selected.labelZh}</button>}
-      <div hidden={!!selected} className="mt-2 grid grid-cols-2 gap-2">
+      <div hidden={!!selected} className="mt-2 grid grid-cols-2 gap-1.5">
         {view.options.map(o => (
           <button
             type="button" key={o.id} disabled={acting} onClick={() => manual ? setAim(o.id) : choose(moment.id, o.id)} aria-pressed={selected === o}
             data-skill={/:(master\w*|arc)$/.test(o.id)}
-            className="play-choice min-h-11 rounded-lg border border-teal/30 bg-card p-2 text-left aria-pressed:border-teal aria-pressed:bg-teal/10 disabled:opacity-60"
+            className="play-choice min-h-11 rounded-lg border border-teal/30 bg-card px-2 py-1.5 text-left aria-pressed:border-teal aria-pressed:bg-teal/10 disabled:opacity-60"
           >
             <span className="flex items-center justify-between text-sm font-semibold text-text">
               {o.labelZh}<ArrowRight size={13} className="text-teal" />
             </span>
-            <span className="mt-1 block text-xs text-teal">{details && Math.round(o.successChance * 100) + '% · '}{o.descriptionZh.split(' / ')[0]}</span>
+            <span className={manual && !details ? 'sr-only' : 'mt-1 block text-xs text-teal'}>{details && Math.round(o.successChance * 100) + '% · '}{o.descriptionZh.split(' / ')[0]}</span>
             {details && o.successBasisZh && <span className="mt-1 block text-[11px] text-muted">{o.successBasisZh}</span>}
           </button>
         ))}

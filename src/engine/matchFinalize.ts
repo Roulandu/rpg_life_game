@@ -11,7 +11,7 @@ import { recordNickname } from './nicknames'
 import { recordBehavior } from './behavior'
 import { awardMatchBall } from './matchBalls'
 import { matchSnapshot, offerSwap } from './souvenirs'
-import { parseTouch, sequenceView, displayName, userEntryMinuteOf } from '../domain'
+import { defenseCredit, parseTouch, sequenceView, displayName, userEntryMinuteOf } from '../domain'
 import type { Fixture, MatchReport, Player, WorldState } from '../domain'
 import type { Rng } from '../lib'
 import { createRng } from '../lib'
@@ -91,7 +91,7 @@ export function momentRatingDelta(report: MatchReport): number {
     const outcome = m.outcome
     if (!outcome) return total
     const base = outcome.goal ? .95 : outcome.assist ? .65 : 0
-    return total + (base ? Math.max(0, outcome.ratingDelta - base) : outcome.ratingDelta)
+    return total + (defenseCredit(m)?.delta ?? 0) + (base ? Math.max(0, outcome.ratingDelta - base) : outcome.ratingDelta)
   }, 0)
 }
 
@@ -118,6 +118,15 @@ function settleInjury(report: MatchReport): void {
   report.events.sort((a, b) => a.minute - b.minute || Number(a === injury) - Number(b === injury))
 }
 
+export function concededWhilePlaying(report:MatchReport, club:string) {
+  const side=report.homeId===club?'away':'home'
+  const total=side==='away'?report.awayGoals:report.homeGoals
+  const entry=userEntryMinuteOf(report)
+  const off=entry+report.userMinutes
+  const absent=report.goals.filter(g=>g.side===side && (g.minute<entry || g.minute>off))
+  return Math.max(0,total-absent.length)
+}
+
 function settleUser(ctx: FinalizeContext): boolean {
   const { world, report, user, rng } = ctx
   const goalsFor = report.homeId === world.clubId ? report.homeGoals : report.awayGoals
@@ -127,7 +136,7 @@ function settleUser(ctx: FinalizeContext): boolean {
     goals: report.userGoals,
     assists: report.userAssists,
     goalsFor,
-    goalsAgainst,
+    goalsAgainst: concededWhilePlaying(report,world.clubId),
     minutes: report.userMinutes,
     played: report.userPlayed,
     rng,

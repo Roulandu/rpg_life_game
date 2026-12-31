@@ -1,10 +1,10 @@
-import { fixtureDayOf, matchSides, stageLabel, type GameRecord, type MatchReport, type WorldState } from '../domain'
+import { defenseCredit, fixtureDayOf, matchSides, stageLabel, type GameRecord, type MatchReport, type WorldState } from '../domain'
 
 function actionOf(m: MatchReport, role: string) {
   const good = m.keyMoments?.filter(k => k.outcome?.success) ?? []
   const stops = ['duel', 'clearance', 'headerDuel']
-  const featured = good.find(k => role === '关键扑救' ? k.kind === 'save' :
-    role === '拦截解围' && stops.includes(k.kind))
+  const featured = m.keyMoments?.find(k => defenseCredit(k)?.won && (role === '关键扑救' ? k.kind === 'save' :
+    role === '拦截解围' && stops.includes(k.kind)))
   if (featured) return description(featured)
   return attackingAction(m, good)
 }

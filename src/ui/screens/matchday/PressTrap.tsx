@@ -24,7 +24,8 @@ type Scene={pair:boolean;side:number;phase:number;move?:number;success?:boolean}
 function Chase({pair,side,phase,move=0,success}:Scene) {
   const kit=useKit()
   const lean=Math.min(1,Math.max(0,(phase-.3)*1.6))
-  const shift=Math.sin(phase*6)*18+side*69*lean
+  const feint=phase<.7?Math.sin(phase*Math.PI/.7):0
+  const shift=Math.sin(phase*6)*18+side*(69*lean-52*feint)
   const x=250+shift
   const y=88+phase*83
   const t=Math.abs(move)
@@ -56,6 +57,7 @@ export function PressTrap({moment,id,awake,submit}:Props) {
   const {phase,reduce}=useWindup(31)
   const [paused,set]=useState<number>()
   const [guided,assist]=useState(false)
+  const [scrub,enable]=useState(!moment.id.includes(':readback:'))
   const {timing,run,radius}=controlWindow(moment,id)
   const beat=paused??(reduce?50:phase)
   const pair=trapMode(moment,id)==='pair'
@@ -70,7 +72,8 @@ export function PressTrap({moment,id,awake,submit}:Props) {
     <Timing beat={beat} timing={timing} margin={radius+3} verb="出脚"/>
     <div className="flex items-center gap-2">
       {!reduce && <button className="btn-ghost min-h-11 shrink-0" onClick={()=>{assist(true);set(paused==null?beat:undefined)}}>{paused==null?'定格读球':'恢复跑动'}</button>}
-      {(reduce || paused!=null) && <input type="range" aria-label="回看跑动" className="min-w-0 flex-1" value={beat} onChange={e=>set(+e.target.value)}/>}
+      {paused!=null && !scrub && <button className="btn-ghost min-h-11" onClick={()=>enable(true)}>辅助调时</button>}
+      {(reduce || (scrub && paused!=null)) && <input type="range" aria-label="回看跑动" className="min-w-0 flex-1" value={beat} onChange={e=>set(+e.target.value)}/>}
     </div>
     <div className="grid grid-cols-2 gap-2">{[30,70].map((x,i)=><button key={x} className="btn-secondary min-h-12"
       onClick={()=>take(x)}>{(pair?['向左合围','向右合围']:['铲向左侧','铲向右侧'])[i]}</button>)}</div>

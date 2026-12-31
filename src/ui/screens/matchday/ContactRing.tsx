@@ -11,19 +11,30 @@ export function ContactRing({ delta, margin }: { delta:number; margin:number }) 
   </g>
 }
 
-export function useReadClock(phase:number, reduce:boolean|undefined, challenge=false) {
+export function useReadClock(phase:number, reduce:boolean|undefined, challenge=false,freeze=false) {
   const [manual,set] = useState<number>()
   const [assisted,assist]=useState(false)
+  const [scrub,enable]=useState(!freeze)
   const real=challenge && !assisted && !reduce
   const time = manual ?? (reduce ? 50 : phase)
   function toggle() { assist(true);set(manual == null ? time : undefined) }
-  const controls = <div className="flex items-center gap-2 my-1">
+  const controls=clockPanel({manual,toggle,real,reduce,scrub,enable,time,set})
+  return { time, controls, real, toggle }
+}
+
+interface Clock {
+  manual?:number; toggle:()=>void; real:boolean; reduce?:boolean
+  scrub:boolean; enable:(on:boolean)=>void; time:number; set:(time:number)=>void
+}
+
+function clockPanel({manual,toggle,real,reduce,scrub,enable,time,set}:Clock) {
+  return <div className="flex items-center gap-2 my-1">
     {!reduce && <button className="btn-secondary min-h-11 shrink-0 text-xs" onClick={toggle}>
       {manual == null ? '定格读球' : '恢复实时'}
     </button>}
-    {manual != null || reduce
+    {manual!=null && !scrub && <button className="btn-ghost min-h-11" onClick={()=>enable(true)}>辅助调时</button>}
+    {(scrub && manual != null) || reduce
       ? <input aria-label="调整触球时机" type="range" className="w-full min-w-0 accent-teal" value={time} onChange={e=>set(+e.target.value)}/>
-      : <span className="text-xs text-muted">{real?'实战读球 · 成功评分 +0.1，定格转辅助':'看球上的圈，合拢发亮时行动'}</span>}
+      : manual!=null?null:<span className="text-xs text-muted">{real?'实战读球 · 成功评分 +0.1，定格转辅助':'看球上的圈，合拢发亮时行动'}</span>}
   </div>
-  return { time, controls, real, toggle }
 }

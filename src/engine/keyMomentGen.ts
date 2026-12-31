@@ -49,8 +49,8 @@ function kindPool(player: Player): KeyMomentKind[] {
 }
 
 function momentId(p: Player, kind: KeyMomentKind, index: number, minute: number) {
-  const id = 'lanes:craft:rushline:tempo:finish:wing:' + p.id + ':' + index
-  if (kind === 'clearance') return 'km:lanes:exit:craft:rushline:tempo:finish:wing:' + p.id + ':' + index
+  const id = 'lanes:craft:rushline:tempo:finish:wing:readback:' + p.id + ':' + index
+  if (kind === 'clearance') return 'km:lanes:exit:craft:rushline:tempo:finish:wing:readback:' + p.id + ':' + index
   if (kind === 'save' || (kind === 'duel' && positionGroup(p.position) === 'DEF')) {
     const defense=kind==='duel'?'track:':''
     return 'km:defense:retry:' + defense + id + ':' + minute
