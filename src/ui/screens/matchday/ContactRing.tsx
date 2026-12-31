@@ -11,15 +11,16 @@ export function ContactRing({ delta, margin }: { delta:number; margin:number }) 
   </g>
 }
 
-export function useReadClock(phase:number, reduce:boolean|undefined, challenge=false,freeze=false) {
+export function useReadClock(phase:number, reduce:boolean|undefined, challenge=false,freeze=false,study=false) {
   const [manual,set] = useState<number>()
   const [assisted,assist]=useState(false)
   const [scrub,enable]=useState(!freeze)
   const real=challenge && !assisted && !reduce
+  const blind=study && !scrub && !reduce
   const time = manual ?? (reduce ? 50 : phase)
   function toggle() { assist(true);set(manual == null ? time : undefined) }
   const controls=clockPanel({manual,toggle,real,reduce,scrub,enable,time,set})
-  return { time, controls, real, toggle }
+  return { time, controls, real, toggle,blind }
 }
 
 interface Clock {

@@ -1,3 +1,4 @@
+import {baitSide} from '../../../domain'
 import type { KeyMoment, MatchMemory, WorldState } from '../../../domain'
 import { useGameStore } from '../../../store'
 
@@ -8,6 +9,12 @@ function previous(m: MatchMemory) {
 }
 
 function call(m: KeyMoment, name?: string) {
+  if(baitSide(m))return '他在引你扑向上次那边。看第二步！'
+  if(m.id.includes(':screen'))return '上场那条传球线已经有人盯了。'
+  return callPlan(m,name)
+}
+
+function callPlan(m:KeyMoment,name?:string) {
   const defending = ['GK','DEF'].includes(m.duel?.field?.role ?? '')
   if (m.plan === 'link' && name) return name + (defending ? '喊你一起关门。' : '又举起了手。')
   if (m.pressureRead) return '他们派了两个人盯你。'

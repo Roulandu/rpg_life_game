@@ -61,7 +61,7 @@ export function preparePlan(w: WorldState, r: MatchReport) {
 
 function planSlot(r: MatchReport,defending:boolean) {
   const slots = r.keyMoments?.filter(m => m.sequence && protectsGoal(m) === defending)
-  if (!defending) return slots?.[0]
+  if (!defending) return slots?.find(m=>!m.id.startsWith('km:air:'))
   return slots?.find(m=>m.kind==='duel' || m.kind==='save') ?? slots?.find(m=>!m.id.includes(':wing:'))
 }
 

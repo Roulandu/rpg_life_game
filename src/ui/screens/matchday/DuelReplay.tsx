@@ -1,7 +1,7 @@
 import {GloveReplay} from './GloveSave'
 import {MarkReplay} from './Backpedal'
 import { jumpWindow } from './AerialRead'
-import { controlWindow } from '../../../domain'
+import { boxWindow,controlWindow,touchTarget } from '../../../domain'
 import { SidelineReplay } from './Touchline'
 import { DribbleReplay } from './Dribble'
 import { TrapReplay, trapMode } from './PressTrap'
@@ -167,16 +167,20 @@ function isAerial(moment: KeyMoment, id: string) {
 
 function HeaderReplay({ id, moment, success }: { id: string; moment: KeyMoment; success: boolean }) {
   const time = useFlight()
-  const { x, y, timing } = parseTouch(id)!
+  const { x, y, timing,power } = parseTouch(id)!
   const w=controlWindow(moment,id.split('@')[0])
-  const deviation=jumpWindow(timing,w.timing,w.radius+3)
+  const window=boxWindow(moment,power,w.timing,w.radius)
+  const deviation=jumpWindow(timing,window.timing,window.margin)
   const end=aerialEnd(moment)
+  const opt=id.split('@')[0]
+  const open=touchTarget(moment,opt).x<50?-1:1
+  const shot=opt.endsWith(':shoot') || opt.endsWith(':square')
   const tx=!success && end==='attack' ? (x<50?73:427) : x*5
   const reason=deviation==='现在起跳' ? '方向未避开盯防' : deviation
   return <figure>
-    <CrossFlight end={end} stage={time*2} side={moment.minute%2?1:-1} result={{x:tx,y:headerY(moment,y),success}}/>
+    <CrossFlight mark={window.note?power:undefined} open={open} shot={shot} relay={opt.endsWith(':square')} end={end} stage={time*2} side={moment.minute%2?1:-1} result={{x:tx,y:headerY(moment,y),success}}/>
     <figcaption aria-label="争顶结果" className="py-1 text-sm font-bold">
-      {success?'抢到落点':reason} · 起跳 {timing} · 有效区间 {w.timing-w.radius-3}–{w.timing+w.radius+3}
+      {window.note} {success?'抢到落点':reason} · 起跳 {timing} · 有效区间 {window.timing-window.margin}–{window.timing+window.margin}
     </figcaption>
   </figure>
 }

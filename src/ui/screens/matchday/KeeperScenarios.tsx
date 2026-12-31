@@ -1,5 +1,6 @@
 import { Timing } from './AerialRead'
 import { PitchGesture } from './PitchGesture'
+import {showSide} from '../../../domain'
 import { ContactRing, useReadClock } from './ContactRing'
 import { useState } from 'react'
 import { controlWindow, saveScene, type KeyMoment } from '../../../domain'
@@ -45,10 +46,11 @@ export function Play({ cross, side, advance, lean, clock }: { clock?: {delta:num
 
 export function KeeperScenarios({ moment, id, phase, reduce, awake, submit, punch }: Scenario) {
   const [lean, set] = useState(0)
-  const {time,controls,real} = useReadClock(phase,reduce,moment.id.includes(':craft:'))
+  const {time,controls,real,blind} = useReadClock(phase,reduce,moment.id.includes(':craft:'),moment.id.includes(':readback:'),moment.id.includes(':cinema:'))
   const { run, radius, timing } = controlWindow(moment, id)
   const cross = saveScene(moment) === 'cross'
   const side = run === '左' ? -1 : 1
+  const hide=real||blind
   const ready = Math.abs(time - timing) <= radius + 3
   const action = punch ? '起跳击出' : cross ? '起跳摘球' : '倒地封堵'
   function go(direction=lean) {
@@ -57,16 +59,16 @@ export function KeeperScenarios({ moment, id, phase, reduce, awake, submit, punc
   return <section className="my-2">
     <p className="mb-2 text-sm font-bold">{cross ? '先移向落点，等球落进黄圈时起跳。' : '先选站位，等对手把球趟离脚下再出击。'}</p>
     <PitchGesture commit={right=>go(right?1:-1)} track={set}>
-      <Play clock={real?undefined:{delta:time-timing,margin:radius+3}} cross={cross} side={side} advance={time/timing} lean={lean} />
+      <Play clock={hide?undefined:{delta:time-timing,margin:radius+3}} cross={cross} side={showSide(moment,time/timing,side)} advance={time/timing} lean={lean} />
     </PitchGesture>
-    <Timing beat={time} timing={timing} margin={radius+3} verb="出击"/>
+    {!blind && <Timing beat={time} timing={timing} margin={radius+3} verb="出击"/>}
     {controls}
     <div className="mt-2 grid grid-cols-[1fr_1.4fr_1fr] gap-1">
       <button aria-pressed={lean < 0} className="btn-secondary min-h-12 aria-pressed:bg-teal/20" onClick={() => set(-1)}>左移</button>
       <button className="min-h-12 rounded-lg bg-slate-800 text-sm font-bold text-white disabled:opacity-50"
-        disabled={!lean} style={!real && ready ? {background:'#dcff52', color:'#0a2035'} : undefined} onClick={()=>go()}>{action}</button>
+        disabled={!lean} style={!hide && ready ? {background:'#dcff52', color:'#0a2035'} : undefined} onClick={()=>go()}>{action}</button>
       <button aria-pressed={lean > 0} className="btn-secondary min-h-12 aria-pressed:bg-teal/20" onClick={() => set(1)}>右移</button>
     </div>
-    <p className="mt-1 text-center text-xs">{real?'按来球选边，接近落点时出击。':'可随时换边，按钮亮起时出击。'}</p>
+    <p className="mt-1 text-center text-xs">{hide?'按来球选边，接近落点时出击。':'可随时换边，按钮亮起时出击。'}</p>
   </section>
 }

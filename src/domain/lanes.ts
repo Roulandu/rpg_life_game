@@ -11,9 +11,15 @@ export function lanePass(m: KeyMoment, id: string) {
   return /:(split|link|combine|master|square|safe|layoff|launch|reset)(@|$)/.test(id)
 }
 
+function firstMarker(m:KeyMoment,random:boolean) {
+  if(m.id.includes(':screenR:'))return 1
+  if(m.id.includes(':screenL:'))return -1
+  return random?-1:1
+}
+
 export function passLane(m: KeyMoment, id: string, beat: number) {
-  const rng = createRng(m.minute,m.id.replace(':readback:',':'),id.split('@')[0],'screen')
-  const first = rng.chance(.5) ? -1 : 1
+  const rng = createRng(m.minute,m.id.replace(':cinema:',':').replace(':readback:',':'),id.split('@')[0],'screen')
+  const first = firstMarker(m,rng.chance(.5))
   const switchAt = rng.int(36,62)
   const recover=switchAt+rng.int(20,32)
   const feint=m.id.includes(':readback:') && m.kind!=='save'

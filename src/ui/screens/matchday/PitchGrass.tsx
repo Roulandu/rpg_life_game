@@ -1,9 +1,9 @@
 import { useId } from 'react'
 import stands from './grandstand.webp'
 
-export function PitchGrass({ near = false }: { near?: boolean }) {
+export function PitchGrass({ near = false,horizon }: { near?: boolean;horizon?:number }) {
   const id = useId().replace(/:/g,'')
-  const start = near ? 39 : 65
+  const start = horizon ?? (near ? 39 : 65)
   const bands = [0,1,2,3,4,5,6]
   return <g aria-hidden="true">
     <defs>

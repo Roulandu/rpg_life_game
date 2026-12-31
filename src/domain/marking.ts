@@ -10,7 +10,22 @@ export function markLine(m:KeyMoment){
     .map(dx=>50+side*dx)
 }
 
+export function channelStep(m:KeyMoment,line:number[]){
+  const seed=createRng(m.minute,m.id,'channels')
+  const wing=(seed.chance(.5)?1:-1)*(line.at(-1)===75?-1:1)
+  const cut=createRng(m.minute,m.id,'overlap',line.length).chance(.5)
+  const doubleTeam=line.length>1 && line.at(-1)===line.at(-2)
+  return {wing,wide:doubleTeam?line.at(-1)===25:cut}
+}
+
+function gradeChannels(m:KeyMoment,line:number[]) {
+  const hits=line.map((n,i)=>n===(channelStep(m,line.slice(0,i)).wide?75:25))
+  const count=hits.filter(Boolean).length
+  return {count,hits,success:count>=4 && hits[4]===true}
+}
+
 export function gradeLine(m:KeyMoment,line:number[]){
+  if (m.id.includes(':cinema:'))return gradeChannels(m,line)
   const route=markLine(m)
   const width=7+Math.round((m.duel?.shield??50)/16)
   const hits=route.map((x,i)=>Math.abs(x-line[i])<=width)
