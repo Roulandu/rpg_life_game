@@ -53,4 +53,5 @@ export const careerSteps: MigrationStep[] = [
   { from: 66, run: w => {
     if (w.office) w.office.chronicle ??= { games: [], partial: true }
   } },
+  { from: 67, run: w => { if (w.office) w.office.prime ??= [] } },
 ]

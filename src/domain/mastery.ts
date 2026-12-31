@@ -1,3 +1,4 @@
+import { signatureStage } from './signature'
 import { z } from 'zod'
 import { moveById, moveFitsPosition } from './moveQueries'
 import { RARITY_ORDER, type MoveFamily } from './moves'
@@ -54,6 +55,7 @@ export function playStyle(w: WorldState): Style | undefined {
   if (selected) style.move = selected.move
   if (design && moves.some(m => m.move === design.first) && moves.some(m => m.move === design.second)) {
     style.signature = design.name
+    style.rank = Math.min(6, style.rank + signatureStage(w.players[w.playerId], design))
   }
   return style
 }

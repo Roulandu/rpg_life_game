@@ -1,3 +1,4 @@
+import { primeSchema, type PrimeRoute } from './prime'
 import { gameRecord } from './chronicle'
 import { growthSchema } from './mastery'
 import { z } from 'zod'
@@ -81,6 +82,7 @@ export const officeSchema = z.object({
   behavior: behaviorSchema.optional(),
   rival: rivalSchema.optional(),
   heritage: heritageSchema.optional(),
+  prime: primeSchema.optional(),
   farewells: farewellSchema.optional(),
   wall: wallSchema.optional(),
   signature: signatureSchema.optional(),
@@ -117,7 +119,7 @@ export type CareerOffice = z.infer<typeof officeSchema>
 
 export function newOffice(): CareerOffice {
   return {
-    heritage: { ancestors: [] },
+    heritage: { ancestors: [] }, prime: [],
     farewells: [], wall: [], signature: {},
     retraining: { known: [], trials: [], changes: [] },
     challenges: {}, worldCups: [], goldenBalls: [], matchBalls: [], souvenirs: { shirts: [] }, museum: {}, celebrations: { passion: 0, quiet: 0, partner: 0, respect: 0 }, nicknames: [], captaincy: { apps: 0, games: 0, minutes: 0 }, coaching: { plans: [], changes: [] }, scouting: [], duo: { pairs: [] }, behavior: newBehavior(), staffCooldown: {}, stories: { queue: [], started: {} }, memoryClock: { weeks: 0 }, publicity: { interest: 0, posts: [] }, connections: {}, market: [], transfers: [], sequence: 0, counter: {}, refused: [], memories: [],
@@ -129,6 +131,8 @@ export type CareerAction =
   | { type: 'exhibition'; host: string; step: number; id: import('./farewell').FarewellChoice }
   | { type: 'legend'; id: import('./legendWall').Ceremony }
   | { type: 'designSignature'; name: string; first: string; second: string }
+  | { type: 'prime'; route: PrimeRoute }
+  | { type: 'studyLegacy' }
   | { type: 'teachSignature'; id: string }
   | { type: 'learnPosition' | 'switchPosition'; position: import('./types').Position }
   | { type: 'cancelPosition' | 'trialPosition' | 'confirmPosition' }
