@@ -1,3 +1,4 @@
+import { PitchGesture } from './PitchGesture'
 import { useState } from 'react'
 import { controlWindow, type KeyMoment } from '../../../domain'
 import { useKit } from './ReadPlay'
@@ -53,17 +54,20 @@ type Props={moment:KeyMoment;id:string;awake:boolean;submit:(id:string)=>void}
 export function PressTrap({moment,id,awake,submit}:Props) {
   const {phase,reduce}=useWindup(31)
   const [paused,set]=useState<number>()
+  const [guided,assist]=useState(false)
   const {timing,run}=controlWindow(moment,id)
   const beat=paused??(reduce?50:phase)
   const pair=trapMode(moment,id)==='pair'
   function take(side:number) {
-    submit(id+'@'+[side,57,65,beat,50].join(',')+(awake?'!':''))
+    submit(id+'@'+[side,57,65,beat,!guided && !reduce?51:50].join(',')+(awake?'!':''))
   }
   return <section className="my-2">
     <p className="mb-2 text-sm font-bold">{pair?'搭档封住一边。等球进圈，从另一侧合围。':'等球离开对方脚下，进入虚线圈时伸脚铲球。'}</p>
-    <Chase phase={Math.min(1.6,beat/timing)} pair={pair} side={run==='左'?-1:1}/>
+    <PitchGesture commit={right=>take(right?70:30)}>
+      <Chase phase={Math.min(1.6,beat/timing)} pair={pair} side={run==='左'?-1:1}/>
+    </PitchGesture>
     <div className="flex items-center gap-2">
-      {!reduce && <button className="btn-ghost min-h-11 shrink-0" onClick={()=>set(paused==null?beat:undefined)}>{paused==null?'定格读球':'恢复跑动'}</button>}
+      {!reduce && <button className="btn-ghost min-h-11 shrink-0" onClick={()=>{assist(true);set(paused==null?beat:undefined)}}>{paused==null?'定格读球':'恢复跑动'}</button>}
       {(reduce || paused!=null) && <input type="range" aria-label="回看跑动" className="min-w-0 flex-1" value={beat} onChange={e=>set(+e.target.value)}/>}
     </div>
     <div className="grid grid-cols-2 gap-2">{[30,70].map((x,i)=><button key={x} className="btn-secondary min-h-12"

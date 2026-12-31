@@ -1,6 +1,6 @@
 import { carriesBall, dribbleResult } from './footwork'
 import { distribute, keeperOutlet } from './keeperOutlet'
-import { clearanceAction, longClearance } from './clearance'
+import { sidelineResult, clearanceAction, longClearance } from './clearance'
 import { fieldTouch, lanePass, readPass } from './lanes'
 import { liveShot, shotResult } from './shotRead'
 import { masteryBonus, type Style } from './mastery'
@@ -92,6 +92,12 @@ function idealPower(family: string, id: string) {
   return family === 'vision' ? 58 : 65
 }
 
+function contactBeat(m:KeyMoment,id:string,covered:boolean) {
+  if (!m.id.includes(':tempo:')) return covered ? 40 : 55
+  const attack = id.startsWith('seq:2:') ? 'second' : 'first'
+  return createRng(m.minute,m.id,attack,'tempo').int(covered?29:39,covered?69:80)
+}
+
 export function controlWindow(m: KeyMoment, id: string) {
   const family = actionFamily(id)
   const { x, radius } = touchTarget(m, id)
@@ -101,7 +107,7 @@ export function controlWindow(m: KeyMoment, id: string) {
   const covered = pressure >= (m.minute >= 80 ? 60 : 75)
   const run = x < 50 ? '左' : '右'
   const power = idealPower(family, id)
-  const timing = covered ? 40 : 55
+  const timing = contactBeat(m,id,covered)
   const curve = shot && covered ? (x < 50 ? 25 : 75) : 50
   return { power, timing, curve, covered, run, radius, pressure }
 }
@@ -202,6 +208,7 @@ function fieldResult(m: KeyMoment, base: KeyMomentOption, id: string, aim: Touch
 function fieldAction(m: KeyMoment, o: KeyMomentOption, id: string, aim: Touch, quality: number) {
   if (aim.curve!==50 && carriesBall(m,o.id)) return dribbleResult(m,o,id,aim)
   if (keeperOutlet(m,o.id)) return distribute(m,o,id,aim)
+  if (clearanceAction(m,o.id)==='sideline') return sidelineResult(m,o,id,aim)
   if (clearanceAction(m,o.id) === 'long') return longClearance(o,id,aim.power)
   if (lanePass(m, o.id)) return readPass(m, o, id, aim)
   if (liveShot(m, o.id)) return shotResult(m, o, id, aim)

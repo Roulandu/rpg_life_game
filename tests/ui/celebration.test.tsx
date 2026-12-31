@@ -19,3 +19,22 @@ it('普通进球也可在暂停时选择，已选后展示反馈，隐藏不满�
   expect(await screen.findByText(/已选择.*拒绝庆祝/)).toBeVisible()
   expect(screen.queryByRole('button', { name: /激情庆祝/ })).toBeNull()
 })
+
+import {KeyMomentModal} from '../../src/ui/screens/matchday/KeyMomentModal'
+import {IDLE_PLAYBACK} from '../../src/store/livePlayback'
+import {vi} from 'vitest'
+import {within} from '@testing-library/react'
+it('关键球继续按钮与庆祝在同一操作栏内，选择后保持栏位',async()=>{
+  const world=startWeek(readyWorld(1),PLAN).world
+  const m=advanceLiveMatch(world)!
+  const k=m.keyMoments![0]
+  resolveKeyMoment(world,k.id,'shoot',{advance:false})
+  useGameStore.setState({world,saveId:'celebrate:goal'})
+  render(<KeyMomentModal match={m} playback={{...IDLE_PLAYBACK,phase:'result',resultMomentId:k.id}}
+    acting={false} onChoose={vi.fn()} onSkip={vi.fn()} onContinue={vi.fn()}/>)
+  const panel=within(screen.getByRole('group',{name:'进球庆祝与继续'}))
+  const next=panel.getByRole('button',{name:'继续比赛'})
+  fireEvent.click(panel.getByRole('button',{name:/激情庆祝/}))
+  expect(await panel.findByText(/已选择.*激情庆祝/)).toBeVisible()
+  expect(panel.getByRole('button',{name:'继续比赛'})).toBe(next)
+})

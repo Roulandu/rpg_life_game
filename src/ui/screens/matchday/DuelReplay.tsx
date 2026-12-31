@@ -1,3 +1,6 @@
+import { jumpWindow } from './AerialRead'
+import { controlWindow } from '../../../domain'
+import { SidelineReplay } from './Touchline'
 import { DribbleReplay } from './Dribble'
 import { TrapReplay, trapMode } from './PressTrap'
 import { ThrowReplay } from './KeeperOutlet'
@@ -103,6 +106,7 @@ function animatedStep(moment:KeyMoment,last:string) {
   if (outlet==='throw') return <><PriorStop moment={moment}/><ThrowReplay moment={moment} id={last}/></>
   if (outlet==='punt') return <><PriorStop moment={moment}/><EscapeReplay id={last}/></>
   if (trapMode(moment,last)) return <TrapReplay moment={moment} id={last}/>
+  if (clearanceAction(moment,last)==='sideline') return <SidelineReplay moment={moment} id={last}/>
   if (clearanceAction(moment,last) === 'long') return <EscapeReplay id={last}/>
   if (lanePass(moment, last)) {
     return <><PriorStop moment={moment}/><PassReplay key={last} moment={moment} id={last} /></>
@@ -159,8 +163,18 @@ function isAerial(moment: KeyMoment, id: string) {
 
 function HeaderReplay({ id, moment, success }: { id: string; moment: KeyMoment; success: boolean }) {
   const time = useFlight()
-  const { x, y } = parseTouch(id)!
-  return <CrossFlight end={aerialEnd(moment)} stage={time * 2} side={moment.minute % 2 ? 1 : -1} result={{ x: x * 5, y: headerY(moment, y), success }} />
+  const { x, y, timing } = parseTouch(id)!
+  const w=controlWindow(moment,id.split('@')[0])
+  const deviation=jumpWindow(timing,w.timing,w.radius+3)
+  const end=aerialEnd(moment)
+  const tx=!success && end==='attack' ? (x<50?73:427) : x*5
+  const reason=deviation==='现在起跳' ? '方向未避开盯防' : deviation
+  return <figure>
+    <CrossFlight end={end} stage={time*2} side={moment.minute%2?1:-1} result={{x:tx,y:headerY(moment,y),success}}/>
+    <figcaption aria-label="争顶结果" className="py-1 text-sm font-bold">
+      {success?'抢到落点':reason} · 起跳 {timing} · 有效区间 {w.timing-w.radius-3}–{w.timing+w.radius+3}
+    </figcaption>
+  </figure>
 }
 
 function headerY(m: KeyMoment, y: number) {

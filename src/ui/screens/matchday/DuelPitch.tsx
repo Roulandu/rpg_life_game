@@ -1,3 +1,4 @@
+import { Touchline } from './Touchline'
 import { Dribble } from './Dribble'
 import { PressTrap, trapMode } from './PressTrap'
 import { KeeperThrow } from './KeeperOutlet'
@@ -70,12 +71,17 @@ function needsRead(moment: KeyMoment, id: string) {
   return moment.duel?.field?.role === 'GK' || backLine(moment)
 }
 
+function highBall(m:KeyMoment) {
+  return m.kind==='headerDuel' && !m.sequence?.length
+}
+
 export function DuelPitch(props: Props) {
   const { moment, option, awake, submit } = props
-  if (moment.kind === 'headerDuel' && !moment.sequence?.length) {
+  if (highBall(moment)) {
     return <AerialRead key={option.id} moment={moment} id={option.id} awake={awake} submit={submit} />
   }
   if (carriesBall(moment,option.id)) return <Dribble key={option.id} {...props} id={option.id}/>
+  if (clearanceAction(moment,option.id)==='sideline') return <Touchline moment={moment} id={option.id} awake={awake} submit={submit}/>
   const outlet=keeperOutlet(moment,option.id)
   if (outlet==='throw') return <KeeperThrow {...props} id={option.id}/>
   if (trapMode(moment,option.id)) return <PressTrap key={option.id} {...props} id={option.id}/>

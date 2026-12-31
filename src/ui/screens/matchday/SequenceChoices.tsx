@@ -5,7 +5,7 @@ import { DuelReplay } from './DuelReplay'
 import { DuelPitch } from './DuelPitch'
 import { ArrowRight } from 'lucide-react'
 import { useDeepMatch } from './DuelModes'
-import { awakening, sequenceView, type KeyMoment } from '../../../domain'
+import { followsPlan, awakening, sequenceView, type KeyMoment } from '../../../domain'
 
 function useManual(practice: boolean) {
   const mode = useGameStore(s => s.world?.office?.pitch?.mode)
@@ -37,6 +37,7 @@ export function SequenceChoices({ moment, acting, choose, practice = false, fitn
       <SequenceHeader manual={manual} view={view}
         toggle={canSwitch(moment, practice) ? () => { setManual(!manual); setAim(''); void act({ type: 'controlMode', mode: manual ? 'assist' : 'manual' }) } : undefined} />
       <SpiritBar moment={moment} view={view} />
+      <PlanCue moment={moment} view={view} selected={selected}/>
       {moment.pressureRead && <p className="text-sm font-bold">两人封射门，留意侧翼空当。</p>}
       {manual && !selected && <Overview moment={moment} view={view} aim={setAim} />}
       {manual && <ManualControls moment={moment} charged={view.charged} acting={acting} fitness={fitness}
@@ -112,4 +113,13 @@ function SpiritBar({ moment, view }: { moment: KeyMoment; view: View }) {
         <span>{view.spirit === 4 ? '觉醒已用' : view.active ? '觉醒 · 剩余 1 次' : '斗志 ' + view.spirit + ' / 2'}</span>
         <span>{awakening[field.role][0]} · 开球体能 {Math.round(field.fitness)}</span>
       </div>
+}
+
+function PlanCue({moment,view,selected}:{moment:KeyMoment;view:View;selected?:View['options'][number]}) {
+  if(!moment.plan || view.step!==1) return null
+  const plan=view.options.find(o=>o.id==='seq:1:'+moment.plan)
+  if(!plan) return null
+  const text=selected ? (followsPlan(moment,selected.id)?'符合约定':'出脚后记为换招，可重选') : '第一脚 · '+plan.labelZh
+  return <p className="mb-1 border-l-4 border-lime-400 bg-slate-900 px-2 py-2 text-xs font-bold text-lime-200"
+    aria-label="本次战术约定">{moment.minute}′　{text}</p>
 }

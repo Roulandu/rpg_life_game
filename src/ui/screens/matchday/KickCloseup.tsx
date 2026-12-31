@@ -52,9 +52,17 @@ function Legs({ turn, hit }: { turn: number; hit: boolean }) {
   </g>
 }
 
+function ContactFlash({hit}:{hit:boolean}) {
+  if(!hit) return null
+  return <g aria-label="脚背触球" fill="#f7ff69" stroke="white" strokeWidth="2">
+    <path d="M-61 -50L-17 -26L-29 -71L-4 -31L19 -60L12 -26L72 -38L26 -10L64 5L21 12L-19 16L-72 -5L-25 -12Z"/>
+    <path d="M-108 -48L-44 -27M39 -15L97 -38M-74 24L-38 12" strokeWidth="5"/>
+  </g>
+}
+
 type Props = { blind?:boolean; delta?:number; margin?:number; defense: boolean; turn: number; direction: number; hit: boolean }
 
-export function KickCloseup({ blind, delta, margin, defense, turn, direction, hit }: Props) {
+export function KickCloseup({ blind, delta, margin=0, defense, turn, direction, hit }: Props) {
   const side = direction < 0 ? '左' : '右'
   const push = defense ? Number(hit)*27 : 0
   return <svg viewBox="0 0 500 260" className="w-full rounded-xl" role="img" aria-label={'射手重心压向' + side + '边'}>
@@ -63,7 +71,8 @@ export function KickCloseup({ blind, delta, margin, defense, turn, direction, hi
       <Legs turn={turn} hit={hit} />
       <UpperBody turn={turn} />
       <g transform={'translate(' + (249 + push) + ' 227)'}>
-        {delta != null && <ContactRing delta={delta} margin={margin ?? 0}/>}
+        <ContactFlash hit={hit}/>
+        {delta != null && <ContactRing delta={delta} margin={margin}/>}
         <circle r="20" fill="white" stroke="#071b31" strokeWidth="3"/>
         <path d="M-9 -4L0 -11L9 -4L6 6H-6ZM-18 -7L-10 -5L-15 4L-20 6ZM18 -7L10 -5L15 4L20 6ZM-8 18L0 12L8 18Z" fill="#0b2546"/>
       </g>

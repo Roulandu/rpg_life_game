@@ -40,3 +40,14 @@ it('守门员搭档封角后扑救失手，不能套用两人中间带走球',()
   expect(sequenceView(m)!.last!.line).toContain('没能拿住来球')
   expect(sequenceView(m)!.last!.line).not.toContain('两人之间')
 })
+
+it.each(['GK','DEF'] as const)('%s 长传到边锋脚下之后不再由自己传一脚',role=>{
+  const m=afterSave()
+  m.duel!.field!.role=role
+  m.kind='clearance'
+  m.id='km:lanes:exit:craft:tempo:finish:4'
+  m.sequence=['seq:1:anticipate@24,20,82,50,50']
+  expect(sequenceView(m)!.last?.success).toBe(true)
+  expect(sequenceView(m)!.stage).toBe('done')
+  expect(sequenceView(m)!.options).toHaveLength(0)
+})

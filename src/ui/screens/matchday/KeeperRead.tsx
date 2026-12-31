@@ -1,3 +1,4 @@
+import { PitchGesture } from './PitchGesture'
 import { useReadClock } from './ContactRing'
 import { useEffect, useState } from 'react'
 import { KeeperScenarios } from './KeeperScenarios'
@@ -45,8 +46,10 @@ export function KeeperRead({ moment, id, awake, submit, punch }: Props) {
   const defense = backLine(moment)
   const turn = Math.min(1, t / timing)
   return <section className="my-2" aria-label="门线预判">
-    <p className="mb-2 text-sm font-bold">{defense ? '看带球人重心，在他变向时封住那一侧。' : '看支撑脚和肩膀，摆腿时向来球侧扑出。'}</p>
-    <KickCloseup delta={real?undefined:t-timing} blind={real} margin={radius+3} defense={defense} turn={turn} direction={direction} hit={hit} />
+    <p className="mb-2 text-sm font-bold">{defense ? '看带球人重心，变向时横划封堵。' : '看支撑脚和肩膀，横划选边，摆腿时松手。'}</p>
+    <PitchGesture commit={right=>dive(right?70:30)}>
+      <KickCloseup delta={real?undefined:t-timing} blind={real} margin={radius+3} defense={defense} turn={turn} direction={direction} hit={hit} />
+    </PitchGesture>
     {controls}
     {!real && <p className={'my-2 text-center text-sm font-bold ' + (hit ? 'text-accent' : 'text-muted')}>{phaseText(hit, defense, t < timing)}</p>}
     <div className="grid grid-cols-2 gap-2">

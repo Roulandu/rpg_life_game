@@ -25,7 +25,7 @@ function showdown(world: WorldState, r: MatchReport, minute: number, threat: Thr
   const titleZh = minute >= 80 ? '终场倒计时 · 门线生死球' : '最后一道防线'
   const score = r.homeGoals + '–' + r.awayGoals
   return {
-    id: prefix + minute, kind: 'save', minute, titleZh, triggerZh: opponent + '起脚射正',
+    id: prefix + 'craft:tempo:' + minute, kind: 'save', minute, titleZh, triggerZh: opponent + '起脚射正',
     promptZh: score + '，' + opponent + '起脚！这球一旦漏过，比分就会改写。',
     duel: duelProfile(player, gift, shooter), options,
     defaultOptionId: [...options].sort((a,b) => b.successChance - a.successChance)[0].id,
