@@ -1,5 +1,6 @@
 import { positionGroup, type MatchMemory, type Route, type WorldState } from '../../../domain'
 import { useGameStore } from '../../../store'
+import { RotationDrill } from './RotationDrill'
 import { DuelReplay } from './DuelReplay'
 
 const titles = {
@@ -41,5 +42,6 @@ export function NextPlay({ world: w, memory }: { world: WorldState; memory: Matc
             disabled={busy || (route === 'link' && mate?.clubId !== w.clubId)}
             onClick={() => void act({ type: 'nextPlay', route, match: memory.match })}>{choices[route]}</button>)}
       </div></>}
+    <RotationDrill world={w} />
   </section>
 }

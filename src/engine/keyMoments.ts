@@ -34,7 +34,7 @@ function findPendingOption(
 }
 
 function evaluateOption(roll: number, choice: KeyMomentOption): AppliedOutcome {
-  const success = roll < choice.successChance
+  const success = choice.successChance === 1 || roll < choice.successChance
   return {
     success,
     goal: success && Boolean(choice.goalOnSuccess),

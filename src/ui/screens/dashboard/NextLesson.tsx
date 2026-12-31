@@ -1,3 +1,4 @@
+import { RotationDrill } from '../matchday/RotationDrill'
 import { ControlSwitch } from '../matchday/DuelModes'
 import { selectionAdvice } from '../../../store'
 import { positionGroup, plans } from '../../../domain'
@@ -60,6 +61,7 @@ function PitchAdvice({ world: w }: { world: WorldState }) {
       <p className="text-xs leading-5 text-muted">{peer && '同位置竞争 · ' + peer.nameZh + '。'}
         {gap > 0 ? '距竞争首发还差 ' + gap.toFixed(1) + ' 分。' : '已进入首发竞争区间。'}
         {user.fitness < 45 ? '先恢复体能。' : '提升锐度和球队风格契合度。'}下次比赛开球前重新评估。</p>}
+    <RotationDrill world={w} />
     <Link to="/game?plan=1" className="inline-flex min-h-11 items-center font-bold text-accent">调整训练与恢复 →</Link>
     <ControlSwitch />
   </section>

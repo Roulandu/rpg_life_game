@@ -56,3 +56,38 @@ it('守门员方向和出击早晚分别提示，复盘能区分偏离与过早'
   expect(input.labelZh).toContain('过早')
   expect(aimedOption(m, id + '@70,57,65,100,50')?.labelZh).toContain('过晚')
 })
+
+import { sequenceView, touchTarget } from '../../src/domain'
+
+it('回归: 合围时机正确但对抗失败，不能写成补位慢', () => {
+  const m = academyTrial(0, 'shield', true)
+  m.plan = 'link'
+  m.roll = 0.999
+  const id = 'seq:1:link'
+  const t = touchTarget(m, id)
+  const w = controlWindow(m, id)
+  m.sequence = [id + '@' + [t.x,t.y,w.power,w.timing,w.curve].join(',')]
+  const line = sequenceView(m)!.history[0]
+  expect(line).toContain('时机合适')
+  expect(line).not.toContain('补位慢')
+  expect(line).toContain('变向')
+})
+
+it('正式防守读对方向并踩准窗口就能拦下，选错方向不会靠掷骰成功', () => {
+  const m = academyTrial(0, 'shield', true)
+  m.id = 'km:defense:fixture:2'
+  m.duel!.field!.role = 'GK'
+  m.kind = 'save'
+  const id = 'seq:1:block'
+  const t = touchTarget(m, id)
+  const w = controlWindow(m, id)
+  const x = t.x < 50 ? 30 : 70
+  m.roll = 0.9999
+  m.sequence = [id + '@' + x + ',57,65,' + w.timing + ',50']
+  expect(sequenceView(m)?.last?.success).toBe(true)
+  m.roll = 0
+  m.sequence = [id + '@' + (100 - x) + ',57,65,' + w.timing + ',50']
+  expect(sequenceView(m)?.last?.success).toBe(false)
+  m.sequence = [id + '@' + x + ',57,65,100,50']
+  expect(sequenceView(m)?.last?.success).toBe(false)
+})

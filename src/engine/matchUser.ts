@@ -63,10 +63,15 @@ export function selectionAdvice(world: WorldState) {
 function earnedMinutes(world: WorldState, club: Club) {
   if (world.international?.live?.tier) return false
   const history = world.office?.pitch?.memories.filter(m => m.club === club.id) ?? []
+  return entitled(history)
+}
+
+function entitled(history: import('../domain').MatchMemory[]) {
   const played = history.findIndex(m => m.reaction !== 'bench')
   const last = history[played]
-  if (last?.rotation) return true
-  return played > 0 && !!last?.next && last.reaction === 'return'
+  if (history[0]?.rotation) return true
+  if (!last) return false
+  return last.rotation || (played > 0 && Boolean(last.next) && last.reaction === 'return')
 }
 
 export function determineUserSelection(

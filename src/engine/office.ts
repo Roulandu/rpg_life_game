@@ -96,7 +96,7 @@ function dispatch(w: WorldState, action: CareerAction) {
 }
 
 export function careerAction(w: WorldState, action: CareerAction): string | null {
-  if (action.type === 'nextPlay') return setGamePlan(w, action)
+  if (action.type === 'earnMinutes' || action.type === 'nextPlay') return setGamePlan(w, action)
   if (action.type === 'controlMode' || action.type === 'gamePlan') return setGamePlan(w, action)
   if (action.type === 'legacyPath') return chooseLegacy(w, action.id)
   if (action.type === 'farewell') return startFarewell(w, action.host, action.guests)

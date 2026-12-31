@@ -179,3 +179,38 @@ it('豪门替补首秀有助攻，赛后重练后在下一次落选后仍有复�
   expect(select().minutes).toBeGreaterThan(0)
   expect(select().started).toBe(false)
 })
+
+it('回归: 豪门首秀替补一球 6.7 分，下一场给时间，不保证首发', async () => {
+  const { w, r, p, select } = await rotationSetup()
+  Object.assign(r, { status: 'final', userPlayed: true, userStarted: false, userGoals: 1, userAssists: 0, userRating: 6.7 })
+  recordPitchStory(w, r)
+  expect(w.office!.pitch!.memories[0].response).toContain('轮换')
+  expect(select()).toMatchObject({ started: false, minutes: expect.any(Number) })
+  expect(select().minutes).toBeGreaterThanOrEqual(15)
+  p.fitness = 44
+  expect(select().minutes).toEqual(0)
+  p.fitness = 90
+  recordPitchStory(w, { ...r, fixtureId: 'next-appearance', userGoals: 0 })
+  expect(select().minutes).toEqual(0)
+})
+
+it('落选后队内加试必须亲自读对两次球路，旧题、重复、伤停都不能领奖', async () => {
+  const { w, r, p, select } = await rotationSetup()
+  Object.assign(r, { status: 'final', userPlayed: false, userStarted: false, keyMoments: [] })
+  recordPitchStory(w, r)
+  const { audition } = await import('../../src/domain')
+  const tasks = audition(w)!
+  const reads = tasks.map(t => t.open)
+  const action = { type: 'earnMinutes', match: r.fixtureId, reads } as const
+  expect(careerAction(w, { ...action, reads: reads.map(x => (x + 1) % 3) })).toBeNull()
+  expect(careerAction(w, { ...action, match: 'old' })).toBeNull()
+  expect(careerAction(w, { ...action, reads: [1] })).toBeNull()
+  p.injury = { kind: '扭伤', daysLeft: 8, severity: 1 }
+  expect(careerAction(w, action)).toBeNull()
+  p.injury = null
+  expect(select().minutes).toBe(0)
+  expect(careerAction(w, action)).toContain('轮换')
+  expect(select().minutes).toBeGreaterThan(0)
+  expect(careerAction(w, action)).toBeNull()
+  expect(audition(w)).toBeUndefined()
+})

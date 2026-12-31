@@ -1,26 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { strikeFamily, parseTouch, sequenceView, actionFamily, type KeyMoment } from '../../../domain'
+import { useFlight } from './useFlight'
+import { ReadTrace, readAttempt } from './ReadTrace'
 import { CrossFlight } from './AerialRead'
 import { backLine } from './ReadPlay'
 import { Ground } from './DuelPitch'
-
-function useFlight() {
-  const [time, setTime] = useState(1)
-  useEffect(() => {
-    if (!window.requestAnimationFrame || !window.matchMedia || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    let frame = 0
-    let start: number | undefined
-    function run(now: number) {
-      start ??= now
-      const t = Math.min(1, (now - start) / 1150)
-      setTime(t)
-      if (t < 1) frame = requestAnimationFrame(run)
-    }
-    frame = requestAnimationFrame(run)
-    return () => cancelAnimationFrame(frame)
-  }, [])
-  return time
-}
 
 // 输入坐标是草皮上的投影，飞行中单独计算离地高度和纵深缩放。
 function trajectory(id: string, t: number) {
@@ -95,7 +79,15 @@ export function DuelReplay({ moment }: { moment: KeyMoment }) {
   if (isAerial(moment, id)) {
     return <HeaderReplay id={id} minute={moment.minute} success={success} />
   }
-  return <RecordedTouch solo={moment.kind === 'oneOnOne'} penalty={moment.kind === 'penalty'} defense={backLine(moment)} id={id} success={success} keeper={moment.duel?.field?.role === 'GK'} />
+  if (firstRead(moment, id)) return <ReadTrace moment={moment} input={id} />
+  return <>
+    <ReadTrace moment={moment} input={id} />
+    <RecordedTouch solo={moment.kind === 'oneOnOne'} penalty={moment.kind === 'penalty'} defense={backLine(moment)} id={id} success={success} keeper={moment.duel?.field?.role === 'GK'} />
+  </>
+}
+
+function firstRead(moment: KeyMoment, id: string) {
+  return (moment.sequence?.length ?? 0) < 2 && readAttempt(moment, id)
 }
 
 function isAerial(moment: KeyMoment, id: string) {

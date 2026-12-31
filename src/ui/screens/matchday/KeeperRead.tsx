@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { controlWindow, touchTarget, type KeyMoment } from '../../../domain'
-import { BackLine, GoalLine, backLine } from './ReadPlay'
+import { KickCloseup } from './KickCloseup'
+import { backLine } from './ReadPlay'
 
 export function useWindup() {
   const [phase, set] = useState(0)
@@ -33,13 +34,10 @@ export function KeeperRead({ moment, id, awake, submit }: Props) {
     submit(id + '@' + x + ',57,65,' + t + ',50' + (awake ? '!' : ''))
   }
   const defense = backLine(moment)
-  const turn = direction * Math.min(1, t / timing)
+  const turn = Math.min(1, t / timing)
   return <section className="my-2" aria-label="门线预判">
     <p className="mb-2 text-sm font-bold">{defense ? '看带球人重心，在他变向时封住那一侧。' : '看支撑脚和肩膀，摆腿时向来球侧扑出。'}</p>
-    <svg viewBox="0 0 500 310" className="w-full rounded-xl" role="img"
-      aria-label={direction < 0 ? '射手重心压向左边' : '射手重心压向右边'}>
-      {defense ? <BackLine windup={turn} /> : <GoalLine windup={turn} />}
-    </svg>
+    <KickCloseup defense={defense} turn={turn} direction={direction} hit={hit} />
     <div className="relative my-2 h-3 overflow-hidden rounded bg-slate-600">
       <span className="absolute inset-y-0 bg-lime-400"
         style={{ left: (timing - radius - 3) + '%', width: (radius + 3) * 2 + '%' }} />
@@ -47,7 +45,7 @@ export function KeeperRead({ moment, id, awake, submit }: Props) {
     </div>
     {reduce && <input aria-label="出击时机" type="range" className="w-full" value={manual}
       onChange={e => setTiming(+e.target.value)} />}
-    <p className="my-2 text-center text-xs">{hit ? '起脚！' : t < timing ? '助跑中' : '看下一次摆腿'} · 绿区内出击</p>
+    <p className={'my-2 text-center text-sm font-bold ' + (hit ? 'text-accent' : 'text-muted')}>{hit ? (defense ? '变向！' : '起脚！') : t < timing ? '助跑中' : '看下一次摆腿'} · 绿区内出击</p>
     <div className="grid grid-cols-2 gap-2">
       <button className="btn-secondary min-h-12" onClick={() => dive(30)}>{defense ? '封住左路' : '扑向左侧'}</button>
       <button className="btn-secondary min-h-12" onClick={() => dive(70)}>{defense ? '封住右路' : '扑向右侧'}</button>
