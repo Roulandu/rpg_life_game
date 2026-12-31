@@ -40,11 +40,20 @@ export function useWindup(tempo = 18,stopped=false,windowSpec?:{timing:number;ma
   return { phase, reduce, focus, loop }
 }
 
+export function ReadTiming({hidden,t,timing,margin,verb}:{hidden:boolean;t:number;timing:number;margin:number;verb:string}){
+  if(hidden)return <p className="mt-1 text-xs font-bold">看对手最后一步 · 定格后可切换辅助拖动</p>
+  return <Timing beat={t} timing={timing} margin={margin} verb={verb}/>
+}
+
 type Props = { punch?: boolean; moment: KeyMoment; id: string; awake: boolean; submit: (id: string) => void }
 
 function phaseText(hit: boolean, defense: boolean, early: boolean) {
   if (hit) return defense ? '变向！' : '起脚！'
   return early ? '助跑中' : '看下一次摆腿'
+}
+
+export function disguised(m:KeyMoment,hide:boolean){
+  return hide && !m.sequence?.length && m.id.includes(':disguise:')
 }
 
 function pressing(moment:KeyMoment){
@@ -54,6 +63,14 @@ function pressing(moment:KeyMoment){
 function verb(defense:boolean){return defense?'出脚':'扑救'}
 
 function liveDefense(m:KeyMoment){return m.id==='trial-1' || m.id.includes(':livefoot:')}
+
+export function readBody(m:KeyMoment,hide:boolean){
+  return disguised(m,hide) || (m.kind==='save' && hide && m.id.includes(':livefoot:'))
+}
+
+function arrival(hide:boolean,delta:number,radius:number){
+  return hide?Math.max(0,Math.min(1,.5+delta/(2*radius+6))):0
+}
 
 function actions(defense:boolean){
   return defense?['封住左路','封住右路']:['扑向左侧','扑向右侧']
@@ -76,15 +93,17 @@ export function KeeperRead({ moment, id, awake, submit, punch }: Props) {
     return <KeeperScenarios focus={focus} stop={stop} punch={punch} moment={moment} id={id} awake={awake} submit={submit} phase={phase} reduce={reduce} />
   }
   const defense = pressing(moment)
+  const late=disguised(moment,hide)
   const turn = Math.min(1, t / timing)
+  const flight=arrival(hide,t-timing,radius)
   return <section className="my-2" aria-label="门线预判">
     <p className="mb-2 text-sm font-bold">{defense ? '看带球人重心，变向时横划封堵。' : '看支撑脚和肩膀，横划选边，摆腿时松手。'}</p>
     <FilmCue m={moment} turn={turn}/>
-    <PitchGesture gloves={!defense} clock={fixed?undefined:{focus,delta:t-timing,margin:radius+3,verb:verb(defense)}} commit={right=>dive(right?70:30)}>
-      <KickCloseup delta={hide?undefined:t-timing} blind={hide} margin={radius+3} defense={defense} turn={turn} direction={showSide(moment,turn,direction)} hit={hit} />
+    <PitchGesture gloves={!defense} clock={fixed?undefined:{focus,late,delta:t-timing,margin:radius+3,verb:verb(defense)}} commit={right=>dive(right?70:30)}>
+      <KickCloseup flight={flight} delta={hide?undefined:t-timing} blind={hide} margin={radius+3} defense={defense} turn={turn} direction={showSide(moment,turn,direction)} hit={hit} />
       <CoverTrace side={cover.shift}/>
     </PitchGesture>
-    <Timing beat={t} timing={timing} margin={radius+3} verb={verb(defense)}/>
+    <ReadTiming hidden={readBody(moment,hide)} t={t} timing={timing} margin={radius+3} verb={verb(defense)}/>
     <div className="flex items-center justify-between">{!cover.active && controls}{cover.controls}</div>
     {!hide && <p className={'my-2 text-center text-sm font-bold ' + (hit ? 'text-accent' : 'text-muted')}>{phaseText(hit, defense, t < timing)}</p>}
     {!cover.active && <DirectionLock watch={watch} take={dive} keeper={!defense}

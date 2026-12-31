@@ -17,6 +17,9 @@ export function StandReaction({match,moment}:{match:MatchReport;moment:KeyMoment
 }
 
 export function FilmCue({m,turn}:{m:KeyMoment;turn:number}) {
+  if(m.id.includes(':disguise:') && !m.sequence?.length)return <p className="mb-1 text-xs font-bold text-accent">
+    延迟变向 · {turn<.8?'先沉肩，别扑！':'看第二步！'}
+  </p>
   const side=baitSide(m)
   if(!side || m.sequence?.length)return null
   const direction=side===1?'右':'左'

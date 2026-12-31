@@ -81,22 +81,43 @@ function ContactFlash({hit}:{hit:boolean}) {
   </g>
 }
 
-type Props = { blind?:boolean; delta?:number; margin?:number; defense: boolean; turn: number; direction: number; hit: boolean }
+function ballMotion(push:number,flight:number) {
+  const depth=flight/(2-flight)
+  return 'translate('+(249+push+depth*184)+' '+(227-depth*66-Math.sin(flight*Math.PI)*26)+') scale('+(1+depth*1.7)+')'
+}
 
-export function KickCloseup({ blind, delta, margin=0, defense, turn, direction, hit }: Props) {
-  const side = direction < 0 ? '左' : '右'
+function Streak({flight}:{flight:number}){
+  if(!flight)return null
+  return <g aria-label="球速拖影">
+    {[.12,.08,.04].map(delay=><circle key={delay} transform={ballMotion(0,Math.max(0,flight-delay))}
+      r="20" fill="#f4fbfc" opacity={.44-delay*2.8}/>)}
+  </g>
+}
+
+type Props = { flight?:number; blind?:boolean; delta?:number; margin?:number; defense: boolean; turn: number; direction: number; hit: boolean }
+
+function Arrival({flight=0,defense,hit,delta,margin=0}:Props){
   const push = defense ? Number(hit)*27 : 0
+  return <>
+      {!defense && <Streak flight={flight}/>}
+      <g aria-label={defense?undefined:'射向球门的来球'} transform={ballMotion(push,defense?0:flight)}>
+        <ContactFlash hit={hit && flight<.26}/>
+        {delta != null && <ContactRing delta={delta} margin={margin}/>}
+        <circle r="20" fill="white" stroke="#071b31" strokeWidth="3"/>
+        <path d="M-9 -4L0 -11L9 -4L6 6H-6ZM-18 -7L-10 -5L-15 4L-20 6ZM18 -7L10 -5L15 4L20 6ZM-8 18L0 12L8 18Z" fill="#0b2546"/>
+      </g>
+  </>
+}
+
+export function KickCloseup(props:Props){
+  const {direction,turn,hit,blind,defense}=props
+  const side = direction < 0 ? '左' : '右'
   return <svg viewBox="0 0 500 260" className="w-full rounded-xl" role="img" aria-label={'射手重心压向' + side + '边'}>
     <Stands />
     <g transform={direction < 0 ? 'translate(500 0) scale(-1 1)' : undefined}>
       <Legs turn={turn} hit={hit} />
       <UpperBody turn={turn} hit={hit}/>
-      <g transform={'translate(' + (249 + push) + ' 227)'}>
-        <ContactFlash hit={hit}/>
-        {delta != null && <ContactRing delta={delta} margin={margin}/>}
-        <circle r="20" fill="white" stroke="#071b31" strokeWidth="3"/>
-        <path d="M-9 -4L0 -11L9 -4L6 6H-6ZM-18 -7L-10 -5L-15 4L-20 6ZM18 -7L10 -5L15 4L20 6ZM-8 18L0 12L8 18Z" fill="#0b2546"/>
-      </g>
+      <Arrival {...props}/>
       {!blind && <g opacity={Math.min(1,Math.max(0,(turn - .38) * 3))}>
         <path d="M328 214L411 214L396 197L456 221L396 245L411 228H328Z" fill={hit ? '#ffff45' : '#fbfff6'} stroke="#082638" strokeWidth="4"/>
       </g>}

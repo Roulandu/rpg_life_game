@@ -1,4 +1,4 @@
-import {usePracticeClock} from './PracticeClock'
+import {FrameSlider,usePracticeClock} from './PracticeClock'
 import { useState } from 'react'
 
 export function ContactRing({ delta, margin }: { delta:number; margin:number }) {
@@ -51,14 +51,14 @@ interface Clock {
 }
 
 function clockPanel({locked,manual,toggle,real,reduce,scrub,enable,time,set}:Clock) {
-  return <div className="flex items-center gap-2 my-1">
+  return <div className="flex w-full flex-wrap items-center gap-2 my-1">
     {!reduce && <button className="btn-secondary min-h-11 shrink-0 text-xs" onClick={toggle}>
       {manual == null ? '定格读球' : '恢复实时'}
     </button>}
-    {manual!=null && !scrub && <span className="text-xs">开启后拖动滑杆，调整触球时间</span>}
+    {manual!=null && !scrub && <span className="text-xs">点“辅助调时”后拖动滑杆</span>}
     {manual!=null && !scrub && <button className="btn-ghost min-h-11 shrink-0 text-xs" onClick={()=>enable(true)}>辅助调时</button>}
     {(scrub && manual != null) || reduce
-      ? <input aria-label="调整触球时机" type="range" className="w-full min-w-0 accent-teal" value={time} onChange={e=>set(+e.target.value)}/>
+      ? <FrameSlider label="调整触球时机" beat={time} set={set}/>
       : manual!=null?null:<span className="text-xs text-muted">{clockNote(locked,real)}</span>}
   </div>
 }

@@ -37,3 +37,19 @@ it.each([['save','block',/扑向右侧/],['duel','link',/向右合围/],['duel',
   expect(touch[3]).toBe('44')
   expect(touch[4]).not.toBe('51')
 })
+
+
+it('拖动到 100 后逐格调回，也可以重置到起点',()=>{
+  const m:KeyMoment={...academyTrial(1,'shield',true),kind:'duel',id:'km:defense:close:retry:lanes:craft:tempo:readback:cinema:livefoot:4'}
+  const submit=play(m,'seq:1:block')
+  fireEvent.click(screen.getByRole('button',{name:/辅助拖动/}))
+  const slider=screen.getByRole('slider')
+  fireEvent.change(slider,{target:{value:'100'}})
+  fireEvent.click(screen.getByLabelText('后退一格'))
+  expect(slider).toHaveValue('99')
+  fireEvent.click(screen.getByText('回到起点'))
+  expect(slider).toHaveValue('0')
+  fireEvent.click(screen.getByLabelText('前进一格'))
+  expect(slider).toHaveValue('1')
+  expect(submit).not.toHaveBeenCalled()
+})

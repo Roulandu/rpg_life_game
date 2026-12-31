@@ -1,3 +1,4 @@
+import {RivalMessage} from './RivalMessage'
 import {OpponentRead} from './OpponentRead'
 import { StoryExit, Playbook } from './StoryExit'
 import { positionGroup, type MatchMemory, type WorldState } from '../../../domain'
@@ -49,6 +50,7 @@ export function NextPlay({ world: w, memory }: { world: WorldState; memory: Matc
       <AnswerScene world={w} memory={memory}/></>}
     {selected && <Playbook route={selected} keeper={role==='GK'} defense={defense}/>}
     <RotationDrill world={w} />
+    {selected && <RivalMessage world={w}/>}
     <StoryExit world={w} />
   </section>
     {legacyClip(clip) && <details><summary className="min-h-11 cursor-pointer font-bold text-accent">

@@ -103,18 +103,21 @@ function aimLabel(staged:boolean){return staged?'拖动瞄准，松手调整力�
 
 type Props = { moment: KeyMoment; id: string; awake: boolean; submit: (id: string) => void }
 
+function liveAim(m:KeyMoment){return m.id.includes(':turn:') || m.id.includes(':chase:')}
+
 function useShotClock(moment:KeyMoment){
   const [paused,pause] = useState(false)
   const { phase, reduce } = useWindup(32,paused)
   const [manual, adjust] = useState(50)
   const [released, freeze] = useState<number>()
-  const duel=moment.id.includes(':turn:') && !reduce
+  const [guided,guide]=useState(false)
+  const duel=liveAim(moment) && !reduce && !guided
   const watch=duel && paused
   const beat = duel?phase:released ?? (reduce || paused ? manual : phase)
   const controls=(staged:boolean)=><div className="mb-1 flex items-center gap-2">
-      {!reduce && <button className="btn-ghost min-h-11 shrink-0 text-xs" onClick={()=>{adjust(beat);pause(!paused)}}>
+      {!reduce && <button className="btn-ghost min-h-11 shrink-0 text-xs" onClick={()=>{guide(false);adjust(beat);pause(!paused)}}>
         {paused?'恢复实时':'定格瞄准'}</button>}
-      {watch?<span>恢复后再选角，确认时才出脚</span>:reduce || paused ? <input type="range" aria-label="出脚时机" value={manual} className="min-w-0 flex-1" onChange={e=>adjust(+e.target.value)}/>
+      {watch?<button className="btn-secondary min-h-11 text-xs" onClick={()=>guide(true)}>辅助瞄准</button>:reduce || paused ? <input type="range" aria-label="出脚时机" value={manual} className="min-w-0 flex-1" onChange={e=>adjust(+e.target.value)}/>
         : <span className="text-xs">{aimGuide(staged)}</span>}
     </div>
   return {duel,paused,reduce,watch,beat,freeze,controls}
@@ -157,9 +160,10 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
     </svg>
     {lob && <LobDepth advance={keeper.advance}/>}
     <FeintShot moment={moment} id={id} choice={fake} set={bluff}/>
-    <StrikeTime style={style} beat={beat}/>
+    {watch && <span className="text-xs">恢复后再选角，确认时才出脚</span>}
+    {!duel && <StrikeTime style={style} beat={beat}/>}
     <Charge style={style} power={power} change={change}/>
-    {duel && locked.controls && <b className="text-accent">确认时才出脚 · 注意他会反扑</b>}
+    {duel && locked.controls && <b className="text-accent">确认时才出脚 · 看门将重心</b>}
     {locked.controls ?? <>{controls(locked.staged)}
     {!watch && <><Help moment={moment} paused={paused} reduce={reduce} assist={assist} guide={guide}/>
     <FinishButtons id={id} style={style} beat={beat} freeze={freeze} shoot={p=>{freeze(beat);locked.aim(p)}}/></>}</>}
