@@ -40,7 +40,9 @@ function selectionContext(world: WorldState, club: Club) {
     .sort((a, b) => overall(b) - overall(a))[0]
   const target = team.overall * 0.8 + (rival ? overall(rival) : team.overall) * 0.2
   const trust = coachTrust(world)
-  const bonus = world.international?.live?.tier ? 0 : coachScore(world)
+  const memory = world.office?.pitch?.memories.find(m => m.club === club.id && m.minute)
+  const formBonus = memory?.reaction === 'break' ? 3 : 0
+  const bonus = world.international?.live?.tier ? 0 : coachScore(world) + formBonus
   return { rivalId: rival?.id, trust, score: selectionScore(club, user, target, trust) + bonus }
 }
 
@@ -53,8 +55,18 @@ export function selectionAdvice(world: WorldState) {
   else if (user.fitness < 38) role = '需要恢复'
   else if (score >= -3.5) role = '首发热门'
   else if (score >= -9) role = '竞争首发'
+  else if (user.fitness >= 45 && earnedMinutes(world, world.clubs[world.clubId])) role = '轮换机会'
   else if (score >= -18 && user.fitness >= 45) role = '替补竞争'
   return { ...context, role }
+}
+
+function earnedMinutes(world: WorldState, club: Club) {
+  if (world.international?.live?.tier) return false
+  const history = world.office?.pitch?.memories.filter(m => m.club === club.id) ?? []
+  const played = history.findIndex(m => m.reaction !== 'bench')
+  const last = history[played]
+  if (last?.rotation) return true
+  return played > 0 && !!last?.next && last.reaction === 'return'
 }
 
 export function determineUserSelection(
@@ -71,7 +83,12 @@ export function determineUserSelection(
     return { started: true, minutes: 90 }
   }
   if (user.fitness < 45) return { started: false, minutes: 0 }
+  return benchMinutes(world, club, rng, score)
+}
+
+function benchMinutes(world: WorldState, club: Club, rng: Rng, score: number) {
   if (awaitingDebut(world)) return { started: false, minutes: 30 }
+  if (earnedMinutes(world, club)) return { started: false, minutes: rng.int(15, 30) }
   if (score >= -18 && rng.chance(0.45)) {
     return { started: false, minutes: rng.int(15, 30) }
   }

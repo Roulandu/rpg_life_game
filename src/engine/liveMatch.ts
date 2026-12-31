@@ -1,3 +1,4 @@
+import { preparePlan } from './pitchStory'
 import { startTrial } from './retraining'
 import { prepareDefense } from './scouting'
 import { duoScorer, offerCombination, relayPartner } from './partnership'
@@ -51,11 +52,11 @@ export function startUserMatch(world: WorldState, fixture: Fixture): MatchReport
   const gift = world.office?.gift ?? talentChoices(world.seed)[0]
   const style = playStyle(world)
   for (const m of keyMoments) {
-    if (!m.sequence) continue
     const duel = duelProfile(setup.user, gift, opponents?.marker, opponents?.keeper)
     duel.field.style = style
     m.duel = duel
   }
+  preparePlan(world, report)
   fixture.status = 'live'
   fixture.homeGoals = 0
   fixture.awayGoals = 0

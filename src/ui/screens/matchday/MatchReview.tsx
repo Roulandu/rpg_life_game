@@ -1,3 +1,5 @@
+import { NextPlay } from './NextPlay'
+import { ComicFrame } from '../ComicFrame'
 import { Spotlight } from './Spotlight'
 import { matchImpact, stadiumCaption, userEntryMinuteOf } from '../../../domain'
 import type { Club, MatchReport, WorldState } from '../../../domain'
@@ -27,6 +29,7 @@ export function MatchReview({ world, club, match }: { world: WorldState; club: C
   return (
     <>
       <ScoreCard match={match} clubId={club.id} stadium={stadium} liveMinute={null} />
+      <Interview world={world} match={match} />
       <Spotlight world={world} match={match} />
       <GrowthReceipt world={world} match={match} />
       <TurningPoint world={world} match={match} />
@@ -107,11 +110,28 @@ function GrowthReceipt({ world, match }: { world: WorldState; match: MatchReport
     {key && <p>{key.minute}′ {key.outcome?.textZh}</p>}
     {result.changes.map(line => <p key={line}>{line}</p>)}
     <p className="font-semibold text-teal">{result.starred ? '实战高光 +1 · ' : ''}后天觉醒 {g.stars} / 3</p>
-    <p>{g.stars < 3 ? '下一步 · 争取位置贡献并拿到 7.5 分。' : '下一步 · 选择已学招式作为特训目标，在关键时刻试试进化路线。'}</p>
+    <p>{nextStar(g.stars, result.starred, match.userRating)}</p>
   </section>
+}
+
+function nextStar(stars: number, earned: boolean, rating?: number | null) {
+  if (stars >= 3) return '下一步 · 选择已学招式作为特训目标，在关键时刻试试进化路线。'
+  if (earned) return '再拿 ' + (3 - stars) + ' 次实战高光，就能解锁后天觉醒。'
+  if ((rating ?? 0) >= 7.5) return '评分已经达标，下一场再争取一次位置贡献。'
+  return '下一步 · 争取位置贡献并拿到 7.5 分。'
 }
 
 function definingMoment(match: MatchReport) {
   return match.keyMoments?.find(m => m.outcome?.goal || m.outcome?.assist) ??
     match.keyMoments?.find(m => m.outcome?.success)
+}
+
+function Interview({ world, match }: { world: WorldState; match: MatchReport }) {
+  const story = world.office?.pitch?.memories.find(m => m.match === match.fixtureId && m.season === match.season)
+  if (!story) return null
+  return <><section className="panel-ink mb-3 flex min-h-44 flex-col justify-end rounded-2xl p-4">
+    <ComicFrame scene={match.userPlayed ? 'interview' : 'bench'} focus="xMidYMin" />
+    <span className="comic-kicker">{match.userPlayed ? '终场哨后' : '替补席'}　/　{match.homeGoals} – {match.awayGoals}</span>
+    <p className="mt-2 max-w-[75%] text-sm font-bold leading-6">{story.response}</p>
+  </section><NextPlay world={world} memory={story} /></>
 }

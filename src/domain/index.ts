@@ -286,3 +286,4 @@ export { controlWindow, parseTouch, awakening, actionFamily, gifts, talentChoice
 export { academyTrial, awaitingDebut } from './academy'
 export { gameLine, stageLabel, matchStakes, clubIdentity, seasonTurns, type GameRecord } from './chronicle'
 export { veteran, primePaths, inheritedLesson, type PrimeRoute } from './prime'
+export { plans, aimedOption, strikeFamily, type PitchStory, type MatchMemory, type Route, type ControlMode } from './pitchStory'

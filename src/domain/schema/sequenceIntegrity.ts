@@ -1,3 +1,4 @@
+import { aimedOption, plans } from '../pitchStory'
 import { styleSchema } from '../mastery'
 import { gifts } from '../duel'
 import type { KeyMoment, MatchReport } from '../matchTypes'
@@ -45,12 +46,22 @@ function validPath(m: KeyMoment, report: MatchReport) {
 }
 
 function ordinary(m: KeyMoment) {
-  return !m.outcome?.optionId?.startsWith('seq:')
+  const result = m.outcome
+  if (!result) return true
+  const id = result.optionId
+  if (typeof id !== 'string' || id.startsWith('seq:')) return false
+  if (!id.includes('@')) return true
+  const option = aimedOption(m, id)
+  if (!option) return false
+  const success = m.roll < option.successChance
+  return result.success === success && result.goal === (success && !!option.goalOnSuccess) &&
+    result.assist === (success && !!option.assistOnSuccess)
 }
 
 export function validSequences(report?: MatchReport | null) {
   if (!report?.keyMoments) return true
   if (!Array.isArray(report.keyMoments)) return false
+  if (report.keyMoments.some(m => m.plan !== undefined && !Object.hasOwn(plans, m.plan))) return false
   const slots = sequenceSlots(report)
   if (!validCarry(slots)) return false
   return report.keyMoments.every(m => m.sequence === undefined
@@ -61,6 +72,6 @@ export function validSequences(report?: MatchReport | null) {
 function validCarry(slots: KeyMoment[]) {
   if (slots[0]?.duel?.field?.carry) return false
   const second = slots[1]?.duel?.field
-  if (second && second.carry !== (slots[0].outcome ? sequenceView(slots[0])?.spirit : 0)) return false
+  if (second && second.carry !== (slots[0].outcome ? sequenceView(slots[0])?.spirit ?? 0 : 0)) return false
   return true
 }

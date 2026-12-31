@@ -45,8 +45,8 @@ export function actionFamily(id: string) {
   const key = id.split(':')[2]
   if (key === 'master') return 'vision'
   if (['shoot', 'rebound', 'long', 'arc', 'masterShot'].includes(key)) return 'ice'
-  if (['combine', 'split', 'square', 'launch', 'layoff', 'reset'].includes(key)) return 'vision'
-  if (['dribble', 'press', 'masterRun'].includes(key)) return 'burst'
+  if (['link', 'safe', 'combine', 'split', 'square', 'launch', 'layoff', 'reset'].includes(key)) return 'vision'
+  if (['solo', 'dribble', 'press', 'masterRun'].includes(key)) return 'burst'
   return 'shield'
 }
 
@@ -58,7 +58,7 @@ export function touchTarget(m: KeyMoment, id: string) {
   const boost = gift === family || (gift === 'late' && m.minute >= 80)
   const mastery = masteryBonus(m.duel?.field?.style, family)
   const x = family === 'ice' ? 39 : rng.int(21, 39)
-  const y = { ice: 23, vision: 42, burst: 53, shield: 57 }[family]
+  const y = { ice: id.startsWith('kick:') ? 17 : 23, vision: 42, burst: 53, shield: 57 }[family]
   return { x: rng.chance(0.5) ? x : 100 - x, y, radius: 4 + mastery + Math.round(skill / 15) + (boost ? 4 : 0), boost }
 }
 
@@ -106,9 +106,10 @@ function execution(m: KeyMoment, id: string, aim: Touch) {
   const read = w.covered && !bends && !countersPress(m, id)
   const delta = (strong ? 0.03 : -0.07) + (clean ? 0.05 : -0.08) + (bends ? 0.02 : -0.03)
   const balance = (skill - w.pressure) / 500 - Math.max(0, 55 - m.duel!.field!.fitness) / 450
-  const text = [strong ? '力度合适' : '力度偏差', clean ? '时机正好' : '错过时机',
-    read ? '对手觉醒封线' : bends ? '绕开防线' : '弧线偏移'].join(' · ')
-  return { delta: delta + balance - (read ? 0.13 : 0), text: ' · ' + text }
+  const when = aim.timing < w.timing ? '时机过早' : '时机过晚'
+  const notes = [!strong && '力度偏差', clean ? '时机合适' : when, read && '对手觉醒封线', !bends && '弧线偏移']
+  const text = notes.filter(Boolean).map(note => ' · ' + note).join('')
+  return { delta: delta + balance - (read ? 0.13 : 0), text }
 }
 
 export const awakening = {
@@ -146,11 +147,19 @@ function precision(m: KeyMoment, base: KeyMomentOption, aim: Touch) {
   return { quality, touch }
 }
 
+function directionLabel(m: KeyMoment, touch: string) {
+  const role = m.duel?.field?.role
+  if (role !== 'GK' && role !== 'DEF') return touch
+  if (touch === '精准') return '精准选边'
+  return touch === '擦边' ? '方向稍偏' : '方向偏离'
+}
+
 function aimedResult(m: KeyMoment, base: KeyMomentOption, id: string, aim: Touch, active: number) {
   const { quality, touch } = precision(m, base, aim)
   const extra = aim.advanced ? execution(m, base.id, aim) : { delta: aim.awake ? 0.22 : 0, text: '' }
   const o = awakened(m, base, active > 0 || (aim.advanced && aim.awake))
   const prefix = !aim.advanced && aim.awake ? '觉醒 · ' : ''
-  const labelZh = prefix + touch + ' · ' + o.labelZh + extra.text
+  const grade = directionLabel(m, touch)
+  const labelZh = prefix + grade + ' · ' + o.labelZh + extra.text
   return { ...o, id, labelZh, successChance: bounded(o.successChance + quality + extra.delta) }
 }

@@ -13,5 +13,5 @@ export function settleSpirit(report: MatchReport, m: KeyMoment, user: Player, do
 }
 
 function nextDuel(report: MatchReport, m: KeyMoment) {
-  return report.keyMoments?.find(item => item !== m && !item.outcome && item.duel?.field)?.duel?.field
+  return report.keyMoments?.find(item => item !== m && !item.outcome && item.sequence && item.duel?.field)?.duel?.field
 }

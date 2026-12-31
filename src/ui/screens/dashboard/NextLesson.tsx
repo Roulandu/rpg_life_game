@@ -1,3 +1,6 @@
+import { ControlSwitch } from '../matchday/DuelModes'
+import { selectionAdvice } from '../../../store'
+import { positionGroup, plans } from '../../../domain'
 import { Link } from 'react-router-dom'
 import { awaitingDebut, moveById, overall, type WorldState } from '../../../domain'
 import { careerOffers } from '../../../store'
@@ -36,7 +39,28 @@ function progress(w: WorldState) {
 
 export function NextLesson({ world }: { world: WorldState }) {
   const tip = nextLesson(world)
+  const story = world.office?.pitch
+  if (story?.trial && !world.retired && !world.pendingDayPlan) return <PitchAdvice world={world} />
   return tip && <Link className="mb-3 block rounded-xl bg-teal/10 p-3 text-sm font-semibold text-accent" to={tip[0]}>
     {tip[1]} →
   </Link>
+}
+
+function PitchAdvice({ world: w }: { world: WorldState }) {
+  const p = w.office!.pitch!
+  const a = selectionAdvice(w)
+  const peer = w.players[a.rivalId ?? '']
+  const last = p.memories[0]
+  const user = w.players[w.playerId]
+  const gap = Math.max(0, -9 - a.score)
+  return <section className="mb-3 rounded-xl border border-line bg-card p-3 text-sm">
+    {p.route && p.club === w.clubId && <strong className="text-accent">{['GK', 'DEF'].includes(positionGroup(user.position)) ? { link: '约定 · 协防包夹', solo: '约定 · 抢先出击', safe: '约定 · 守住位置' }[p.route] : plans[p.route][2]} · {w.players[p.partner ?? '']?.nameZh}</strong>}
+    {last && <p className="mb-2 leading-6">{last.response}</p>}
+    {user.injury ? <p>还需恢复 {user.injury.daysLeft} 天。加练延期，可以先看录像。</p> :
+      <p className="text-xs leading-5 text-muted">{peer && '同位置竞争 · ' + peer.nameZh + '。'}
+        {gap > 0 ? '距竞争首发还差 ' + gap.toFixed(1) + ' 分。' : '已进入首发竞争区间。'}
+        {user.fitness < 45 ? '先恢复体能。' : '提升锐度和球队风格契合度。'}下次比赛开球前重新评估。</p>}
+    <Link to="/game?plan=1" className="inline-flex min-h-11 items-center font-bold text-accent">调整训练与恢复 →</Link>
+    <ControlSwitch />
+  </section>
 }

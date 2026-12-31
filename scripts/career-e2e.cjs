@@ -118,7 +118,7 @@ async function run() {
   try {
     const base = new URL(target || server.resolvedUrls.local[0]).href
     browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH })
-    for (const width of [360, 390, 768, 1440]) await walk(browser, width, base)
+    for (const width of [360, 375, 390, 768, 1440]) await walk(browser, width, base)
     for (const width of [360, 1440]) await journey(browser, base, width)
   } finally {
     await browser?.close()

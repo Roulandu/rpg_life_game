@@ -100,7 +100,7 @@
     "family": "defending",
     "rarity": "rare",
     "positions": ["DEF", "MID", "GK"],
-    "targets": ["duel:contain", "headerDuel:block"],
+    "targets": ["duel:contain", "headerDuel:block", "save:position"],
     "levels": [
       { "level": 1, "minOverall": 48, "costExp": 26, "chanceDelta": 0.016, "riskDelta": 0.022, "basisZh": "该站的位置绝不躲" },
       { "level": 2, "minOverall": 60, "costExp": 54, "chanceDelta": 0.036, "riskDelta": 0.032, "basisZh": "把射门挡成角球" },

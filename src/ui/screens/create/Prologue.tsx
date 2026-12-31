@@ -1,3 +1,6 @@
+import { ComicFrame } from '../ComicFrame'
+import { DuelReplay } from '../matchday/DuelReplay'
+import { NetCam } from '../matchday/NetCam'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { academyTrial, gifts, sequenceView, talentChoices, type Gift, type KeyMoment } from '../../../domain'
@@ -51,12 +54,27 @@ function Signing({ preview, sign }: { preview: Preview; sign: (id: string) => vo
 function Scout({ m, rival }: { m: KeyMoment; rival?: string }) {
   const { last, history } = sequenceView(m)!
   const goal = last?.success && (last.option.goalOnSuccess || last.option.assistOnSuccess)
-  const advice = goal ? '终结果断，可以尝试冲击强队。' : '先争取上场时间，下次试试传切拉开空当。'
+  const advice = scoutLine(m)
+  const result = goal ? '2 – 2' : '1 – 2'
   return <section aria-live="polite" className="card space-y-2 p-4">
+    <DuelReplay moment={m} />
+    <div className="score-reveal">
+      {goal && <NetCam home shot={last?.option.id} />}
+      <strong className="text-xl font-black italic">终场比分　{result}</strong>
+    </div>
+    <div className="scout-reveal">
     <h2 className="font-bold">{rival ? '对阵' + rival + ' · 试训结束' : '球探评价'}</h2>
     <p className="text-sm text-muted">{history.join(' → ')}</p>
-    <p>{advice}无论结果如何，都能签约。</p>
+    <p>{advice}无论结果如何，都能签约。</p></div>
   </section>
+}
+
+function scoutLine(m: KeyMoment) {
+  const last = sequenceView(m)!.last!
+  if (last.success && last.option.assistOnSuccess) return '你看见了空当，也等到了队友启动。'
+  if (last.success && last.option.goalOnSuccess) return '门将刚挪了一步，你就出脚了。'
+  if (m.duel?.field?.role === 'GK') return '封住角度以后，别急着把球送出去。'
+  return last.success ? '先稳住球权，再等下一次机会。' : '再早半步观察队友，试试换条路线。'
 }
 
 export function Prologue() {
@@ -85,14 +103,15 @@ export function Prologue() {
   return <main className="app-shell mx-auto max-w-xl space-y-4 px-4 py-6">
     <nav className="flex justify-between"><Link className="btn-ghost" to="/">返回标题</Link>
       <Link className="btn-secondary" to="/create">跳过引导 · 自由建角</Link></nav>
-    <header className="space-y-2 rounded-2xl bg-[#0b2630] p-5 text-white">
-      <p className="text-xs font-bold text-lime-200">青训序章　/　{preview ? '决选' : '初试'}　·　{done ? '终场' : '80′　1 – 2'}</p>
+    <header className="panel-ink flex min-h-36 flex-col justify-end gap-1 rounded-2xl p-4">
+      <ComicFrame scene={preview ? 'academy' : 'tunnel'} focus="xMidYMin" />
+      <p className="comic-kicker">青训序章　/　{preview ? '决选' : '初试'}　·　{done ? '终场' : '80′　1 – 2'}</p>
       <h1 className="text-2xl font-black">{preview ? '宿敌登场 · ' + preview.rival.name : '最后十分钟，追平比分'}</h1>
-      <p className="text-sm">{preview ? '用刚选的天赋，试试自己的位置。' : '先选一条进攻路线，再点亮圈触球。失手也有机会。'}</p>
+      <p className="max-w-[72%] text-sm">{preview ? '用刚选的天赋，试试自己的位置。' : '看准队友的跑位，选招后瞄准亮圈。'}</p>
     </header>
     {done ? <>
       <Scout m={m} rival={preview?.rival.name} />
-      {preview ? <Signing preview={preview} sign={sign} /> : <ChooseStyle draft={draft} next={next} />}
+      <div className="scout-reveal space-y-4">{preview ? <Signing preview={preview} sign={sign} /> : <ChooseStyle draft={draft} next={next} />}</div>
     </> : <SequenceChoices key={m.id} moment={m} practice acting={false} choose={(_, id) => record([...path, id])} />}
   </main>
 }

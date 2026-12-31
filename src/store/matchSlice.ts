@@ -115,7 +115,7 @@ async function resolveKeyMoment(
   const saveId = get().saveId
   if (!world || !saveId || get().busy) return
   const next = structuredClone(world)
-  const report = applyKeyMomentChoice(next, momentId, optionId, { advance: false })
+  const report = applyKeyMomentChoice(next, momentId, optionId, { advance: false, directed: true })
   if (!report) {
     set({ error: '这个关键回合已经结束，或选项无效。' })
     return

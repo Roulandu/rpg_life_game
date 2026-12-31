@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { parseTouch, sequenceView, actionFamily, type KeyMoment } from '../../../domain'
+import { strikeFamily, parseTouch, sequenceView, actionFamily, type KeyMoment } from '../../../domain'
+import { CrossFlight } from './AerialRead'
+import { backLine } from './ReadPlay'
 import { Ground } from './DuelPitch'
 
 function useFlight() {
@@ -33,7 +35,20 @@ function trajectory(id: string, t: number) {
   return { x: 270 + (x * 5 - 270) * travel + (curve - 50) * 4 * t * (1 - t), y: ground - lift, ground, r: 9 / depth }
 }
 
-function Flight({ id, success, awake }: { id: string; success: boolean; awake: boolean }) {
+function impact(special: boolean, success: boolean, keeper: boolean) {
+  const label = success ? (keeper ? '封住来球' : '撕开防线') : '遭遇反制'
+  return (special ? '绝技' : '觉醒') + ' · ' + label
+}
+
+export function isDistribution(id: string) {
+  return /:(launch|reset)(@|$)/.test(id)
+}
+
+function incoming(keeper: boolean, id: string, defense?: boolean) {
+  return (keeper || defense) && !isDistribution(id)
+}
+
+function Flight({ id, success, awake, keeper, defense, penalty, solo }: { solo?: boolean; penalty?: boolean; defense?: boolean; id: string; success: boolean; awake: boolean; keeper: boolean }) {
   const time = useFlight()
   const [hidden, hide] = useState(false)
   if (hidden) return null
@@ -42,17 +57,22 @@ function Flight({ id, success, awake }: { id: string; success: boolean; awake: b
   const zoom = 1 + Math.sin(t * Math.PI) * (awake || special ? 0.35 : 0.12)
   const end = trajectory(id, 1)
   const ball = trajectory(id, t)
+  if (incoming(keeper, id, defense)) {
+    ball.x = 266 + (end.x - 266) * t
+    ball.y = 117 + (end.y - 117) * t
+    ball.ground = ball.y + 10
+  }
   const color = awake ? '#ffcf47' : '#baffef'
   const trail = Array.from({ length: 12 }, (_, i) => trajectory(id, Math.max(0, t - i * 0.026)))
   return <div><svg className="my-2 w-full rounded-xl" role="img" aria-label={awake ? '觉醒触球回放' : '触球回放'} viewBox="0 0 500 310">
     <g transform={'translate(' + 250 * (1 - zoom) + ' ' + ball.y * (1 - zoom) + ') scale(' + zoom + ')'}>
-    <Ground motion={{ id, success, t, x: end.x, y: end.y }} />
+    <Ground solo={solo} penalty={penalty} defense={defense} keeper={keeper} motion={{ id, success, t, x: end.x, y: end.y }} />
     {(awake || special) && <g stroke="#ffdd60" strokeWidth="4" opacity=".7">
       {Array.from({ length: 18 }, (_, i) =>
         <path key={i} d={'M' + i * 30 + ' 310l' + (ball.x - i * 30) * 0.32 + ' -42'} />)}
     </g>}
     <ellipse cx={ball.x} cy={ball.ground + ball.r} rx={ball.r * 1.2} ry="3" fill="#012c2a" opacity=".6" />
-    {trail.map((b, i) => <circle key={i} cx={b.x} cy={b.y} fill={color} opacity={(12 - i) / 17}
+    {!incoming(keeper, id, defense) && trail.map((b, i) => <circle key={i} cx={b.x} cy={b.y} fill={color} opacity={(12 - i) / 17}
       r={b.r * (awake ? 2.6 : 1.3) * (12 - i) / 12} />)}
     <circle cx={ball.x} cy={ball.y} r={ball.r} fill="white" stroke="#122538" strokeWidth="2" />
     <circle cx={ball.x} cy={ball.y} r={ball.r * 0.45} fill="#122538" />
@@ -60,7 +80,7 @@ function Flight({ id, success, awake }: { id: string; success: boolean; awake: b
     {(awake || special) && <g opacity={1 - t}>
       <path d="M0 17L386 6L343 62L0 72Z" fill="#101b30" />
       <text x="22" y="51" fontSize="28" fontWeight="900" fontStyle="italic" fill="#fff060">
-        {special ? '绝技' : '觉醒'} · {success ? '撕开防线' : '遭遇反制'}
+        {impact(special, success, keeper)}
       </text>
     </g>}
   </svg>
@@ -68,9 +88,35 @@ function Flight({ id, success, awake }: { id: string; success: boolean; awake: b
 }
 
 export function DuelReplay({ moment }: { moment: KeyMoment }) {
-  const id = moment.sequence?.at(-1)
-  if (!id?.includes('@')) return null
   const last = sequenceView(moment)?.last
-  if (!last) return null
-  return <Flight key={id} id={id} success={last.success} awake={last.option.labelZh.includes('觉醒 ·')} />
+  const id = moment.sequence?.at(-1) ?? strikeInput(moment)
+  const success = last?.success ?? moment.outcome?.success
+  if (success === undefined) return null
+  if (isAerial(moment, id)) {
+    return <HeaderReplay id={id} minute={moment.minute} success={success} />
+  }
+  return <RecordedTouch solo={moment.kind === 'oneOnOne'} penalty={moment.kind === 'penalty'} defense={backLine(moment)} id={id} success={success} keeper={moment.duel?.field?.role === 'GK'} />
+}
+
+function isAerial(moment: KeyMoment, id: string) {
+  return moment.kind === 'headerDuel' && (moment.sequence?.length ?? 0) <= 1 && parseTouch(id)
+}
+
+function HeaderReplay({ id, minute, success }: { id: string; minute: number; success: boolean }) {
+  const time = useFlight()
+  const { x, y } = parseTouch(id)!
+  return <CrossFlight stage={time * 2} side={minute % 2 ? 1 : -1} result={{ x: x * 5, y: y * 3.1, success }} />
+}
+
+function strikeInput(moment: KeyMoment) {
+  const option = moment.options.find(o => o.id === moment.outcome?.optionId.split('@')[0])
+  const input = moment.outcome?.optionId ?? ''
+  const strike = option && input.includes('@') ? 'kick:1:' + strikeFamily(moment, option) + '@' + input.split('@')[1] : ''
+  return strike
+}
+
+export function RecordedTouch({ id, success, keeper, defense, penalty, solo }: { solo?: boolean; penalty?: boolean; defense?: boolean; id: string; success: boolean; keeper: boolean }) {
+  const input = parseTouch(id)
+  if (!input) return null
+  return <Flight solo={solo} penalty={penalty} defense={defense} key={id} id={id} success={success} awake={input.awake} keeper={keeper} />
 }

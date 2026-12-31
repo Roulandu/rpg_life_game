@@ -6,7 +6,11 @@ import { Modal } from '../../components/Modal'
 export function CareerFilm({ world, close }: { world: WorldState; close: () => void }) {
   const [page, setPage] = useState(0)
   const [playing, setPlaying] = useState(true)
-  const chapters = careerFilm(world)
+  const reels = (world.office?.pitch?.memories ?? []).filter(m => m.minute).slice(0, 5).reverse()
+  const chapters = [...careerFilm(world), ...reels.map(m => ({
+    label: m.season + ' · 更衣室的记忆', title: m.minute + '′ ' + (world.clubs[m.club]?.nameZh ?? '球场'),
+    body: m.line + ' ' + m.response,
+  }))]
   const chapter = chapters[page]
   const last = page === chapters.length - 1
   useEffect(() => {

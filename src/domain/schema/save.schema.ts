@@ -166,6 +166,7 @@ export const worldSchema = z
   .refine(w => w.version < 19 || w.finance.statements !== undefined, { message: '缺少账单' })
   .refine(w => w.version < 18 || w.international !== undefined, { message: '缺少国际比赛记录' })
   .refine(w => w.version < 17 || w.office !== undefined, { message: '存档缺少职业记录' })
+  .refine(w => w.version < 68 || !!w.office?.pitch, { message: '缺少球场记忆' })
   .refine(w => w.version < 34 || Boolean(w.office?.publicity), { message: '缺少社交动态' })
   .refine(w => w.version < 61 || validHeritage(w as unknown as WorldState), { message: '传承档案与退役记录不符' })
   .refine(w => w.version < 60 || validFarewells(w as unknown as WorldState), { message: '告别赛名单或进度无效' })

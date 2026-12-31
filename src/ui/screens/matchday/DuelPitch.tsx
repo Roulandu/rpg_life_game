@@ -1,3 +1,7 @@
+import { AerialRead } from './AerialRead'
+import { KeeperRead } from './KeeperRead'
+import { isDistribution } from './DuelReplay'
+import { GoalLine, BackLine, backLine } from './ReadPlay'
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { Players, type Motion } from './DuelPlayers'
 import { controlWindow, actionFamily, touchTarget, type KeyMoment, type KeyMomentOption } from '../../../domain'
@@ -5,7 +9,15 @@ import { controlWindow, actionFamily, touchTarget, type KeyMoment, type KeyMomen
 type Point = { x: number; y: number }
 type Props = { moment: KeyMoment; option: KeyMomentOption; awake: boolean; submit: (id: string) => void }
 
-export function Ground({ motion }: { motion?: Motion }) {
+function encounter(penalty?: boolean, solo?: boolean) {
+  if (solo) return '单刀对决'
+  if (penalty) return '点球对决'
+}
+
+export function Ground({ motion, keeper, press, defense, penalty, solo }: { solo?: boolean; penalty?: boolean; defense?: boolean; motion?: Motion; keeper?: boolean; press?: boolean }) {
+  if (defense) return <BackLine motion={motion} />
+  if (keeper) return <GoalLine motion={motion} />
+  const duel = encounter(penalty, solo)
   return <>
     <rect width="500" height="310" fill="#102738" />
     <path d="M0 14L250 32L500 14V77H0Z" fill="#204258" />
@@ -17,10 +29,21 @@ export function Ground({ motion }: { motion?: Motion }) {
       <path d="M180 67V27H320V67" strokeWidth="5" />
       <path d="M183 39H317M183 52H317M202 28V66M225 28V66M250 28V66M275 28V66M298 28V66" opacity=".45" />
     </g>
-    <Players motion={motion} />
+    <g aria-label={duel}>
+      <Players motion={motion} press={press} penalty={!!duel} />
+    </g>
     {!motion && <path d="M236 197H262L249 208Z" fill="#dbff50" />}
     {!motion && <circle cx="270" cy="269" r="8" fill="white" stroke="#183748" strokeWidth="2" />}
   </>
+}
+
+
+function inside(p: Point) {
+  return p.x >= 0 && p.x <= 100 && p.y >= 0 && p.y <= 100
+}
+
+function powerFor(elapsed: number, base: number) {
+  return elapsed > 200 ? Math.min(100, Math.round(elapsed / 9)) : base
 }
 
 function point(e: PointerEvent<SVGSVGElement>) {
@@ -30,11 +53,35 @@ function point(e: PointerEvent<SVGSVGElement>) {
 
 const hints = { ice: '绕开门将，瞄准球门空侧', burst: '斜切，避开正面逼抢', shield: '提前封堵对手线路', vision: '把球送到队友前方' }
 
-export function DuelPitch({ moment, option, awake, submit }: Props) {
+function cue(keeper: boolean, id: string, kind: string) {
+  if (kind === 'headerDuel') return '盯住来球，抢在对手身前起跳'
+  if (kind === 'clearance') return '选择出球落点，把球送离危险区'
+  if (!keeper) return hints[actionFamily(id)]
+  return isDistribution(id) ? '抬头看接应，快发到空当' : '守住门线，滑向来球方向'
+}
+
+function needsRead(moment: KeyMoment, id: string) {
+  if (moment.kind === 'clearance' || isDistribution(id)) return false
+  return moment.duel?.field?.role === 'GK' || backLine(moment)
+}
+
+export function DuelPitch(props: Props) {
+  const { moment, option, awake, submit } = props
+  if (moment.kind === 'headerDuel' && !moment.sequence?.length) {
+    return <AerialRead key={option.id} moment={moment} id={option.id} awake={awake} submit={submit} />
+  }
+  if (needsRead(moment, option.id)) {
+    return <KeeperRead key={option.id} moment={moment} id={option.id} awake={awake} submit={submit} />
+  }
+  return <AimPitch {...props} />
+}
+
+function AimPitch({ moment, option, awake, submit }: Props) {
+  const keeper = moment.duel?.field?.role === 'GK'
   const t = touchTarget(moment, option.id)
   const [cursor, move] = useState({ x: 50, y: 86 })
   const w = controlWindow(moment, option.id)
-  const [advanced, expand] = useState(!!moment.sequence?.length && !!moment.duel?.field)
+  const [advanced, expand] = useState(false)
   const [settings, adjust] = useState([65, 50, 50])
   const [held, hold] = useState<number>()
   const pending = useRef<{ point: Point; elapsed: number } | null>(null)
@@ -46,15 +93,15 @@ export function DuelPitch({ moment, option, awake, submit }: Props) {
   const surface = usePitchSurface()
   const color = awake ? '#ffdb59' : '#daff52'
   function strike(p: Point, elapsed = 0) {
-    if (p.x < 0 || p.x > 100 || p.y < 0 || p.y > 100) return
+    if (!inside(p)) return
     const inputs = elapsed > 180 && advanced ? charge(elapsed, settings[2]) : settings
-    const values = advanced ? inputs : [w.power, w.timing, w.curve]
+    const values = advanced ? inputs : [powerFor(elapsed, w.power), w.timing, w.curve]
     const detail = moment.duel?.field ? ',' + values.join(',') : ''
     submit(option.id + '@' + p.x + ',' + p.y + detail + (awake ? '!' : ''))
   }
   const key = aimKeys(cursor, move, strike)
   return <div className="mt-2">
-    <p className="mb-2 text-sm font-bold">{hints[actionFamily(option.id)]}{t.boost && ' · 天赋生效'}</p>
+    <p className="mb-2 text-sm font-bold">{cue(keeper, option.id, moment.kind)}{t.boost && ' · 天赋生效'}</p>
     <svg ref={surface} viewBox="0 0 500 310" role="button" aria-label="瞄准目标，方向键移动，回车确认" tabIndex={0}
       className="block w-full touch-none cursor-crosshair rounded-xl focus-visible:ring-2 focus-visible:ring-teal"
       onKeyDown={key} onPointerDown={e => { pending.current = null; e.currentTarget.setPointerCapture(e.pointerId); hold(e.timeStamp); move(point(e)) }}
@@ -64,8 +111,8 @@ export function DuelPitch({ moment, option, awake, submit }: Props) {
         hold(undefined)
       }}
       onClick={release} onTouchEnd={release}>
-      <Ground />
-      <Lanes target={t} id={option.id} bend={advanced ? settings[2] - 50 : 0} />
+      <Ground solo={moment.kind === 'oneOnOne'} penalty={moment.kind === 'penalty'} defense={backLine(moment)} keeper={keeper} press={moment.pressureRead} />
+      {!keeper && <Lanes target={t} id={option.id} bend={advanced ? settings[2] - 50 : 0} />}
       <g stroke={color} fill={color}>
         <circle cx={t.x * 5} cy={t.y * 3.1} r={t.radius * 5} fillOpacity=".22" strokeWidth="3" />
         <circle cx={t.x * 5} cy={t.y * 3.1} r="5" />
@@ -83,7 +130,7 @@ export function DuelPitch({ moment, option, awake, submit }: Props) {
       {advanced && <ControlPad settings={settings} adjust={adjust} held={held}
         targets={[w.power, w.timing, w.curve]} />}
     </div>}
-    <p className="mt-1 text-xs leading-5 text-muted">拖动瞄准，松手出脚。也可直接点亮圈，或用方向键和回车。</p>
+    <p className="mt-1 text-xs leading-5 text-muted">拖动瞄准，按住蓄力，松手出脚。也可直接点亮圈，或用方向键和回车。</p>
   </div>
 }
 
@@ -130,6 +177,7 @@ function usePitchSurface() {
   const surface = useRef<SVGSVGElement>(null)
   useEffect(() => {
     const node = surface.current!
+    node.scrollIntoView?.({ block: 'nearest' })
     const suppressTap = (e: TouchEvent) => e.preventDefault()
     node.addEventListener('touchend', suppressTap, { passive: false })
     return () => node.removeEventListener('touchend', suppressTap)

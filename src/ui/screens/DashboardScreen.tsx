@@ -1,3 +1,4 @@
+import { VideoRoom, inVideoRoom } from './dashboard/VideoRoom'
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useGameStore } from '../../store'
@@ -26,6 +27,7 @@ export function DashboardScreen() {
   const [plannerOpen, setPlannerOpen] = useState(false)
 
   if (!world) return null
+  if (inVideoRoom(world)) return <div className="page-pad"><VideoRoom world={world} /></div>
   const data = buildDashboardData(world)
 
   return (

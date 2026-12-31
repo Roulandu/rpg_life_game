@@ -2,12 +2,12 @@ import { counterChoice, openPlay, scoutReport } from '../domain'
 import type { KeyMoment, MatchReport, WorldState } from '../domain'
 
 export function actions(m: KeyMoment) {
-  const id = m.outcome?.optionId
+  const id = m.outcome?.optionId.split('@')[0]
   const choice = m.options.find(o => o.id === id)
-  const sequence = m.sequence?.map(s => s.split(':')[2]) ?? []
-  const shot = choice?.goalOnSuccess || id === 'carry' || sequence.some(s => ['dribble', 'shoot'].includes(s))
+  const sequence = m.sequence?.map(s => s.split('@')[0].split(':')[2]) ?? []
+  const shot = choice?.goalOnSuccess || id === 'carry' || sequence.some(s => ['dribble', 'shoot', 'solo', 'masterShot', 'long'].includes(s))
   const pass = choice?.assistOnSuccess || ['simple', 'backPass', 'safeCross'].includes(id ?? '') ||
-    sequence.some(s => ['combine', 'launch', 'square', 'layoff'].includes(s))
+    sequence.some(s => ['combine', 'launch', 'square', 'layoff', 'link', 'split'].includes(s))
   return { shot: Number(!!shot && m.kind !== 'penalty'), pass: Number(!!pass) }
 }
 

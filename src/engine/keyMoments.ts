@@ -199,7 +199,12 @@ function settleFinalMoment(settlement: MomentSettlement): MatchReport {
 }
 
 export interface ResolveKeyMomentOptions {
+  directed?: boolean
   advance?: boolean
+}
+
+function markInput(w: WorldState, m: KeyMoment, options: ResolveKeyMomentOptions) {
+  if (options.directed && w.office?.pitch?.trial) m.directed = true
 }
 
 export function resolveKeyMoment(
@@ -211,6 +216,7 @@ export function resolveKeyMoment(
   const prepared = prepareMoment(world, momentId, optionId)
   if (!prepared) return null
   const { report, moment, choice, user } = prepared
+  markInput(world, moment, options)
   const play = advanceSequence(report, moment, choice, userSideOf(report, world))
   settleSpirit(report, moment, user, !!play)
   if (moment.sequence?.length && world.fixtures[report.fixtureId]) world.fixtures[report.fixtureId].report = report

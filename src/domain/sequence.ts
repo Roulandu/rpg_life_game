@@ -1,3 +1,4 @@
+import { plans } from './pitchStory'
 import { styleFamily } from './mastery'
 import { moveById } from './moveQueries'
 import { controlWindow, manualChoice, parseTouch } from './duel'
@@ -63,10 +64,24 @@ function techniqueRoute(stage: Stage, family: string, label: string, chance: num
   return []
 }
 
+function planMove(m: KeyMoment, stage: Stage): Move[] {
+  if (!m.plan || !['attack', 'defend'].includes(stage)) return []
+  const id = m.plan
+  const label = plans[id][2]
+  if (stage === 'defend') {
+    if (id === 'link') return [[id, '约定 · 协防包夹', 0.72, 'counter', 'press', '和队友合围抢下球', '补位慢了一步']]
+    if (id === 'solo') return [[id, '约定 · 抢先出击', 0.58, 'counter', 'press', '抢先控制来球', '被对手晃过']]
+    return [[id, '约定 · 守住位置', 0.86, 'counter', 'press', '守住了角度', '没能封住角度']]
+  }
+  if (id === 'link') return [[id, label, 0.77, 'finish', 'press', '斜插的队友送回皮球', '传球被拦截']]
+  if (id === 'solo') return [[id, label, 0.68, 'finish', 'press', '虚晃后切入禁区', '被识破意图']]
+  return [[id, label, 0.9, 'counter', 'press', '回传稳住球权', '回传被截']]
+}
+
 function available(m: KeyMoment, stage: Stage) {
   const field = m.duel?.field
   if (!field) return moves[stage]
-  const extra = field.fitness >= 35 ? special(m, stage) : []
+  const extra = [...planMove(m, stage), ...(field.fitness >= 35 ? special(m, stage) : [])]
   if (stage !== 'attack') return [...moves[stage], ...extra]
   const arc = field.technique && field.fitness >= 35 && !field.style
   return [...moves.attack, ...routes.slice(0, arc ? 3 : 2), ...extra]
@@ -131,6 +146,7 @@ function optionFor(m: KeyMoment, move: Move, step: number): KeyMomentOption {
   if (key.startsWith('master') && m.duel?.field?.style?.signature) option.signature = true
   readSpace(m, option, key)
   counterChoice(option, m.scout)
+  if (m.pressureRead) counterChoice(option, -8)
   return option
 }
 

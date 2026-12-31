@@ -39,8 +39,19 @@ export function keepAppointment(w: WorldState, person: Relationship) {
     remember(w, person, { kind: '对话', weight: 2, text: '赛前收到家人的鼓励', reply: '放开去踢。无论结果如何，我们都支持你。' })
     return text + '。家人说，放开去踢。'
   }
+  if (resting(w, person)) {
+    bond.due = weekIndex(w) + 1
+    const text = '加练延期，今天一起看录像。等你康复再上场。'
+    remember(w, person, { kind: '约定', weight: 2, text, reply: '先把伤养好，我等你。' })
+    return text
+  }
+  return meet(w, person)
+}
+
+function meet(w: WorldState, person: Relationship) {
+  const bond = connection(w, person)
   const topic = appointment(w, person)
-  const kept = bond.due !== undefined && bond.due >= weekIndex(w)
+  const kept = (bond.due ?? -1) >= weekIndex(w)
   const text = kept ? '兑现约定，' + topic : '约定下周' + topic
   const p = w.players[w.playerId]
   const morale = p.morale
@@ -57,12 +68,20 @@ export function keepAppointment(w: WorldState, person: Relationship) {
   return kept ? result : '与' + person.nameZh + '谈心，' + result
 }
 
+function resting(w: WorldState, r: Relationship) {
+  return r.role === 'teammate' && !!(w.players[w.playerId].injury || w.players[r.id.slice('rel:teammate:'.length)]?.injury)
+}
+
 export function reviewPromises(w: WorldState) {
   const office = w.office!
   if (office.statement && office.statement.expires <= weekIndex(w)) delete office.statement
   for (const person of Object.values(w.relationships)) {
     const bond = office.connections?.[contactKey(person, w.clubId)]
     if (!bond?.due || bond.due > weekIndex(w)) continue
+    if (resting(w, person)) {
+      bond.due = weekIndex(w) + 1
+      continue
+    }
     delete bond.due
     if (person.role === 'family') continue
     const { trust, tension } = person

@@ -1,3 +1,4 @@
+import { ComicFrame } from '../ComicFrame'
 import { ChevronRight, Plus } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useGameStore } from '../../../store'
@@ -13,8 +14,9 @@ export function TitleHero() {
   const currentSummary = world ? saves.find((save) => save.id === saveId) : null
 
   return (
-    <section className="tunnel flex min-h-[25rem] flex-col justify-end rounded-3xl p-5 lg:min-h-[32rem] lg:p-8">
-      <p className="mb-3 text-xs font-bold tracking-[.22em] text-lime-200">PITCH LIFE　/　球员生涯</p>
+    <section className="panel-ink comic-cover flex flex-col justify-end">
+      <ComicFrame scene="tunnel" focus="xMaxYMin" />
+      <p className="comic-kicker mb-3">PITCH LIFE　/　球员生涯</p>
       <h1 className="text-4xl font-black leading-tight tracking-tight lg:text-5xl">
         走出通道，<br />轮到你上场。
       </h1>

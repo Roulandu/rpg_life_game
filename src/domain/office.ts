@@ -1,3 +1,4 @@
+import { pitchSchema, type ControlMode, type Route } from './pitchStory'
 import { primeSchema, type PrimeRoute } from './prime'
 import { gameRecord } from './chronicle'
 import { growthSchema } from './mastery'
@@ -82,6 +83,7 @@ export const officeSchema = z.object({
   behavior: behaviorSchema.optional(),
   rival: rivalSchema.optional(),
   heritage: heritageSchema.optional(),
+  pitch: pitchSchema.optional(),
   prime: primeSchema.optional(),
   farewells: farewellSchema.optional(),
   wall: wallSchema.optional(),
@@ -119,6 +121,7 @@ export type CareerOffice = z.infer<typeof officeSchema>
 
 export function newOffice(): CareerOffice {
   return {
+    pitch: { mode: 'assist', memories: [] },
     heritage: { ancestors: [] }, prime: [],
     farewells: [], wall: [], signature: {},
     retraining: { known: [], trials: [], changes: [] },
@@ -127,6 +130,9 @@ export function newOffice(): CareerOffice {
 }
 
 export type CareerAction =
+  | { type: 'nextPlay'; match: string; route: Route }
+  | { type: 'gamePlan'; route: Route }
+  | { type: 'controlMode'; mode: ControlMode }
   | { type: 'farewell'; host: string; guests: string[] }
   | { type: 'exhibition'; host: string; step: number; id: import('./farewell').FarewellChoice }
   | { type: 'legend'; id: import('./legendWall').Ceremony }

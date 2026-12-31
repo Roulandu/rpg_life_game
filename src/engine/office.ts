@@ -1,3 +1,4 @@
+import { setGamePlan } from './pitchStory'
 import { claimPrime, studyLegacy } from './prime'
 import { playFarewell, startFarewell } from './farewell'
 import { legendAction } from './legendWall'
@@ -34,7 +35,8 @@ function socialize(w: WorldState, action: CareerAction): string | null {
   const key = w.season + ':' + w.week
   if (o.socialWeek === key || !('id' in action)) return null
   const p = w.players[w.playerId]
-  const support = action.type !== 'interview' && w.relationships[action.id]?.role === 'family'
+  const personRole = w.relationships[action.id]?.role
+  const support = action.type !== 'interview' && (personRole === 'family' || (!!p.injury && personRole === 'teammate'))
   if (!support && p.fitness < 10) return null
   const text = conversation(w, action)
   if (!text) return null
@@ -94,6 +96,8 @@ function dispatch(w: WorldState, action: CareerAction) {
 }
 
 export function careerAction(w: WorldState, action: CareerAction): string | null {
+  if (action.type === 'nextPlay') return setGamePlan(w, action)
+  if (action.type === 'controlMode' || action.type === 'gamePlan') return setGamePlan(w, action)
   if (action.type === 'legacyPath') return chooseLegacy(w, action.id)
   if (action.type === 'farewell') return startFarewell(w, action.host, action.guests)
   if (action.type === 'exhibition') return playFarewell(w, action)

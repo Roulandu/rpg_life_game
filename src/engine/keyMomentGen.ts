@@ -12,7 +12,7 @@ import type { OpponentPair } from './data/scoreChance'
 function kindPool(player: Player): KeyMomentKind[] {
   switch (positionGroup(player.position)) {
     case 'GK':
-      return ['save', 'save', 'clearance', 'headerDuel']
+      return ['save', 'save', 'clearance', 'save']
     case 'DEF':
       return ['duel', 'duel', 'clearance', 'headerDuel', 'clearance', 'cross', 'freeKick']
     case 'MID':

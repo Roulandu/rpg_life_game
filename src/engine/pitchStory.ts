@@ -1,0 +1,162 @@
+import { positionGroup, plans, type CareerAction, type KeyMoment, type MatchMemory, type MatchReport, type WorldState } from '../domain'
+
+type Command = Extract<CareerAction, { type: 'controlMode' | 'gamePlan' | 'nextPlay' }>
+
+export function setGamePlan(w: WorldState, action: Command) {
+  const p = w.office?.pitch
+  if (!p || w.retired) return null
+  if (action.type === 'controlMode') return changeMode(w, action.mode)
+  if (!p.trial || p.route || !Object.hasOwn(plans, action.route)) return null
+  if (action.type === 'nextPlay') return nextPlay(w, action)
+  if (w.lastMatch) return null
+  if (action.route === 'link' && !p.partner) return null
+  p.route = action.route
+  return '首战战术 · ' + plans[p.route][0]
+}
+
+function changeMode(w: WorldState, mode: 'manual' | 'assist' | 'auto') {
+  if (!['manual', 'assist', 'auto'].includes(mode)) return null
+  w.office!.pitch!.mode = mode
+  return '已记住比赛操作方式'
+}
+
+function nextPlay(w: WorldState, action: Extract<Command, { type: 'nextPlay' }>) {
+  const p = w.office!.pitch!
+  const latest = p.memories[0]
+  if (p.club !== w.clubId || !latest || latest.next || latest.match !== action.match) return null
+  if (w.lastMatch?.status !== 'final' || w.lastMatch.fixtureId !== latest.match) return null
+  if (action.route === 'link' && !w.clubs[w.clubId].squadIds.includes(p.partner ?? '')) return null
+  latest.next = p.route = action.route
+  return '下场约定 · ' + plans[p.route][0]
+}
+
+function present(w: WorldState, r: MatchReport) {
+  const id = w.office?.pitch?.partner
+  const side = r.homeId === w.clubId ? 'home' : 'away'
+  return id && r.lineups?.[side].some(p => p.id === id) ? w.players[id] : undefined
+}
+
+export function preparePlan(w: WorldState, r: MatchReport) {
+  const story = w.office?.pitch
+  if (!story || w.international?.live?.tier) return
+  const last = story.memories.find(m => m.club === w.clubId && m.minute)
+  const role = positionGroup(w.players[w.playerId].position)
+  const defending = role === 'GK' || role === 'DEF'
+  const slot = r.keyMoments?.find(m => m.sequence &&
+    ['save', 'duel', 'headerDuel', 'clearance'].includes(m.kind) === defending)
+  if (!slot) return
+  setRoute(w, r, slot, last)
+}
+
+function setRoute(w: WorldState, r: MatchReport, slot: KeyMoment, last?: MatchMemory) {
+  const story = w.office!.pitch!
+  const route = story.club === w.clubId ? story.route : undefined
+  if (route && (route !== 'link' || present(w, r))) slot.plan = route
+  if (!last) return
+  if (last.reaction === 'press') slot.pressureRead = true
+  if (slot.plan) return
+  if (last.reaction === 'return' && present(w, r)) slot.plan = 'link'
+  if (last.reaction === 'retry') slot.plan = 'safe'
+}
+
+function highlight(r: MatchReport) {
+  const moments = r.keyMoments ?? []
+  return moments.find(m => m.plan && m.directed) ??
+    moments.find(m => m.outcome?.goal || m.outcome?.assist) ??
+    moments.find(m => m.directed && !m.outcome?.success) ?? moments.find(m => m.directed)
+}
+
+function reaction(w: WorldState, r: MatchReport, m?: KeyMoment): MatchMemory['reaction'] {
+  if (w.players[w.playerId].injury) return 'recover'
+  if (!r.userPlayed) return 'bench'
+  if (!r.userStarted && (r.userRating ?? 0) >= 8 && r.userGoals + r.userAssists) return 'break'
+  return playReaction(r, m)
+}
+
+function playReaction(r: MatchReport, m?: KeyMoment): MatchMemory['reaction'] {
+  if (r.keyMoments?.some(k => k.outcome?.goal && k.kind !== 'penalty')) return 'press'
+  if (r.userAssists || combined(m)) return 'return'
+  return m?.outcome && !m.outcome.success ? 'retry' : 'regular'
+}
+
+function combined(m?: KeyMoment) {
+  return m?.sequence?.some(s => /:(combine|link)(@|$)/.test(s)) && m.outcome?.success
+}
+
+const feedback = {
+  recover: '先养伤。下一堂课留在录像室，我们把这场球再看一遍。',
+  bench: '这次没能登场。下次定名单前，看看你和同位置球员的差距。',
+  break: '从替补席改变比赛，这份表现会计入下次选人。首发还要靠你争。',
+  press: '对方会盯紧你的射门。等第二个人扑过来，把球送到空当。',
+  return: '你送球的时机我记住了。下次一起出场，我先斜插。',
+  retry: '我们回训练场重来一次。先把球控制下来，再找下一步。',
+  regular: '下一次拿球前先回头看，别让身后的脚步声骗了你。',
+}
+
+function promise(w: WorldState, m?: KeyMoment) {
+  const story = w.office?.pitch
+  if (!m?.plan || !m.directed || story?.route !== m.plan || story.club !== w.clubId) return
+  const first = m.sequence?.[0]?.split('@')[0].split(':')[2]
+  if (m.plan === 'link' && first === 'split') return true
+  return first === m.plan
+}
+
+function judgement(memory: MatchMemory) {
+  if (memory.kept === undefined) return ''
+  if (!memory.kept) return memory.minute + '′ 你换了打法。'
+  return memory.minute + '′ 你按约定做了。' + (memory.success ? '' : '没打成也算数。')
+}
+
+function waiting(w: WorldState, state: MatchMemory['reaction']) {
+  if (state !== 'bench') return false
+  const prev = w.office!.pitch!.memories.find(m => m.club === w.clubId && m.reaction !== 'bench')
+  return prev?.next && prev.reaction === 'return'
+}
+
+function response(w: WorldState, r: MatchReport, memory: MatchMemory) {
+  const mate = present(w, r)
+  const lead = judgement(memory)
+  const state = memory.reaction
+  if (waiting(w, state)) {
+    return '教练：“你上次的配合和新约定我都记着。下轮健康、体能达到 45，就给你轮换时间。”'
+  }
+  if (state === 'return' && !mate) return '教练说，下一次留意队友的前插。'
+  const speaker = state === 'return' && mate ? mate.nameZh : w.clubs[w.clubId].coach.nameZh
+  if (memory.rotation && state === 'break') return speaker + '：“' + lead + '下次体能到 45，就给你轮换时间。首发还要再争。”'
+  return speaker + '：“' + lead + (state === 'return' ? partnerReply(w) : feedback[state]) + '”'
+}
+
+function partnerReply(w: WorldState) {
+  if (positionGroup(w.players[w.playerId].position) === 'DEF') return '下次你上抢，我来补你身后的空当。'
+  const keeper = w.players[w.playerId].position === 'GK'
+  const echo = w.office!.pitch!.memories[0]?.reaction === 'return'
+  const reply = keeper ? '我来护近角。拿稳了就找我，别急着开大脚。' : feedback.return
+  const next = echo ? '对方已经认出这条线了。下次我先往回撤，等你抬头再跑。' : reply
+  return next
+}
+
+export function recordPitchStory(w: WorldState, r: MatchReport) {
+  const story = w.office?.pitch
+  if (!story || r.status !== 'final' || w.international?.live?.tier) return
+  if (story.memories.some(m => m.match === r.fixtureId && m.season === w.season)) return
+  const m = highlight(r)
+  const memory = makeMemory(w, r, m)
+  memory.response = response(w, r, memory)
+  if (memory.kept !== undefined && story.club === w.clubId) delete story.route
+  story.memories.unshift(memory)
+  story.memories.splice(120)
+}
+
+function earnedRotation(r: MatchReport) {
+  return r.userPlayed && !r.userStarted && r.userGoals + r.userAssists >= 2 && (r.userRating ?? 0) >= 8
+}
+
+function makeMemory(w: WorldState, r: MatchReport, m?: KeyMoment): MatchMemory {
+  return {
+    match: r.fixtureId, season: w.season, club: w.clubId, minute: m?.minute ?? 0,
+    line: m?.outcome?.textZh ?? (r.userPlayed ? '全场结束' : '未登场'),
+    input: m?.outcome?.optionId, actor: present(w, r)?.id, response: '',
+    rotation: earnedRotation(r),
+    reaction: reaction(w, r, m), success: m?.outcome?.success, kept: promise(w, m),
+  }
+}

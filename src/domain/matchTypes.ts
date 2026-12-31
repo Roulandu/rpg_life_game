@@ -188,6 +188,9 @@ export interface KeyMoment {
   roll: number
   triggerZh?: string
   scout?: number
+  directed?: boolean
+  plan?: import('./pitchStory').Route
+  pressureRead?: boolean
   duel?: import('./duel').DuelProfile
   sequence?: string[]
   outcome?: KeyMomentOutcome

@@ -1,3 +1,4 @@
+import { recordPitchStory } from './pitchStory'
 import { archiveGame } from './chronicle'
 import { roleCredit, growthBefore, recordGrowth } from './growthReport'
 import { rewardControl } from './breakthrough'
@@ -97,9 +98,9 @@ function settleInjury(report: MatchReport): void {
   const from = userEntryMinuteOf(report)
   const last = report.events.reduce((t, e) => e.isUser ? Math.max(t, e.minute) : t, from + 1)
   const decision = report.keyMoments?.reduce((t, m) => Math.max(t, m.minute), last) ?? last
-  injury.minute = Math.min(90, decision)
+  injury.minute = Math.min(90, decision + 1)
   report.userMinutes = injury.minute - from
-  report.events.sort((a, b) => a.minute - b.minute)
+  report.events.sort((a, b) => a.minute - b.minute || Number(a === injury) - Number(b === injury))
 }
 
 function settleUser(ctx: FinalizeContext): boolean {
@@ -185,6 +186,15 @@ function settleLeagueContract({ fixture, report, world }: FinalizeContext, avail
   if (available) reviewPlayingTime(world, report)
 }
 
+function accountForSaves(w: WorldState, r: MatchReport) {
+  if (!r.stats || w.players[w.playerId].position !== 'GK') return
+  const saves = r.keyMoments?.filter(k => k.kind === 'save' && k.outcome?.success).length ?? 0
+  const home = r.homeId !== w.clubId
+  const line = home ? r.stats.home : r.stats.away
+  line.shotsOnTarget = Math.max(line.shotsOnTarget, saves + (home ? r.homeGoals : r.awayGoals))
+  line.shots = Math.max(line.shots, line.shotsOnTarget)
+}
+
 export function finalizeLiveMatch(world: WorldState): MatchReport | null {
   const report = world.lastMatch
   if (!report) return null
@@ -206,6 +216,7 @@ export function finalizeLiveMatch(world: WorldState): MatchReport | null {
   const before = growthBefore(user)
   const injured = separate ? settleCupUser(ctx) : settleUser(ctx)
   closeReport(ctx, injured)
+  accountForSaves(world, report)
   const game = matchSnapshot(world, report)
   offerSwap(world, report, game)
   awardMatchBall(world, report, game)
@@ -215,6 +226,7 @@ export function finalizeLiveMatch(world: WorldState): MatchReport | null {
   observe(world, report)
   recordRivalMatch(world, report)
   recordPartnership(world, report)
+  recordPitchStory(world, report)
   settleLeagueContract(ctx, available)
   finishTrial(world, report)
   rewardControl(world, report)

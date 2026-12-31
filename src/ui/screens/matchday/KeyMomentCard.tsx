@@ -1,3 +1,7 @@
+import { ReadPlay } from './ReadPlay'
+import { DuelPitch } from './DuelPitch'
+import { useDeepMatch } from './DuelModes'
+import { strikeFamily } from '../../../domain'
 import { useGameStore } from '../../../store'
 import { useState } from 'react'
 import { ChevronDown, FastForward, Sparkles } from 'lucide-react'
@@ -28,7 +32,7 @@ function OptionButton({ option, acting, onChoose, expanded }: {
       className="w-full rounded-xl border border-line bg-card-2 px-3 py-2.5 text-left transition hover:border-teal/60 disabled:opacity-60">
       <span className="flex items-center justify-between gap-2">
         <span className="text-sm font-semibold text-text">{option.labelZh}</span>
-        <span className="shrink-0 text-xs font-semibold tabular-nums text-accent">
+        <span hidden={!expanded} className="shrink-0 text-xs font-semibold tabular-nums text-accent">
           {successBasisText({ ...option, successBasisZh: undefined })}
         </span>
       </span>
@@ -43,6 +47,17 @@ function OptionButton({ option, acting, onChoose, expanded }: {
   )
 }
 
+function useInputMode() {
+  const fitness = useGameStore(s => s.world?.players[s.world.playerId].fitness)
+  const deep = useDeepMatch()
+  const manual = useGameStore(s => s.world?.office?.pitch?.mode === 'manual') || deep
+  return { fitness, manual }
+}
+
+function previewPitch(moment: KeyMoment, manual: boolean, shot?: KeyMomentOption) {
+  return manual && !moment.sequence && !shot && <ReadPlay moment={moment} />
+}
+
 export function KeyMomentCard({ active, acting, onChoose, onSkip }: {
   active: KeyMoment
   acting: boolean
@@ -50,7 +65,13 @@ export function KeyMomentCard({ active, acting, onChoose, onSkip }: {
   onSkip: () => void
 }) {
   const [expanded, setExpanded] = useState(false)
-  const fitness = useGameStore(s => s.world?.players[s.world.playerId].fitness)
+  const { fitness, manual } = useInputMode()
+  const [shot, setShot] = useState<KeyMomentOption>()
+  function take(id: string) {
+    const o = active.options.find(o => o.id === id)
+    if (!manual || !active.duel || !o || /^(duo|relay):/.test(id)) return onChoose(active.id, id)
+    setShot(o)
+  }
   const opening = !active.sequence?.length
   return (
     <div>
@@ -68,12 +89,17 @@ export function KeyMomentCard({ active, acting, onChoose, onSkip }: {
       {opening && active.triggerZh && (
         <p hidden={!expanded} className="mt-1 text-xs text-muted">触发条件：{active.triggerZh}</p>
       )}
-      <SequenceChoices key={active.id} fitness={fitness} moment={active} acting={acting} choose={onChoose} />
+      {previewPitch(active, manual, shot)}
+      {shot && <DuelPitch key={shot.id} moment={active} awake={false}
+        option={{ ...shot, id: 'kick:1:' + strikeFamily(active, shot) }}
+        submit={id => onChoose(active.id, shot.id + '@' + id.split('@')[1])} />}
+      {!shot && <SequenceChoices key={active.id} fitness={fitness} moment={active} acting={acting} choose={onChoose} />}
+      {shot && <button type="button" className="btn-ghost min-h-11" onClick={() => setShot(undefined)}>重选打法</button>}
       {opening && (
         <div className="mt-3 space-y-2">
           {active.options.map(option => (
             <OptionButton key={option.id} option={option} acting={acting} expanded={expanded}
-              onChoose={id => onChoose(active.id, id)} />
+              onChoose={take} />
           ))}
         </div>
       )}

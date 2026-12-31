@@ -1,4 +1,4 @@
-import { duelProfile, positionGroup, academyTrial, sequenceView, talentChoices, type CareerCreateOptions, type WorldState } from '../domain'
+import { selectLineup, duelProfile, positionGroup, academyTrial, sequenceView, talentChoices, type CareerCreateOptions, type WorldState } from '../domain'
 import { firstLesson, finishAcademy } from '../engine'
 import { generateWorld } from '../world'
 
@@ -28,4 +28,11 @@ export function enroll(w: WorldState, options: CareerCreateOptions, paths: strin
   })
   if (!valid || paths.length !== 2 || options.challenge) throw new Error('试训尚未完成')
   finishAcademy(w, rival)
+  const team = selectLineup(w.clubs[w.clubId], w.players)
+  const mate = team.find(p => !p.isUser && p.position !== 'GK' && !p.injury && p.position !== w.players[w.playerId].position)
+  const last = sequenceView({ ...trial, sequence: paths[1] })!.last!
+  const tier = (['elite', 'promotion', 'town'] as const)[offers.findIndex(c => c.id === w.clubId)]
+  w.office!.pitch = { mode: 'manual', tier, club: w.clubId, partner: mate?.id, memories: [],
+    trial: { path: [...paths[1]], line: last.line, success: last.success,
+      scored: last.success && !!(last.option.goalOnSuccess || last.option.assistOnSuccess) } }
 }

@@ -103,7 +103,7 @@
   {
     "id": "bench_frustration",
     "title": "看台上的九十分钟",
-    "body": "你又一次没能进入首发。比赛结束后，经纪人发来消息，问你是否考虑换个环境。",
+    "body": "这场你没能上场。比赛结束后，经纪人发来消息，问你是否考虑换个环境。",
     "sender": "经纪人",
     "weight": 2,
     "expiresDays": 3,
@@ -112,6 +112,7 @@
     "guaranteed": true,
     "when": [
       {"field": "isMatchDay", "op": "eq", "value": true},
+      {"field": "injuryDaysLeft", "op": "eq", "value": 0},
       {"field": "lastPlayed", "op": "eq", "value": 0}
     ],
     "choices": [
@@ -306,6 +307,7 @@
     "guaranteed": true,
     "when": [
       {"field": "isMatchDay", "op": "eq", "value": true},
+      {"field": "injuryDaysLeft", "op": "eq", "value": 0},
       {"field": "lastPlayed", "op": "eq", "value": 0}
     ],
     "choices": [

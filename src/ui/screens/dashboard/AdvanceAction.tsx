@@ -84,6 +84,7 @@ function trainingAdvice(world: WorldState): Advice {
   if (p.fitness < 45 && world.weekPlan.training !== 'recovery') {
     return { action: 'plan', label: '调整恢复训练', reason: `体能只剩 ${Math.round(p.fitness)}，留出恢复时间，避免带着疲劳训练。` }
   }
+  if (world.office?.pitch?.trial) return { action: 'fast', label: '继续我的生涯', reason: '沿用本周安排，遇到比赛、邀约和重要决定时停下。' }
   if (!world.lastMatch && world.week === 1 && world.day === 1 && world.createdAt === world.updatedAt) {
     const focus = TRAINING_LABELS[STYLE_TRAINING_BONUS[world.clubs[world.clubId].style]]
     return { action: 'plan', label: '安排本周训练', reason: `想争取上场机会？试试「${focus}」，适应球队打法。你也可以沿用默认安排。` }

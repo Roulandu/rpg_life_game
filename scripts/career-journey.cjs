@@ -28,12 +28,15 @@ async function checkResult(page) {
 
 async function playSequence(page, section) {
   const result = page.getByText('判定详情', { exact: true })
+  await button(section, '查看判定数据').click()
   await section.getByRole('button', { name: /\d+%/ }).first().click()
+  await button(section, '收起判定数据').click()
   await section.getByText('第 2 步').waitFor()
   const saved = await section.innerText()
   await page.reload()
   await section.getByText('第 2 步').waitFor()
   assert.equal(await section.innerText(), saved, '刷新改变了连续回合')
+  await button(section, '查看判定数据').click()
   for (let i = 2; i <= 4; i++) {
     await section.getByRole('button', { name: /\d+%/ }).first().click()
     await result.or(section.getByText('第 ' + (i + 1) + ' 步')).waitFor()
@@ -65,6 +68,7 @@ async function matchday(page) {
         await skip.click()
         await exit.waitFor()
       } else {
+        await button(page, '展开计算依据').click()
         await page.getByRole('dialog').getByRole('button', { name: /%/ }).first().click()
         await checkResult(page)
         await button(page, '继续比赛').click()

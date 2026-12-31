@@ -49,7 +49,7 @@ describe('renderEventDraft 逐模板特征', () => {
   it('bench_frustration', () => {
     const draft = renderEventDraft('bench_frustration', ctx)
     expect(draft.title).toBe('看台上的九十分钟')
-    expect(draft.body).toBe('你又一次没能进入首发。比赛结束后，经纪人发来消息，问你是否考虑换个环境。')
+    expect(draft.body).toBe('这场你没能上场。比赛结束后，经纪人发来消息，问你是否考虑换个环境。')
     expect(draft.choices.map((choice) => choice.id)).toEqual(['talkCoach', 'loan', 'grind'])
     expect(draft.choices[0]!.effects).toEqual([{ op: 'coachTrust', delta: 1.5 }, { op: 'morale', delta: 2 }])
   })

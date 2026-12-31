@@ -79,7 +79,7 @@
     "family": "aerial",
     "rarity": "common",
     "positions": ["DEF", "MID", "GK"],
-    "targets": ["headerDuel:clearHeader", "cross:earlyCross"],
+    "targets": ["headerDuel:clearHeader", "cross:earlyCross", "save:punch"],
     "levels": [
       { "level": 1, "minOverall": 46, "costExp": 18, "chanceDelta": 0.012, "riskDelta": 0.012, "basisZh": "比对手早半步到位" },
       { "level": 2, "minOverall": 58, "costExp": 36, "chanceDelta": 0.028, "riskDelta": 0.02, "basisZh": "第一点永远归你" },

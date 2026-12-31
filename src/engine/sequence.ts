@@ -1,4 +1,4 @@
-import { manualChoice, sequenceView, type KeyMoment, type KeyMomentOption, type MatchReport, type MatchSide } from '../domain'
+import { aimedOption, manualChoice, sequenceView, type KeyMoment, type KeyMomentOption, type MatchReport, type MatchSide } from '../domain'
 
 export function findAction(m: KeyMoment, id: string) {
   if (id.startsWith('seq:')) {
@@ -6,6 +6,7 @@ export function findAction(m: KeyMoment, id: string) {
     const option = view?.options.find(o => o.id === id.split('@')[0])
     return view && option && manualChoice(m, option, id, view.charged, view.active)
   }
+  if (!m.sequence?.length && id.includes('@')) return aimedOption(m, id)
   if (!m.sequence?.length) return m.options.find(o => o.id === id)
 }
 

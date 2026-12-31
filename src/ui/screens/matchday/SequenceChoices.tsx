@@ -1,9 +1,17 @@
+import { ReadPlay } from './ReadPlay'
+import { useGameStore } from '../../../store'
 import { useState } from 'react'
 import { DuelReplay } from './DuelReplay'
 import { DuelPitch } from './DuelPitch'
 import { ArrowRight } from 'lucide-react'
 import { useDeepMatch } from './DuelModes'
 import { awakening, sequenceView, type KeyMoment } from '../../../domain'
+
+function useManual(practice: boolean) {
+  const mode = useGameStore(s => s.world?.office?.pitch?.mode)
+  const deep = useDeepMatch()
+  return practice || deep || mode === 'manual'
+}
 
 export function SequenceChoices({ moment, acting, choose, practice = false, fitness = 100 }: {
   practice?: boolean
@@ -12,18 +20,23 @@ export function SequenceChoices({ moment, acting, choose, practice = false, fitn
   acting: boolean
   choose: (momentId: string, optionId: string) => void
 }) {
-  const deep = useDeepMatch()
-  const [manual, setManual] = useState(practice || deep)
+  const deep = useManual(practice)
+  const act = useGameStore(s => s.actOnCareer)
+  const [details, reveal] = useState(false)
+  const [manual, setManual] = useState(deep)
   const [aim, setAim] = useState('')
   const view = sequenceView(moment)
-  const selected = view?.options.find(o => o.id === aim)
   if (!view?.options.length) return null
+  const selected = view.options.find(o => o.id === aim)
   return (
     <section className="mt-3 rounded-xl border border-teal/30 bg-teal/5 p-2.5" aria-label="连续攻防">
       <SequenceHeader manual={manual} view={view}
-        toggle={moment.duel && !practice ? () => { setManual(!manual); setAim('') } : undefined} />
+        toggle={moment.duel && !practice ? () => { setManual(!manual); setAim(''); void act({ type: 'controlMode', mode: manual ? 'assist' : 'manual' }) } : undefined} />
       <SpiritBar moment={moment} view={view} />
-      {manual && !selected && <DuelReplay moment={moment} />}
+      {moment.pressureRead && <p className="text-sm font-bold">两人封射门，留意侧翼空当。</p>}
+      {manual && !selected && <Overview moment={moment} view={view} aim={setAim} />}
+      {manual && <ManualControls moment={moment} charged={view.charged} acting={acting} fitness={fitness}
+        selected={selected} submit={id => { setAim(''); choose(moment.id, id) }} />}
       <div className="mt-2 grid grid-cols-2 gap-2">
         {view.options.map(o => (
           <button
@@ -33,18 +46,22 @@ export function SequenceChoices({ moment, acting, choose, practice = false, fitn
             <span className="flex items-center justify-between text-sm font-semibold text-text">
               {o.labelZh}<ArrowRight size={13} className="text-teal" />
             </span>
-            <span className="mt-1 block text-xs text-teal">{Math.round(o.successChance * 100)}% · {o.descriptionZh.split(' / ')[0]}</span>
-            {o.successBasisZh && <span className="mt-1 block text-[11px] text-muted">{o.successBasisZh}</span>}
+            <span className="mt-1 block text-xs text-teal">{details && Math.round(o.successChance * 100) + '% · '}{o.descriptionZh.split(' / ')[0]}</span>
+            {details && o.successBasisZh && <span className="mt-1 block text-[11px] text-muted">{o.successBasisZh}</span>}
           </button>
         ))}
       </div>
-      {manual && <ManualControls moment={moment} charged={view.charged} acting={acting} fitness={fitness}
-        selected={selected} submit={id => { setAim(''); choose(moment.id, id) }} />}
+      <button className="min-h-11 text-xs font-bold text-muted" aria-expanded={details}
+        onClick={() => reveal(!details)}>{details ? '收起判定数据' : '查看判定数据'}</button>
     </section>
   )
 }
 
 type View = NonNullable<ReturnType<typeof sequenceView>>
+
+function Overview({ moment, view, aim }: { moment: KeyMoment; view: View; aim: (id: string) => void }) {
+  return moment.sequence?.length ? <DuelReplay moment={moment} /> : <ReadPlay moment={moment} options={view.options} aim={aim} />
+}
 
 function SequenceHeader({ toggle, manual, view }: { toggle?: () => void; manual: boolean; view: View }) {
   return <>

@@ -1,5 +1,5 @@
 import type { KeyMoment, MatchReport } from '../../../domain'
-import { sequenceView } from '../../../domain'
+import { aimedOption, sequenceView } from '../../../domain'
 import type { LivePlayback } from '../../../store'
 import { Modal } from '../../components/Modal'
 import { Celebration } from './Celebration'
@@ -25,7 +25,7 @@ function ResultBody({
 }) {
   const outcome = moment.outcome!
   const last = sequenceView(moment)?.last
-  const option = last?.option ?? moment.options.find((item) => item.id === outcome.optionId) ?? moment.options[0]!
+  const option = last?.option ?? aimedOption(moment, outcome.optionId) ?? moment.options.find((item) => item.id === outcome.optionId) ?? moment.options[0]!
   return (
     <div>
       <p className="text-base font-semibold leading-relaxed text-text">{outcome.textZh}</p>

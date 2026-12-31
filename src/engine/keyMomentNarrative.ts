@@ -55,6 +55,14 @@ const OUTCOME_TEXTS: Record<string, OutcomeVariant> = {
     success: '{player} 把任意球短传给队友，重新组织进攻。',
     fail: '{player} 的短传配合被对手识破。',
   },
+  'headerDuel:clearHeader': {
+    success: '{player} 抢在前锋身前，把球顶出禁区。',
+    fail: '{player} 起跳慢了一步，没能顶远。',
+  },
+  'headerDuel:holdUp': {
+    success: '{player} 卡住身位，护住了落点。',
+    fail: '{player} 被挤开，丢掉了第二落点。',
+  },
   headerDuel: {
     success: '{player} 在争顶中占得先机，把球顶向危险区域。',
     fail: '{player} 在争顶中被对手压制。',
@@ -110,6 +118,10 @@ export function outcomeText(
   success: boolean,
   playerName: string,
 ): string {
+  if (option.id.includes('@')) {
+    if (option.goalOnSuccess && !option.successChance) return playerName + ' 的射门偏出了门框。'
+    option = { ...option, id: option.id.split('@')[0] }
+  }
   if (success && option.goalOnSuccess) return goalText(playerName, option.id)
   if (success && option.assistOnSuccess) return assistText(playerName, option.id)
   const variant = OUTCOME_TEXTS[`${moment.kind}:${option.id}`] ??

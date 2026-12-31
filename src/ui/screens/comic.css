@@ -1,0 +1,37 @@
+.comic-frame { position:absolute; inset:0; width:100%; height:100%; z-index:-2; overflow:hidden; }
+.panel-ink { isolation:isolate; position:relative; overflow:hidden; background:#091829; color:#fff; }
+.panel-ink::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background:linear-gradient(90deg,rgba(1,11,25,.92),rgba(0,10,25,.54) 48%,transparent 88%),linear-gradient(0deg,#04101e99,transparent 70%); }
+.panel-ink.comic-cover { border-radius:1.3rem; padding:clamp(1.25rem,4vw,3rem); min-height:clamp(490px,70svh,710px); }
+.comic-cover::before { background:linear-gradient(0deg,#030b18 0%,#051320e6 27%,#04132566 54%,transparent 85%); }
+.comic-cover h1 { font-size:clamp(2.5rem,6.5vw,4.6rem); line-height:1.04; letter-spacing:-.055em; font-style:italic;
+  text-shadow:3px 4px #041021; margin-bottom:8px; }
+.comic-cover .btn-primary, .panel-ink .play-now { color:#061424; background:#d8ff48; font-weight:900; }
+.comic-cover .btn-secondary { color:white; background:#142236e6; border-color:#6f8097; }
+.comic-kicker { display:inline-block; width:fit-content; background:#d8ff48; color:#081523; padding:4px 10px;
+  transform:skewX(-8deg); font-size:12px; font-weight:900; letter-spacing:.06em; }
+.episode { position:relative; border-radius:18px; border:2px solid #122132; box-shadow:0 4px 0 #122132; overflow:hidden; }
+.episode .panel-ink::before { background:linear-gradient(0deg,#05101ef7,transparent 62%); }
+.episode-choice { display:flex; width:100%; text-align:left; gap:12px; align-items:center; border-top:1px solid var(--color-line);
+  padding:12px 16px; transition:background .2s; }
+.episode-choice:hover,.episode-choice:focus-visible { background:#8ecb6426; }
+.episode-choice b { font-size:18px; color:var(--color-accent); font-style:italic; }
+.episode-choice strong { display:block; }
+.ink-pitch { position:relative; overflow:hidden; border:2px solid #102038; border-radius:12px; background:#102738; }
+.ink-pitch svg { display:block; width:100%; }
+@media (min-width:760px) {
+  .comic-cover::before { background:linear-gradient(90deg,#031020ef,#0514297a 48%,transparent 80%),linear-gradient(0deg,#031125a6,transparent 68%); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .score-reveal { animation:resolve-play .24s 1.15s both; }
+  .scout-reveal { animation:resolve-play .24s 1.65s both; }
+  @keyframes resolve-play { from { opacity:0; visibility:hidden; transform:translateY(8px) } to { opacity:1; visibility:visible } }
+  .runner-left { animation:break-left 1.7s cubic-bezier(.2,.88,.23,1) both; }
+  .runner-right { animation:break-right 1.7s cubic-bezier(.2,.88,.23,1) both; }
+  .read-pressure { animation:close-space 1.7s ease-out both; }
+  .flash-panel { animation:flash-in .34s ease-out both; }
+  @keyframes break-left { from { transform:translate(42px,60px) } }
+  @keyframes break-right { from { transform:translate(-66px,45px) } }
+  @keyframes close-space { from { transform:translate(-22px,-38px) } }
+  @keyframes flash-in { from { opacity:.2; transform:translateX(10px) } }
+}

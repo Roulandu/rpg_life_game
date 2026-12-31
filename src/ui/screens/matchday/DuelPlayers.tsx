@@ -1,7 +1,8 @@
+import { useKit } from './ReadPlay'
 import { actionFamily } from '../../../domain'
 
 export type Motion = { t: number; x: number; y: number; id: string; success: boolean }
-type Pose = { x: number; y: number; shirt: number; angle: number; stride: number; kick: number; rival: boolean }
+type Pose = { color?: string;  x: number; y: number; shirt: number; angle: number; stride: number; kick: number; rival: boolean }
 
 function leg(side: number, pose: Pose) {
   const swing = pose.stride * side
@@ -15,8 +16,8 @@ function leg(side: number, pose: Pose) {
   </g>
 }
 
-function Athlete({ pose: p }: { pose: Pose }) {
-  const kit = p.rival ? '#ff5959' : '#33ddeb'
+export function Athlete({ pose: p }: { pose: Pose }) {
+  const kit = p.rival ? '#ff5959' : p.color ?? '#33ddeb'
   const stretch = Math.abs(p.angle) / 3
   const scale = 0.38 + p.y / 260
   return <g transform={'translate(' + p.x + ' ' + p.y + ') scale(' + scale + ')'}>
@@ -57,15 +58,32 @@ function run(m: Motion, shirt: number) {
 
 const positions = [[250, 82, 1], [139, 118, 11], [343, 151, 4], [225, 181, 5], [410, 211, 9], [249, 273, 10]]
 
-export function Players({ motion }: { motion?: Motion }) {
-  const players = positions.map(([x, y, shirt]) => {
+export function Players({ motion, press, penalty }: { motion?: Motion; press?: boolean; penalty?: boolean }) {
+  const kit = useKit()
+  const lineup = penalty ? [positions[0], positions[5]] : positions
+  const players = lineup.map(([x, y, shirt]) => {
     const [dx, dy, angle] = motion ? run(motion, shirt) : [0, 0, 0]
     const t = motion?.t ?? 0
     const stride = Math.sin(t * Math.PI * (shirt === 10 ? 3 : 5))
     const kick = shirt === 10 ? Math.sin(Math.min(1, t * 2.2) * Math.PI) : 0
-    return { x: x + dx, y: y + dy, angle, stride, kick, shirt, rival: shirt === 1 || shirt === 4 || shirt === 5 }
+    const number = shirtNumber(kit, shirt)
+    const shift = press && shirt === 4 ? -55 : 0
+    return { x: x + dx + shift, y: y + dy, angle, stride, kick, shirt: number, slot: shirt, color: kit.color, rival: shirt === 1 || shirt === 4 || shirt === 5 }
   })
-  return players.sort((a, b) => a.y - b.y).map(pose => <Athlete key={pose.shirt} pose={pose} />)
+  return players.sort((a, b) => a.y - b.y).map(pose =>
+    <g key={pose.slot} className={motion ? '' : runClass(pose.slot)}><Athlete pose={pose} /></g>)
+}
+
+function shirtNumber(kit: ReturnType<typeof useKit>, slot: number) {
+  if (slot === 10) return kit.number
+  if (slot === 11) return kit.mate ?? 11
+  return slot
+}
+
+function runClass(slot: number) {
+  if (slot === 11) return 'runner-left'
+  if (slot === 9) return 'runner-right'
+  return slot === 5 || slot === 4 ? 'read-pressure' : ''
 }
 
 function support(m: Motion, shirt: number) {
