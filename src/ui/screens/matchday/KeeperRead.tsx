@@ -1,3 +1,5 @@
+import {KeeperDeck} from './KeeperDeck'
+import {chipCycle} from './ChipRead'
 import {rebound,ReboundRead} from './SecondDive'
 import {TrialNote} from './TrialContact'
 import {usePace} from './TouchPace'
@@ -15,7 +17,7 @@ import { showSide,saveScene, controlWindow, touchTarget, type KeyMoment } from '
 import { KickCloseup } from './KickCloseup'
 import { backLine } from './ReadPlay'
 
-export function useWindup(tempo = 18,stopped=false,windowSpec?:{timing:number;margin:number}) {
+export function useWindup(tempo = 18,stopped=false,windowSpec?:{timing:number;margin:number},cycle=false) {
   const {timing=0,margin=0}=windowSpec??{}
   const [phase, set] = useState(0)
   const [loop,wrapped]=useState(false)
@@ -38,12 +40,12 @@ export function useWindup(tempo = 18,stopped=false,windowSpec?:{timing:number;ma
       if(elapsed>=duration)wrapped(true)
       offset.current=elapsed%duration
       const raw=offset.current/tempo
-      set(margin?readBeat(raw,timing,margin):Math.min(100,Math.round(raw)))
+      set(cycle?chipCycle(raw):margin?readBeat(raw,timing,margin):Math.min(100,Math.round(raw)))
       frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [reduce,tempo,stopped,timing,margin])
+  }, [reduce,tempo,stopped,timing,margin,cycle])
   return { phase, reduce, focus, loop }
 }
 
@@ -123,9 +125,9 @@ export function KeeperRead({ moment, id, awake, submit, punch }: Props) {
       <CoverTrace side={cover.shift}/>
     </PitchGesture>
     {!cover.active && <DirectionLock signal={releaseHint(late,t-timing,hit,verb(defense))} arm={side=>{cover.mark(side);toggle()}} watch={watch} take={dive} keeper={!defense}
-      labels={actions(defense)}/>}
-    <ReadTiming hidden={readBody(moment,hide)} t={t} timing={timing} margin={radius+3} verb={verb(defense)}/>
-    <div className="flex items-center justify-between">{!cover.active && controls}{cover.controls}</div>
+      clock={<><div className="flow-root min-h-14"><ReadTiming hidden={readBody(moment,hide)} t={t} timing={timing} margin={radius+3} verb={verb(defense)}/></div>
+        <KeeperDeck assist={cover.controls}>{controls}</KeeperDeck></>} labels={actions(defense)}/>}
+    {cover.active && cover.controls}
     {!hide && <p className={'my-2 text-center text-sm font-bold ' + (hit ? 'text-accent' : 'text-muted')}>{phaseText(hit, defense, t < timing)}</p>}
 
   </section>

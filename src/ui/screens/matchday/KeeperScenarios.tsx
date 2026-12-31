@@ -1,3 +1,5 @@
+import {KeeperFootwork} from './KeeperFootwork'
+import {KeeperDeck} from './KeeperDeck'
 import {FilmCue} from './StandReaction'
 import {ConfirmCover,useCover,CoverTrace,ManualMark,releaseHint} from './HoldLine'
 import {disguised,ReadTiming} from './KeeperRead'
@@ -40,8 +42,7 @@ export function Play({ cross, side, advance, lean, clock }: { clock?: {delta:num
     </>}
     <Athlete pose={{ x: 250 + side * 70 * chase * chase, y: cross ? 175 + chase * 22 : 91 + chase * 57,
       color:kit.opponent,angle: side * chase * 16, stride: Math.sin(chase * 11), kick: chase * .48, rival: true, shirt: 9 }}/>
-    <Athlete pose={{ x: 250 + lean * 33, y: 249, angle: lean * 13, stride: lean*.42,keeper:true,
-      kick: 0, rival: false, color: kit.color, shirt: kit.number }}/>
+    <KeeperFootwork lean={lean} clock={clock} cross={cross}/>
     {cross && <path d={'M'+x+' 163V'+y} stroke="#f7ffaf" strokeDasharray="3 5" strokeWidth="2"/>}
     <ellipse cx={x} cy={cross ? 163 : y+8} rx="13" ry="4" fill="#092d35" opacity=".5"/>
     {clock && <g transform={focusPoint(cross,side,x,y)}><ContactRing {...clock}/></g>}
@@ -82,14 +83,14 @@ export function KeeperScenarios({ focus, moment, id, phase, reduce, awake, submi
       <Play clock={late?undefined:{delta:time-timing,margin:radius+3}} cross={cross} side={showSide(moment,time/timing,side)} advance={time/timing} lean={cover.shift || lean} />
       <CoverTrace side={cover.shift}/>
     </PitchGesture>
-    {!cover.active && <div className="mt-2 grid grid-cols-[1fr_1.4fr_1fr] gap-1">
+    {!cover.active && <div aria-label="固定出手区" className="mt-2 grid grid-cols-[1fr_1.4fr_1fr] gap-1">
       <button aria-pressed={lean < 0} className="btn-secondary min-h-12 aria-pressed:bg-teal/20" onClick={() => set(-1)}>左移</button>
       <button className="min-h-12 rounded-lg bg-slate-800 text-sm font-bold text-white disabled:opacity-50"
         disabled={!lean || watch} style={!late && ready ? {background:'#dcff52', color:'#0a2035'} : undefined} onClick={()=>go()}>{action}</button>
       <button aria-pressed={lean > 0} className="btn-secondary min-h-12 aria-pressed:bg-teal/20" onClick={() => set(1)}>右移</button>
     </div>}
-    <ReadTiming hidden={late} t={time} timing={timing} margin={radius+3} verb="出击"/>
-    <div className="flex items-center justify-between">{!cover.active && controls}{cover.controls}</div>
+    <div className="flow-root min-h-14"><ReadTiming hidden={late} t={time} timing={timing} margin={radius+3} verb="出击"/></div>
+    {cover.active?cover.controls:<KeeperDeck assist={cover.controls}>{controls}</KeeperDeck>}
 
     <ManualMark side={chosenSide(lean,cover.active,watch)} action={action} signal={releaseHint(late,time-timing,ready,action)}/>
     <ConfirmCover side={watch?lean:0} arm={side=>{cover.mark(side);toggle()}}/>

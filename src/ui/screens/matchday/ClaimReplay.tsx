@@ -1,3 +1,4 @@
+import {SaveFrame} from './SaveFrame'
 import { sequenceView, controlWindow, parseTouch, saveScene, type KeyMoment } from '../../../domain'
 import { useKit } from './ReadPlay'
 import { useFlight } from './useFlight'
@@ -61,6 +62,7 @@ export function ClaimReplay({ moment: m }: { moment: KeyMoment }) {
       <circle cx={ball.x} cy={ball.y} r="5" fill="#041829"/>
     </svg>
     <p className="mt-1 text-sm font-bold">{label} · {w.run}侧传中 · {side < 0 ? '左移' : '右移'} · {jumpNote(error, w.radius)}</p>
+    {!success && <SaveFrame moment={m} input={m.sequence?.[0]??m.outcome!.optionId}/>}
   </section>
 }
 

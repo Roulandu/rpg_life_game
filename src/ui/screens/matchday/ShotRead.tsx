@@ -1,3 +1,4 @@
+import {ChipRead,chipShot} from './ChipRead'
 import {ShotTrigger,Practice} from './ShotPractice'
 import {LiveInterval} from './LiveInterval'
 import {reboundGuard} from '../../../domain'
@@ -68,10 +69,11 @@ function Footage({moment,id,success}:Clip) {
   const side = aim.x < 46 ? '左角' : aim.x > 54 ? '右角' : '中路'
   return <figure className="overflow-hidden rounded-xl bg-slate-950 text-white">
     <figcaption className="px-2 py-2 text-xs font-bold text-lime-200">出脚瞬间 · 门将{keeperPose(moment,aim.timing,aim.curve).hint} · {side} · 力度 {aim.power}</figcaption>
+    <ChipRead m={moment} id={id} beat={aim.timing} replay/>
     <StrikeTime replay style={strikeStyle(moment,id)} beat={aim.timing}/>
     <svg viewBox="0 0 500 280" role="img" aria-label="触球回放 · 门将移动和射门落点" className="w-full rounded-xl">
     <Goal />
-    <Keeper m={moment} time={t} catchAt={contact.catchAt} beat={aim.timing} fake={aim.curve} lob={id.includes(":lob@")} />
+    <Keeper m={moment} chip={chipShot(id)} time={t} catchAt={contact.catchAt} beat={aim.timing} fake={aim.curve} lob={id.includes(":lob@")} />
     <polyline aria-label="实际飞行轨迹" points={shotTrail(moment,id,contact,t)}
       stroke={success ? '#edff58' : '#ffae67'} strokeWidth="4" strokeDasharray="8 7" fill="none"/>
     <Sweep m={moment} id={id} beat={aim.timing}/>
@@ -113,9 +115,9 @@ type Props = { moment: KeyMoment; id: string; awake: boolean; submit: (id: strin
 
 function liveAim(m:KeyMoment){return m.id.includes(':turn:') || m.id.includes(':chase:')}
 
-function useShotClock(moment:KeyMoment){
+function useShotClock(moment:KeyMoment,id:string){
   const [paused,pause] = useState(false)
-  const { phase, reduce,focus } = useWindup(32,paused)
+  const { phase, reduce,focus } = useWindup(32,paused,undefined,chipShot(id))
   const [manual, adjust] = useState(50)
   const [released, freeze] = useState<number>()
   const [guided,guide]=useState(false)
@@ -141,7 +143,7 @@ function direct(duel:boolean,paused:boolean,staged:boolean,target?:Target){
 }
 
 export function ShotRead({ moment, id, awake, submit }: Props) {
-  const {duel,paused,reduce,watch,beat,freeze,controls,focus}=useShotClock(moment)
+  const {duel,paused,reduce,watch,beat,freeze,controls,focus}=useShotClock(moment,id)
   const style = strikeStyle(moment,id)
   const lob=id.endsWith(':lob')
   const [power, change] = useState(presetPower(style,id))
@@ -152,7 +154,7 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
     submit(id + '@' + [x,y,force,beat,fake].join(',') + (awake ? '!' : ''))
   }
   const ready=duel && <><div className="my-1 text-xs font-bold text-lime-300">只锁方向，时机仍在走 · 确认时才出脚</div>
-    <StrikeTime style={style} beat={beat}/></>
+    <ChipRead m={moment} id={id} beat={beat}/><StrikeTime style={style} beat={beat}/></>
   const locked=useShotAim(moment,shoot,()=>freeze(undefined),power,{style,ready})
   const quick=direct(duel,paused,locked.staged,locked.point)
   const {drag,events}=useQuickStrike({distance:distanceFor(style,id),power,change,quick,watch,focus,freeze,beat,kick:shoot,aim:locked.aim,staged:locked.staged})
@@ -164,7 +166,7 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
       {...events}>
       <Goal />
       <FlightZones style={style}/>
-      <Keeper m={moment} beat={beat} fake={fake} lob={lob} chip={id.endsWith(':panenka')}/>
+      <Keeper m={moment} beat={beat} fake={fake} lob={lob} chip={chipShot(id)}/>
       <Sweep m={moment} id={id} beat={beat}/>
       {target && <path d={'M250 236L' + xPos(target.x) + ' ' + yPos(target.y)} stroke="#ecff59" strokeDasharray="9 5" strokeWidth="4"/>}
       <BallWindow style={style} beat={beat}/>

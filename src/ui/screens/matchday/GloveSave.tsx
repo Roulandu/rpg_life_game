@@ -1,3 +1,4 @@
+import {KeeperDeck} from './KeeperDeck'
 import {ballAt,HeightLine,ReadHeight} from './BallHeight'
 import {useState,type PointerEvent} from 'react'
 import {goalPlane,parseTouch,type KeyMoment} from '../../../domain'
@@ -42,24 +43,28 @@ function Flight({m,t,hand}:{m:KeyMoment;t:number;hand?:Spot}){
 function target(e:PointerEvent<SVGSVGElement>){
   const r=e.currentTarget.getBoundingClientRect()
   const unit=(n:number)=>Math.max(0,Math.min(100,Math.round(n*100)))
-  return {x:unit((e.clientX-r.left)/r.width),y:unit((e.clientY-r.top)/r.height)}
+  return {x:unit((e.clientX-r.left)/r.width),y:unit((20+260*(e.clientY-r.top)/r.height)/300)}
 }
 
 export function GloveSave({moment,id,submit}:{moment:KeyMoment;id:string;submit:(s:string)=>void}){
-  const {phase,reduce}=useWindup(22)
+  const [fixed,pause]=useState(false)
+  const {phase,reduce}=useWindup(22,fixed)
   const [hand,move]=useState<Spot>()
   const beat=reduce?94:phase
-  const save=(p:Spot)=>submit(id+'@'+[p.x,p.y,65,beat,62].join(','))
+  const save=(p:Spot)=>!fixed && submit(id+'@'+[p.x,p.y,65,beat,62].join(','))
   return <section className="my-2">
     <p className="mb-2 text-sm font-bold">先看腰线和球影。向球路滑扑，或点选四角。</p>
-    <svg className="w-full touch-none rounded-xl" role="img" aria-label="门将第一视角" viewBox="0 0 500 300"
+    <svg className="w-full touch-none rounded-xl" role="img" aria-label="门将第一视角" viewBox="0 20 500 260"
       onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);move(target(e))}}
       onPointerMove={e=>{if(e.buttons)move(target(e))}} onPointerCancel={()=>move(undefined)}
       onPointerUp={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))save(target(e))}}>
       <Flight m={moment} t={Math.min(1,beat/95)} hand={hand}/>
     </svg>
-    <div className="grid grid-cols-2 gap-2 mt-2">{zones.map(p=><button key={label(p)}
-      className="btn-secondary min-h-11" onClick={()=>save(p)}>{label(p)}</button>)}</div>
+    <div className="grid grid-cols-2 gap-2 mt-2" aria-label="固定出手区">{zones.map(p=><button key={label(p)}
+      disabled={fixed} className="btn-secondary min-h-12" onClick={()=>save(p)}>{label(p)}</button>)}</div>
+    {!reduce && <KeeperDeck><button className="btn-secondary min-h-11 text-xs" onClick={()=>pause(!fixed)}>
+      {fixed?'恢复实时 · 看准再行动':'定格读球'}
+    </button></KeeperDeck>}
   </section>
 }
 

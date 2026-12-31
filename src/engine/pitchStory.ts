@@ -160,6 +160,8 @@ function response(w: WorldState, r: MatchReport, memory: MatchMemory) {
 }
 
 function rotationLine(w:WorldState,r:MatchReport) {
+  const stops=stopsFor(w,r)
+  if(stops>=3)return stops+' 次救险，我看到了。下场健康、体能到 45，轮换里有你。'
   if (!w.office?.pitch?.memories[0]?.rotation) return '下场健康、体能到 45，就给你轮换时间。首发还要再争。'
   const line = r.userAssists ? '你让队友也有了机会。' : '连续从板凳上站出来，我看到了。'
   return line+'下一轮健康、体能达到 45，轮换里还有你。'
@@ -206,16 +208,24 @@ function followThrough(m:KeyMoment|undefined,memory:MatchMemory) {
   return '第一下没打成，随后补救成功。'
 }
 
-function defensiveDisplay(w:WorldState,r:MatchReport){
+function saved(m:KeyMoment){
+  const first=defenseCredit(m)
+  if(!first || first.won)return !!first
+  if(!m.sequence?.[1]?.match(/^seq:2:(recover|press)(@|$)/))return false
+  return !!sequenceView({...m,sequence:m.sequence.slice(0,2)})?.last?.success
+}
+
+function stopsFor(w:WorldState,r:MatchReport){
   const role=positionGroup(w.players[w.playerId].position)
-  if(role!=='GK' && role!=='DEF')return false
-  return !!r.keyMoments?.some(m=>defenseCredit(m)?.won)
+  if(role!=='GK' && role!=='DEF')return 0
+  return r.keyMoments?.filter(saved).length??0
 }
 
 function earnedRotation(w:WorldState,r: MatchReport) {
   if (!r.userPlayed || r.userStarted) return false
   if (r.userGoals > 0) return true
-  return (r.userRating ?? 0) >= 8 && (r.userAssists > 0 || defensiveDisplay(w,r))
+  const stops=stopsFor(w,r)
+  return stops>=3 || ((r.userRating ?? 0) >= 8 && (r.userAssists > 0 || stops>0))
 }
 
 function makeMemory(w: WorldState, r: MatchReport, m?: KeyMoment): MatchMemory {
