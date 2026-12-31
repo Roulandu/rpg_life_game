@@ -1,4 +1,6 @@
 import {
+  ATTR_KEYS,
+  POSITION_WEIGHTS,
   archetypeBonus,
   backgroundBonus,
   checkAllocation,
@@ -27,6 +29,22 @@ export interface UserBaseDraft {
   potential: number
 }
 
+function balanceStart(position: Position, attributes: Attributes) {
+  const score = computeOverall(position, attributes)
+  adjustRole(position, attributes, clamp(score + (position === 'GK' ? 6 : 0), 50, 60) - score)
+  // 属性与综合分分别取整，恰好位于舍入边界时仅微调一项，避免整体再加一档。
+  const rounded = computeOverall(position, attributes)
+  if (rounded >= 50 && rounded <= 60) return
+  const key = ATTR_KEYS.find(k => POSITION_WEIGHTS[position][k])!
+  attributes[key] = round1(attributes[key] + (rounded < 50 ? 0.1 : -0.1))
+}
+
+function adjustRole(position: Position, attributes: Attributes, delta: number) {
+  for (const key of ATTR_KEYS) {
+    if (POSITION_WEIGHTS[position][key]) attributes[key] = round1(attributes[key] + delta)
+  }
+}
+
 /**
  * 建号基准：主角的年龄、原始能力值、十项属性与潜力。
  * 这段随机数序列必须与球员工厂完全一致，所以预览与生成共用同一个函数，
@@ -43,6 +61,7 @@ export function draftUserBase(options: CareerCreateOptions): UserBaseDraft {
     archetypeBonus(options.archetype),
     backgroundBonus(options.background),
   ])
+  if (age === 17) balanceStart(options.position, attributes)
   // 点买不消耗随机数：种子流位置与加点前完全一致，潜力仍由 baseAbility 决定。
   const potential = clamp(baseAbility + 24 + rng.int(0, 10) - (age - 16) * 2, 60, 92)
   return { rng, age, baseAbility, attributes, potential }
