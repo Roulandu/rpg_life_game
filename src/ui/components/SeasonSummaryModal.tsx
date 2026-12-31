@@ -1,3 +1,4 @@
+import { SeasonTurns } from './SeasonTurns'
 import { useNavigate } from 'react-router-dom'
 import { Award } from 'lucide-react'
 import { useGameStore } from '../../store'
@@ -54,6 +55,7 @@ export function SeasonSummaryModal() {
       </div>
 
       <SeasonHonors awards={transition.awards} />
+      {world && <SeasonTurns world={world} year={summary.season} />}
       <SeasonMoments key={summary.season} season={transition} world={world} />
       <GoldenCeremony key={`ceremony-${summary.season}`} season={summary.season} />
       <SeasonOpening season={transition} world={world} />

@@ -1,3 +1,4 @@
+import { archiveGame } from './chronicle'
 import { roleCredit, growthBefore, recordGrowth } from './growthReport'
 import { rewardControl } from './breakthrough'
 import { finishTrial } from './retraining'
@@ -218,5 +219,6 @@ export function finalizeLiveMatch(world: WorldState): MatchReport | null {
   finishTrial(world, report)
   rewardControl(world, report)
   recordGrowth(world, report, before)
+  archiveGame(world, report)
   return report
 }

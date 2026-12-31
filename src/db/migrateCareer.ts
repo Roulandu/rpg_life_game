@@ -50,4 +50,7 @@ export const careerSteps: MigrationStep[] = [
     const r = w.office?.rival
     if (r) r.arc ??= { seen: r.lastMatch ? [r.lastMatch] : [], state: 'open' }
   } },
+  { from: 66, run: w => {
+    if (w.office) w.office.chronicle ??= { games: [], partial: true }
+  } },
 ]

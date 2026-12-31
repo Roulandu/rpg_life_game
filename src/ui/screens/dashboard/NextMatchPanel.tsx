@@ -1,3 +1,4 @@
+import { clubIdentity, matchStakes } from '../../../domain'
 import { ScoutReport } from './ScoutReport'
 import { CalendarDays } from 'lucide-react'
 import type { Club, Fixture, WorldState } from '../../../domain'
@@ -55,6 +56,7 @@ function NextMatchBody({
 }) {
   return (
     <>
+      <p className="px-4 pt-3 text-xs font-semibold text-accent">{clubIdentity(world)} · {matchStakes(world, next)}</p>
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-4">
         <TeamBlock name={isHome ? club.nameZh : opponent.nameZh} colors={isHome ? club.colors : opponent.colors} align="left" />
         <div className="text-center">
