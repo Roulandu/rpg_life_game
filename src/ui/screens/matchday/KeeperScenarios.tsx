@@ -1,6 +1,6 @@
 import {FilmCue} from './StandReaction'
 import {useCover,CoverTrace} from './HoldLine'
-import { Timing } from './AerialRead'
+import {disguised,ReadTiming} from './KeeperRead'
 import { PitchGesture } from './PitchGesture'
 import {showSide} from '../../../domain'
 import { ContactRing, useReadClock } from './ContactRing'
@@ -49,8 +49,8 @@ function claimLabel(punch:boolean|undefined,cross:boolean){
   return punch ? '起跳击出' : cross ? '起跳摘球' : '倒地封堵'
 }
 
-function focusClock(focus:Scenario['focus'],fixed:boolean|undefined,delta:number,margin:number,verb:string){
-  return fixed || !focus?undefined:{focus,delta,margin,verb}
+function focusClock(focus:Scenario['focus'],fixed:boolean|undefined,delta:number,margin:number,info:{verb:string;late:boolean}){
+  return fixed || !focus?undefined:{focus,delta,margin,...info}
 }
 
 export function KeeperScenarios({ focus, moment, id, phase, reduce, awake, submit, punch, stop }: Scenario) {
@@ -62,6 +62,7 @@ export function KeeperScenarios({ focus, moment, id, phase, reduce, awake, submi
   const side = run === '左' ? -1 : 1
   const ready = Math.abs(time - timing) <= radius + 3
   const action = claimLabel(punch,cross)
+  const late=disguised(moment,hide)
   function go(direction=lean) {
     if(watch)return
     submit(id + '@' + [50 + 20 * direction,57,65,time,real?51:50].join(',') + (awake ? '!' : ''))
@@ -69,11 +70,11 @@ export function KeeperScenarios({ focus, moment, id, phase, reduce, awake, submi
   return <section className="my-2">
     <p className="mb-2 text-sm font-bold">{cross ? '先移向落点，等球落进黄圈时起跳。' : '先选站位，等对手把球趟离脚下再出击。'}</p>
     <FilmCue m={moment} turn={time/timing}/>
-    <PitchGesture clock={focusClock(focus,fixed,time-timing,radius+3,action)} commit={right=>go(right?1:-1)} track={set}>
+    <PitchGesture clock={focusClock(focus,fixed,time-timing,radius+3,{verb:action,late})} commit={right=>go(right?1:-1)} track={set}>
       <Play clock={hide?undefined:{delta:time-timing,margin:radius+3}} cross={cross} side={showSide(moment,time/timing,side)} advance={time/timing} lean={cover.shift || lean} />
       <CoverTrace side={cover.shift}/>
     </PitchGesture>
-    <Timing beat={time} timing={timing} margin={radius+3} verb="出击"/>
+    <ReadTiming hidden={late} t={time} timing={timing} margin={radius+3} verb="出击"/>
     <div className="flex items-center justify-between">{!cover.active && controls}{cover.controls}</div>
     {!cover.active && <div className="mt-2 grid grid-cols-[1fr_1.4fr_1fr] gap-1">
       <button aria-pressed={lean < 0} className="btn-secondary min-h-12 aria-pressed:bg-teal/20" onClick={() => set(-1)}>左移</button>

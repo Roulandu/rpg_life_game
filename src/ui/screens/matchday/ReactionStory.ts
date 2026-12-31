@@ -1,4 +1,4 @@
-import {defenseCredit,protectsGoal,userEntryMinuteOf,type MatchReport,type KeyMoment,type MatchSide} from '../../../domain'
+import {aerialEnd,sequenceView,defenseCredit,protectsGoal,userEntryMinuteOf,type MatchReport,type KeyMoment,type MatchSide} from '../../../domain'
 
 function atMinute(match:MatchReport,minute:number,own:MatchSide) {
   let difference=0
@@ -34,12 +34,33 @@ function response(m:KeyMoment,diff:number,conceded:boolean) {
   return {frame:5,call:'下一脚，看这边！'}
 }
 
-function expectPlay(m:KeyMoment,diff:number){
-  if(diff>0)return {frame:2,call:'守住！'}
-  if(diff<0)return {frame:5,call:'再追一球！'}
-  if(m.minute>=80)return {frame:2,call:'最后几分钟！'}
+function transition(m:KeyMoment) {
+  const stage=sequenceView(m)?.stage
+  if(stage==='loose')return {frame:5,call:'第二点！'}
+  if(stage==='press')return {frame:2,call:'快补位！'}
+  if(stage==='counter')return {frame:5,call:'看我跑位！'}
+  if(stage==='finish')return {frame:5,call:'门前有机会！'}
+}
+
+function expectPlay(m:KeyMoment,diff:number,goals:number){
+  if(m.sequence?.length)return transition(m)
+  const end=aerialEnd(m)
+  if(end)return end==='attack'?{frame:5,call:'冲上去抢点！'}:{frame:2,call:'盯人，解围！'}
+  if(m.kind==='penalty')return {frame:6,call:goals===2?'帽子戏法？':'沉住气！'}
   if(m.plan)return {frame:5,call:'照约定来！'}
+  return fromScore(m,diff)
+}
+
+function fromScore(m:KeyMoment,diff:number){
+  if(diff>0)return {frame:2,call:'守住领先！'}
+  if(diff<0)return {frame:5,call:'再追一球！'}
+  if(protectsGoal(m))return {frame:2,call:'别让他过！'}
+  if(m.minute>=80)return {frame:2,call:'最后几分钟！'}
   return {frame:6,call:''}
+}
+
+function tally(r:MatchReport,m:KeyMoment,own:MatchSide){
+  return r.goals.filter(g=>g.side===own && g.isUser && g.minute<m.minute).length
 }
 
 function userSide(r:MatchReport) {
@@ -53,7 +74,7 @@ export function crowdReaction(r:MatchReport,m:KeyMoment) {
   if(r.events.some(e=>e.isUser && e.type==='injury' && e.minute<m.minute))return
   const {difference,behind,now}=atMinute(r,m.minute,own)
   const o=m.outcome
-  if(!o)return expectPlay(m,difference)
+  if(!o)return expectPlay(m,difference,tally(r,m,own))
   if(!o.goal && !o.assist)return response(m,difference,now.some(g=>g.side!==own))
   const goal=now.find(g=>g.side===own && g.fromKeyMoment && (o.goal?g.isUser:g.isUserAssist))
   if(!goal)return

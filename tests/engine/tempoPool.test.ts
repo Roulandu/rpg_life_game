@@ -23,3 +23,15 @@ it('连续场次不给同一个人再排点球，保留任务数及角度研究'
     expect(ms.some(m=>m.id.includes(':studyR:turn:'))).toBe(true)
   }
 })
+
+
+it.each(['ST','CM'] as const)('%s 替补第二场优先提供不同的三类球，上一场的套路不重排了事',position=>{
+  const {world:w}=playToKeyMoments()
+  const player={...w.players[w.playerId],position}
+  for(let i=0;i<30;i++){
+    const ms=generateKeyMoments({player,rng:createRng(i),minutes:24,startMinute:66,isHome:false,
+      previousKinds:['longShot','oneOnOne','headerDuel']})
+    expect(new Set(ms.map(m=>m.kind)).size).toBe(3)
+    expect(ms.every(m=>!['longShot','oneOnOne','headerDuel'].includes(m.kind))).toBe(true)
+  }
+})

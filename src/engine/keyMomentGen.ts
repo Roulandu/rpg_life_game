@@ -1,6 +1,6 @@
 import {tempoPool} from './tempoPool'
 import {saveSceneIndex,spaceClearances} from './saveVariety'
-import { applyFilm,type FilmRead,moveById, optionsInPlay, positionGroup } from '../domain'
+import { defenseCredit,applyFilm,type FilmRead,moveById, optionsInPlay, positionGroup } from '../domain'
 import type { KeyMoment, KeyMomentKind, KeyMomentOption, Player, WorldState } from '../domain'
 import type { Rng } from '../lib'
 import {
@@ -139,8 +139,17 @@ export function generateKeyMoments(request: KeyMomentRequest): KeyMoment[] {
   setCorners(player, moments)
   diversifySaves(moments, request, windowStart, windowEnd)
   applyFilm(moments,request.film)
+  disguiseShot(moments,request)
   markFootwork(moments,player)
   return moments
+}
+
+function disguiseShot(ms:KeyMoment[],r:KeyMomentRequest){
+  if(r.international || r.player.position!=='GK')return
+  const stops=r.previousSaves?.filter(m=>m.kind==='save' && defenseCredit(m)?.won)
+  if(!stops || stops.length<2)return
+  const shot=ms.find(m=>m.kind==='save' && !m.id.includes(':cross:'))
+  if(shot)shot.id+=':disguise:'
 }
 
 function markFootwork(ms:KeyMoment[],player:Player){

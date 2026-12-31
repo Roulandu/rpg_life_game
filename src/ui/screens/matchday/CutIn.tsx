@@ -1,3 +1,4 @@
+import {matchFrame,MatchFrame} from './MatchFrames'
 import {StandReaction} from './StandReaction'
 import type {MatchReport} from '../../../domain'
 import {twoSteps} from './ReadWindow'
@@ -55,12 +56,13 @@ function headline(m: KeyMoment) {
 export function CutIn({ moment,match }: { moment: KeyMoment;match?:MatchReport }) {
   const frame = useRef<HTMLDivElement>(null)
   const panel = stagePanel(moment)
+  const scene=matchFrame(moment)
   useLayoutEffect(() => {
     const dialog = frame.current?.closest('[role="dialog"]')
     if (dialog) dialog.scrollTop = 0
   }, [moment.id, moment.sequence?.length, moment.outcome])
   return <div className="action-strip flash-panel" ref={frame}>
-    <ReactionFrame pose={panel}/>
+    {scene?<MatchFrame scene={scene}/>:<ReactionFrame pose={panel}/>}
     {match && <StandReaction match={match} moment={moment}/>}
     <strong>{twoSteps(moment)??headline(moment)}</strong>
   </div>

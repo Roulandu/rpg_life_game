@@ -48,6 +48,7 @@ export function baitSide(m:KeyMoment) {
 }
 
 export function showSide(m:KeyMoment,phase:number,final:number) {
+  if(m.id.includes(':disguise:'))return phase<.8?-final:final
   const side=baitSide(m)
   return side && phase<.54?side:final
 }
