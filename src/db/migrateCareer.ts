@@ -46,4 +46,8 @@ export const careerSteps: MigrationStep[] = [
     if (fixture?.report?.status === 'live') fixture.report = w.lastMatch!
   } },
   { from: 64, run: w => { if (w.office) w.office.growth ??= newGrowth() } },
+  { from: 65, run: w => {
+    const r = w.office?.rival
+    if (r) r.arc ??= { seen: r.lastMatch ? [r.lastMatch] : [], state: 'open' }
+  } },
 ]

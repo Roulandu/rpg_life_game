@@ -1,6 +1,6 @@
 import { startTrial } from './retraining'
 import { prepareDefense } from './scouting'
-import { duoScorer, offerCombination } from './partnership'
+import { duoScorer, offerCombination, relayPartner } from './partnership'
 import { applyBehavior } from './behavior'
 import { playStyle, duelProfile, talentChoices, displayName, openSequences, userEntryMinuteOf } from '../domain'
 import type { Fixture, KeyMomentOutcome, MatchReport, MatchSide, WorldState } from '../domain'
@@ -106,9 +106,11 @@ export function applyLiveKeyMomentOutcome(
   const side: MatchSide = report.homeId === world.clubId ? 'home' : 'away'
 
   if (outcome.goal) {
+    const partner = relayPartner(world, report, outcome.optionId)
     recordGoal(report, fixture, {
       minute: momentMinute,
       side,
+      ...(partner && { assistId: partner.id, assistName: displayName(partner) }),
       scorerId: user.id,
       scorerName: displayName(user),
       isUser: true,

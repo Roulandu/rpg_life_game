@@ -33,6 +33,9 @@ export function syncPartners(w: WorldState) {
 }
 
 function unlock(w: WorldState, p: Partnership, previous: number) {
+  if (previous < 60 && chemistry(p) >= 60) {
+    if (w.players[w.playerId].position !== 'GK') announce(w, p, '解锁交叉换位', '让' + p.name + '背身回做，你来完成最后一脚。')
+  }
   if (previous < 30 && chemistry(p) >= 30) {
     announce(w, p, '解锁黄金连线', '与' + p.name + '一起出场时，留意运动战里的专属传球机会。')
   }
@@ -56,7 +59,7 @@ export function offerCombination(w: WorldState, report: MatchReport) {
   const p = partnerOnPitch(w, report)
   if (!p || chemistry(p) < 30) return
   const m = report.keyMoments?.find(m => m.kind !== 'penalty' && m.kind !== 'freeKick')
-  if (!m) return
+  if (!m || m.options.some(o => o.id.startsWith('duo:'))) return
   const base = m.options.find(o => o.assistOnSuccess)?.successChance ?? 0.24
   const bonus = Math.round(chemistry(p) / 5)
   m.options.push({
@@ -66,6 +69,22 @@ export function offerCombination(w: WorldState, report: MatchReport) {
     assistOnSuccess: true, ratingOnSuccess: 0.8, ratingOnFail: -0.2,
     moraleOnSuccess: 3, moraleOnFail: -1, coachOnSuccess: 2, coachOnFail: -1,
   })
+  if (chemistry(p) >= 60 && w.players[w.playerId].position !== 'GK') {
+    const shot = m.options.find(o => o.goalOnSuccess)?.successChance ?? 0.23
+    m.options.push({
+      id: 'relay:' + p.id, labelZh: '交叉换位 · ' + p.name,
+      descriptionZh: '搭档背身回做，你绕过盯人直接打门。失败会失去球权。',
+      successBasisZh: '交叉跑位 +' + bonus + '%', successChance: clamp(shot + bonus / 100, 0.05, 0.82),
+      goalOnSuccess: true, ratingOnSuccess: 0.8, ratingOnFail: -0.3,
+      moraleOnSuccess: 3, moraleOnFail: -1, coachOnSuccess: 2, coachOnFail: -1,
+    })
+  }
+}
+
+export function relayPartner(w: WorldState, report: MatchReport, id: string) {
+  if (!id.startsWith('relay:')) return
+  const p = partnerOnPitch(w, report)
+  if (p && id === 'relay:' + p.id && chemistry(p) >= 60) return w.players[p.id]
 }
 
 export function duoScorer(w: WorldState, report: MatchReport, id: string) {
@@ -78,7 +97,7 @@ export function recordPartnership(w: WorldState, report: MatchReport) {
   const p = partnerOnPitch(w, report)
   if (!p) return
   const duo = w.office!.duo!
-  if (duo.lastMatch === report.fixtureId) return
+  if (w.lastMatch !== report || report.status !== 'final' || duo.lastMatch === report.fixtureId) return
   duo.lastMatch = report.fixtureId
   const previous = chemistry(p)
   p.games++

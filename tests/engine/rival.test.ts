@@ -121,3 +121,30 @@ it('按真实射手榜授予金靴，到期自行转会不重复注册', () => {
   expect(w.clubs[old].squadIds).not.toContain(p.id)
   expect(w.clubs[p.clubId].squadIds).toContain(p.id)
 })
+
+it.each(['rematch', 'peace', 'decline'] as const)('只在直接败战后允许一次回应 %s', reply => {
+  const { w, r, f, p } = setup()
+  const action = { type: 'rivalReply', reply } as const
+  expect(careerAction(w, action)).toBeNull()
+  const report = startUserMatch(w, f)
+  autoResolveKeyMoments(w)
+  report.homeGoals = f.homeId === w.clubId ? 0 : 15
+  report.awayGoals = 15 - report.homeGoals
+  finalizeMatchday(w)
+  expect(r.losses).toBe(1)
+  expect(careerAction(w, action)).toBeTruthy()
+  expect(careerAction(w, action)).toBeNull()
+  expect(r.arc?.state).toBe(reply)
+  const next = Object.values(w.fixtures).find(x => x.id !== f.id &&
+    [x.awayId, x.homeId].includes(p.clubId) && [x.awayId, x.homeId].includes(w.clubId))!
+  const second = startUserMatch(w, next)
+  autoResolveKeyMoments(w)
+  second.homeGoals = next.homeId === w.clubId ? 15 : 0
+  second.awayGoals = 15 - second.homeGoals
+  finalizeMatchday(w)
+  recordRivalMatch(w, report)
+  expect(r.losses).toBe(1)
+  expect(r.wins).toBe(1)
+  expect(r.arc?.state).toBe(reply === 'rematch' ? 'avenged' : reply)
+  expect(r.arc?.seen).toEqual([f.id, next.id])
+})

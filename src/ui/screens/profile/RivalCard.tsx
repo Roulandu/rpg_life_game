@@ -23,6 +23,32 @@ function NextMeeting({ world, club }: { world: WorldState; club?: string }) {
   return next ? <p>下次交手 · 第 {next.week} 周。赛前可在训练计划选择恢复调整和休息，争取登场。</p> : null
 }
 
+const endings = {
+  rematch: '复仇之约 · 只看下一次直接交锋，同队或缺席不结算。',
+  peace: '握手和解 · 上次失利已经翻篇。',
+  decline: '已拒绝约战 · 把精力留给训练。',
+  avenged: '复仇成功 · 在下一次直接交锋中取胜。',
+  failed: '复仇未果 · 再战没有取胜。',
+}
+
+function Reply({ world }: { world: WorldState }) {
+  const act = useGameStore(s => s.actOnCareer)
+  const busy = useGameStore(s => s.busy)
+  const r = world.office?.rival
+  if (!r) return null
+  const state = r.arc?.state
+  if (!state || state === 'open') return null
+  if (state !== 'lost') return <p className="mt-3 text-sm text-accent">{endings[state]}</p>
+  if (r.retired || world.retired) return null
+  const locked = busy || !!world.pendingDayPlan || world.lastMatch?.status === 'live'
+  const options = { rematch: '约定复仇 · 下次直接取胜自信 +4，否则 −2', peace: '握手和解 · 士气 +2', decline: '拒绝约战 · 专注训练' }
+  return <div className="mt-3 space-y-2 rounded-xl bg-card-2 p-3">
+    <h4 className="text-sm font-bold">上次交锋失利，你怎么回应？</h4>
+    {(['rematch', 'peace', 'decline'] as const).map(reply => <button className="btn-secondary min-h-11 w-full text-xs"
+      disabled={locked} key={reply} onClick={() => void act({ type: 'rivalReply', reply })}>{options[reply]}</button>)}
+  </div>
+}
+
 function Challenge({ world }: { world: WorldState }) {
   const act = useGameStore(s => s.actOnCareer)
   const busy = useGameStore(s => s.busy)
@@ -63,6 +89,7 @@ export function RivalCard({ world }: { world: WorldState }) {
           {p && <p>当前能力 · 你 {overall(world.players[world.playerId])} / 对方 {overall(p)}</p>}
         </div>
         {!r.meetings.length && <p className="mt-2 text-xs text-muted">双方登场后记录首次交锋或合作。</p>}
+        <Reply world={world} />
         <Challenge world={world} />
         <Entries title="最近同场" items={r.meetings} />
         <Entries title="个人与球队荣誉" items={r.honors} />

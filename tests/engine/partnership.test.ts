@@ -114,3 +114,29 @@ it('轮换队友未上场不算同场，也不能通过篡改直播存档新增�
   moments.at(-1)!.options.push(option)
   expect(() => importWorld(exportWorld(other))).toThrow()
 })
+
+it('默契 60 可反向做球，玩家射门，合练搭档助攻', () => {
+  const w = readyWorld()
+  const player = partners(w)[0]
+  choose(w, player.id)
+  w.office!.duo!.pairs[0].training = 15
+  const report = game(w)
+  const id = 'relay:' + player.id
+  const m = report.keyMoments!.find(item => item.options.some(o => o.id === id))
+  expect(m).toBeDefined()
+  const loaded = importWorld(exportWorld(w))
+  const first = loaded.lastMatch!.keyMoments!.flatMap(k => k.options).find(o => o.id === id)!
+  first.id = 'relay:' + loaded.playerId
+  expect(() => importWorld(exportWorld(loaded))).toThrow()
+  for (const item of report.keyMoments!) {
+    if (item.id === m!.id) break
+    resolveKeyMoment(w, item.id, item.defaultOptionId)
+  }
+  m!.roll = 0
+  expect(resolveKeyMoment(w, m!.id, id, { advance: false })).toBe(report)
+  expect(report.goals.at(-1)).toMatchObject({ scorerId: w.playerId, assistId: player.id })
+  expect(m!.outcome?.textZh).toContain('回做')
+  autoResolveKeyMoments(w)
+  finalizeMatchday(w)
+  expect(importWorld(exportWorld(w)).office!.duo!.pairs[0].links).toBe(1)
+})

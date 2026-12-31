@@ -48,7 +48,19 @@ export function validPartners(w: WorldState) {
   const report = w.lastMatch
   if (report?.status !== 'live') return true
   const p = partnerOnPitch(w, report)
+  return validOptions(report, p, w.players[w.playerId].position === 'GK')
+}
+
+function validOptions(report: MatchReport, p: Partnership | undefined, keeper: boolean) {
   const allowed = p && chemistry(p) >= 30 ? 'duo:' + p.id : null
-  const choices = report.keyMoments?.flatMap(m => m.options).filter(o => o?.id?.startsWith('duo:')) ?? []
+  const all = report.keyMoments?.flatMap(m => m.options) ?? []
+  const relay = all.filter(o => o?.id?.startsWith('relay:'))
+  if (relay.length && (keeper || !validRelay(p, relay))) return false
+  const choices = all.filter(o => o?.id?.startsWith('duo:'))
   return choices.length <= 1 && choices.every(o => o.id === allowed && o.assistOnSuccess && !o.goalOnSuccess)
+}
+
+function validRelay(p: Partnership | undefined, choices: import('./matchTypes').KeyMomentOption[]) {
+  const [o] = choices
+  return choices.length === 1 && p && chemistry(p) >= 60 && o.id === 'relay:' + p.id && o.goalOnSuccess && !o.assistOnSuccess
 }

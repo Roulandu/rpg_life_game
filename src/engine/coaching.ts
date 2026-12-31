@@ -1,3 +1,5 @@
+import { trainMove } from './moveProgress'
+import { MOVES, MOVE_PROGRESS_PER_LEVEL, moveFitsPosition, moveLevelGatePassed, moveLevelOf } from '../domain'
 import { ATTR_LABELS, coachPlan, coachPreference, coachProfile, nameZhFor, nationalPools, nationOf } from '../domain'
 import type { Club, Coach, TrainingFocus, WorldState } from '../domain'
 import { createRng } from '../lib'
@@ -19,6 +21,17 @@ export function acceptPlan(w: WorldState, id: string) {
   return '接受主帅的角色转型计划 · ' + coachProfile(w.seed, id).role
 }
 
+function teach(w: WorldState, focus: TrainingFocus) {
+  const p = w.players[w.playerId]
+  const families = { physical: ['aerial', 'tempo'], technical: ['dribbling', 'shooting'], tactical: ['defending', 'passing'] }
+  const options = MOVES.filter(m => moveFitsPosition(m, p.position) && moveLevelGatePassed(m, p) &&
+    !moveLevelOf(p, m.id) && m.unlock.via.includes('specialization'))
+  const move = options.find(m => focus !== 'recovery' && families[focus].includes(m.family)) ?? options[0]
+  if (!move) return ''
+  trainMove(w, p, move, MOVE_PROGRESS_PER_LEVEL, 'specialization')
+  return '主帅亲授' + move.nameZh + '。'
+}
+
 export function coachingLesson(w: WorldState, focus: TrainingFocus) {
   const info = coachProfile(w.seed, w.clubs[w.clubId].coach.id)
   if (info.focus !== focus) return 1
@@ -34,7 +47,7 @@ export function coachingLesson(w: WorldState, focus: TrainingFocus) {
     const before = attrs[info.attr]
     attrs[info.attr] = Math.min(96, before + 1)
     const delta = Math.round((attrs[info.attr] - before) * 100) / 100
-    announce(w, '角色转型完成 · ' + info.role, ATTR_LABELS[info.attr] + ' +' + delta + '，本任主帅选人评分 +2。')
+    announce(w, '角色转型完成 · ' + info.role, ATTR_LABELS[info.attr] + ' +' + delta + '，本任主帅选人评分 +2。' + teach(w, focus))
   }
   return 1.08
 }
