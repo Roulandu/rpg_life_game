@@ -1,3 +1,4 @@
+import {baitSide} from './opponentRead'
 import {boxWindow} from './aerialMark'
 import {gloveResult} from './goalPlane'
 import {jockeyResult} from './marking'
@@ -82,7 +83,8 @@ export function touchTarget(m: KeyMoment, id: string) {
 
 function defenseTarget(m: KeyMoment, id: string) {
   const phase = id.startsWith('seq:2:') ? 'second' : 'shot'
-  const left = createRng(m.minute, m.id, phase, 'aim').chance(0.5)
+  const bait=phase==='shot'?baitSide(m):0
+  const left = bait ? bait>0 : createRng(m.minute, m.id, phase, 'aim').chance(0.5)
   const ability = m.duel?.shield ?? 50
   const mastery = masteryBonus(m.duel?.field?.style, 'shield')
   const boost = skillBoost(m, 'shield')

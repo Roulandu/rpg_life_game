@@ -1,5 +1,5 @@
 import {saveSceneIndex,spaceClearances} from './saveVariety'
-import { moveById, optionsInPlay, positionGroup } from '../domain'
+import { applyFilm,type FilmRead,moveById, optionsInPlay, positionGroup } from '../domain'
 import type { KeyMoment, KeyMomentKind, KeyMomentOption, Player, WorldState } from '../domain'
 import type { Rng } from '../lib'
 import {
@@ -49,8 +49,8 @@ function kindPool(player: Player): KeyMomentKind[] {
 }
 
 function momentId(p: Player, kind: KeyMomentKind, index: number, minute: number) {
-  const id = 'lanes:craft:rushline:tempo:finish:wing:readback:' + p.id + ':' + index
-  if (kind === 'clearance') return 'km:lanes:exit:craft:rushline:tempo:finish:wing:readback:' + p.id + ':' + index
+  const id = 'lanes:craft:rushline:tempo:finish:wing:readback:cinema:' + p.id + ':' + index
+  if (kind === 'clearance') return 'km:lanes:exit:craft:rushline:tempo:finish:wing:readback:cinema:' + p.id + ':' + index
   if (kind === 'save' || (kind === 'duel' && positionGroup(p.position) === 'DEF')) {
     const defense=kind==='duel'?'track:':''
     return 'km:defense:retry:' + defense + id + ':' + minute
@@ -73,6 +73,7 @@ export interface KeyMomentRequest {
   isHome: boolean
   defendPlan?: boolean
   previousKinds?: KeyMomentKind[]
+  film?: FilmRead
   study?: 'L'|'R'
   previousSaves?: KeyMoment[]
   previousSave?: KeyMoment
@@ -134,6 +135,7 @@ export function generateKeyMoments(request: KeyMomentRequest): KeyMoment[] {
   if(request.study) markCorner(moments,request.study)
   setCorners(player, moments)
   diversifySaves(moments, request, windowStart, windowEnd)
+  applyFilm(moments,request.film)
   return moments
 }
 

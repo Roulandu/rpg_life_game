@@ -57,12 +57,21 @@ function aimAt(e: PointerEvent<SVGSVGElement>) {
 }
 
 type Props = Action & { awake: boolean; submit: (id:string) => void }
+function useReadLane(moment:KeyMoment,phase:number,reduce?:boolean) {
+  const [help,show]=useState(!moment.id.includes(':cinema:'))
+  const [locked,lock]=useState<number>()
+  const beat=locked??phase
+  const controls=<><button type="button" aria-pressed={locked !== undefined} className="btn-ghost min-h-11 w-full"
+      onClick={()=>lock(locked === undefined ? beat : undefined)}>{locked === undefined ? '定格观察' : '已定格 · 继续跑动'}</button>
+    {locked!=null && !help && <button className="btn-ghost min-h-11 w-full" onClick={()=>show(true)}>辅助看线</button>}</>
+  return {beat,controls,guide:!!reduce || help && locked!=null}
+}
+
 export function PassRead({ moment, id, awake, submit }: Props) {
   const { phase, reduce } = useWindup(35)
   const [manual, set] = useState(65)
   const [held, hold] = useState<{ beat: number; x: number }>()
-  const [locked, lock] = useState<number>()
-  const beat = locked ?? held?.beat ?? (reduce ? manual : phase)
+  const {beat,controls,guide}=useReadLane(moment,held?.beat ?? (reduce ? manual : phase),reduce)
   function send(x:number) { submit(id+'@'+[x,42,58,beat,50].join(',')+(awake?'!':'')) }
   return <section className="my-2">
     <p className="mb-2 text-sm font-bold">{held?'已锁定防线 · '+(held.x<50?'左路':'右路')+'，松手出球':'盯住中卫，他会回追。按下锁定，向另一侧松手。'}</p>
@@ -72,11 +81,10 @@ export function PassRead({ moment, id, awake, submit }: Props) {
       onPointerMove={e=>{if(e.buttons)hold({beat,x:aimAt(e)})}}
       onPointerCancel={()=>hold(undefined)}
       onPointerUp={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))send(aimAt(e));hold(undefined)}}>
-      <Scene moment={moment} id={id} beat={beat} guide={!!reduce || locked!=null} aim={held && held.x*5}/>
+      <Scene moment={moment} id={id} beat={beat} guide={guide} aim={held && held.x*5}/>
     </svg>
     {reduce && <input type="range" aria-label="观察跑位" value={manual} className="w-full" onChange={e=>set(+e.target.value)}/>}
-    <button type="button" aria-pressed={locked !== undefined} className="btn-ghost min-h-11 w-full"
-      onClick={()=>lock(locked === undefined ? beat : undefined)}>{locked === undefined ? '定格观察' : '已定格 · 继续跑动'}</button>
+    {controls}
     <div className="mt-2 grid grid-cols-2 gap-2">{[24,76].map(x=>
       <button className="btn-secondary min-h-12" key={x} onPointerDown={e=>{e.currentTarget.setPointerCapture?.(e.pointerId);hold({beat,x})}}
         onPointerCancel={()=>hold(undefined)} onClick={()=>{send(x);hold(undefined)}}>送向{x===24?'左':'右'}路</button>)}</div>

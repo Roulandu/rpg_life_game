@@ -3,7 +3,7 @@ import { startTrial } from './retraining'
 import { prepareDefense } from './scouting'
 import { duoScorer, offerCombination, relayPartner } from './partnership'
 import { applyBehavior } from './behavior'
-import { lastCorner, parseTouch, finalBall, passReceiver, playStyle, duelProfile, talentChoices, displayName, openSequences, userEntryMinuteOf } from '../domain'
+import { filmRead,lastCorner, parseTouch, finalBall, passReceiver, playStyle, duelProfile, talentChoices, displayName, openSequences, userEntryMinuteOf } from '../domain'
 import type { Fixture, KeyMomentOutcome, MatchReport, MatchSide, WorldState } from '../domain'
 import { createRng } from '../lib'
 import { generateKeyMoments } from './keyMomentGen'
@@ -17,7 +17,7 @@ import { staffFactorsOf } from './staff'
 
 function previousMoments(world: WorldState) {
   const moments=world.lastMatch?.keyMoments
-  return {study:lastCorner(world.lastMatch),previousSaves:moments?.filter(m=>m.kind==='save'),defendPlan:!!world.office?.pitch?.route,previousSave:moments?.find(m=>m.kind==='save'),previousKinds:moments?.map(m=>m.kind)}
+  return {film:filmRead(world.lastMatch),study:lastCorner(world.lastMatch),previousSaves:moments?.filter(m=>m.kind==='save'),defendPlan:!!world.office?.pitch?.route,previousSave:moments?.find(m=>m.kind==='save'),previousKinds:moments?.map(m=>m.kind)}
 }
 
 export function startUserMatch(world: WorldState, fixture: Fixture): MatchReport {

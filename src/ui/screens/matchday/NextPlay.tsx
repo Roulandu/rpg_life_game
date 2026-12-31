@@ -1,3 +1,4 @@
+import {OpponentRead} from './OpponentRead'
 import { StoryExit, Playbook } from './StoryExit'
 import { positionGroup, type MatchMemory, type Route, type WorldState } from '../../../domain'
 import { useGameStore } from '../../../store'
@@ -47,6 +48,7 @@ export function NextPlay({ world: w, memory }: { world: WorldState; memory: Matc
   const clip = replay(w, memory)
   const retry = clip && outletFork(clip)
   return <><section className="episode-choice-box bg-card text-sm">
+    <OpponentRead world={w}/>
     {selected ? <p className="font-bold">{memory.next ? '下场约定' : '原约定顺延'} · {choices[selected]}。等到合适的回合再执行。</p> :
       <><h3 className="font-bold">{retry ? '下场先怎么防？' : titles[memory.reaction]}</h3>
       <div className="mt-2 grid grid-cols-3 gap-1">

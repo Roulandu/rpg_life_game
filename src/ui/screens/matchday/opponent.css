@@ -1,0 +1,12 @@
+.film-scene {
+  margin:-14px -14px 13px; background:#071a2e; color:#f6fafc; position:relative;
+  border-bottom:4px solid #d8f64c; overflow:hidden;
+}
+.film-scene>div {position:relative}
+.film-scene svg {display:block;width:100%;height:clamp(98px,27vw,175px)}
+.film-scene span {position:absolute;bottom:5px;left:0;padding:4px 14px;
+  background:#091729ed;color:#dfff5e;font-weight:950;font-style:italic;font-size:13px;
+  clip-path:polygon(0 0,100% 0,94% 100%,0 100%);}
+.film-scene p {padding:9px 14px 0;line-height:1.5;font-size:14px;font-weight:700}
+.film-scene b {display:block;color:#95e4dd;font-size:12px;margin-bottom:4px}
+.film-scene button {min-height:44px;text-align:right;width:100%;padding-inline:14px;color:#dcff50;font-weight:900;}

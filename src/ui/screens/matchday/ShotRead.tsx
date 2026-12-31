@@ -1,3 +1,4 @@
+import {presetPower,useShotAim} from './ShootConfirm'
 import {FeintShot} from './FeintShot'
 import { useState, type PointerEvent } from 'react'
 import { Charge, FlightZones, techniqueCue, zoneName, shotMotion } from './PowerShot'
@@ -97,15 +98,17 @@ function shotCue(keeper: ReturnType<typeof keeperPose>, chip: boolean) {
   return '现在出脚 · 打' + (keeper.direction > 0 ? '左角' : '右角')
 }
 
+function aimLabel(staged:boolean){return staged?'拖动瞄准，松手调整力度':'拖动射门，松手出脚'}
+
 type Props = { moment: KeyMoment; id: string; awake: boolean; submit: (id: string) => void }
 
 export function ShotRead({ moment, id, awake, submit }: Props) {
   const { phase, reduce } = useWindup(32)
   const [manual, adjust] = useState(50)
-  const [target, move] = useState<Target>()
+  const [drag, move] = useState<Target>()
   const style = strikeStyle(moment,id)
   const lob=id.endsWith(':lob')
-  const [power, change] = useState(/:(panenka|lob)$/.test(id) ? 52 : 77)
+  const [power, change] = useState(presetPower(style,id))
   const [released, freeze] = useState<number>()
   const [paused,pause] = useState(false)
   const [assist,guide]=useState(false)
@@ -115,12 +118,15 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
   function shoot({ x, y }: Target) {
     submit(id + '@' + [x,y,power,beat,fake].join(',') + (awake ? '!' : ''))
   }
+  const locked=useShotAim(moment,shoot,()=>freeze(undefined),power,style)
+  const target=drag??locked.point
+  const hint=aimLabel(locked.staged)
   return <section aria-label="射门对决" className="my-2">
     <Watch keeper={keeper} id={id} beat={beat} style={style} live={isLive(moment,reduce,paused,assist)}/>
-    <svg viewBox="0 0 500 280" className="w-full touch-none rounded-xl" aria-label="拖动射门，松手出脚"
+    <svg viewBox="0 0 500 280" className="w-full touch-none rounded-xl" aria-label={hint}
       onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); freeze(beat); move(locate(e)) }}
       onPointerMove={e => { if (e.buttons) move(locate(e)) }} onPointerCancel={() => {freeze(undefined);move(undefined)}}
-      onPointerUp={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) shoot(locate(e)); move(undefined) }}>
+      onPointerUp={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) locked.aim(locate(e)); move(undefined) }}>
       <Goal />
       <FlightZones style={style}/>
       <Keeper m={moment} beat={beat} fake={fake} lob={lob}/>
@@ -130,14 +136,14 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
     {lob && <LobDepth advance={keeper.advance}/>}
     <FeintShot moment={moment} id={id} choice={fake} set={bluff}/>
     <Charge style={style} power={power} change={change}/>
-    <div className="mb-1 flex items-center gap-2">
+    {locked.controls ?? <><div className="mb-1 flex items-center gap-2">
       {!reduce && <button className="btn-ghost min-h-11 shrink-0 text-xs" onClick={()=>{adjust(beat);pause(!paused)}}>
         {paused?'恢复实时':'定格瞄准'}</button>}
       {reduce || paused ? <input type="range" aria-label="出脚时机" value={manual} className="min-w-0 flex-1" onChange={e=>adjust(+e.target.value)}/>
         : <span className="text-xs">按住球，拖向球门后松手。也能直接选方向。</span>}
     </div>
     <Help moment={moment} paused={paused} reduce={reduce} assist={assist} guide={guide}/>
-    <FinishButtons id={id} style={style} beat={beat} freeze={freeze} shoot={shoot}/>
+    <FinishButtons id={id} style={style} beat={beat} freeze={freeze} shoot={p=>{freeze(beat);locked.aim(p)}}/></>}
   </section>
 }
 

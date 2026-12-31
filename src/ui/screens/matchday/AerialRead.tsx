@@ -78,7 +78,7 @@ function useJumpClock(moment:KeyMoment) {
     <button className="btn-secondary min-h-11" onClick={()=>stop(!paused)}>{paused?'恢复实时':'定格读球'}</button>
     {paused?<button className="btn-ghost min-h-11" onClick={()=>{free.toggle();stop(false);guide(true)}}>辅助回看</button>:'看准落点，定格后从原地继续'}
   </div>
-  return {time:phase,controls,guided:paused}
+  return {time:phase,controls,guided:paused && !moment.id.includes(':cinema:')}
 }
 
 export function AerialRead({ moment, id, awake, submit }: {

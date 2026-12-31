@@ -1,3 +1,4 @@
+import {ChannelDuel,ChannelReplay} from './ChannelDuel'
 import {useState,type PointerEvent} from 'react'
 import {markLine,gradeLine,type KeyMoment} from '../../../domain'
 import {useKit} from './ReadPlay'
@@ -46,7 +47,11 @@ function location(e:PointerEvent<SVGSVGElement>){
 }
 
 type Props={moment:KeyMoment;id:string;awake:boolean;submit:(input:string)=>void}
-export function Backpedal({moment,id,awake,submit}:Props){
+export function Backpedal(props:Props){
+  return props.moment.id.includes(':cinema:')?<ChannelDuel {...props}/>:<TraceDuel {...props}/>
+}
+
+function TraceDuel({moment,id,awake,submit}:Props){
   const [line,record]=useState<number[]>([])
   const [x,move]=useState(50)
   const index=Math.min(4,line.length)
@@ -82,6 +87,7 @@ export function MarkReplay({moment,id}:{moment:KeyMoment;id:string}){
   const line=id.split('@')[1].replace(/!$/,'').split(',').map(Number)
   const index=Math.min(4,Math.floor(time*5))
   const marks=gradeLine(moment,line)
+  if(moment.id.includes(':cinema:'))return <ChannelReplay m={moment} line={line} index={index}/>
   return <figure aria-label="卡位复盘">
     <svg className="w-full rounded-xl" viewBox="0 0 500 330">
       <Trail moment={moment} line={line.slice(0,index+1)} cursor={line[index]} index={index}/>

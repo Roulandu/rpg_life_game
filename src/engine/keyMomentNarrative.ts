@@ -1,5 +1,5 @@
 import type { KeyMoment, KeyMomentOption, MatchReport, WorldState } from '../domain'
-import { matchImpact } from '../domain'
+import { controlWindow,parseTouch,strikeFamily,matchImpact } from '../domain'
 
 interface OutcomeVariant {
   success: string
@@ -124,7 +124,18 @@ function exitLine(id: string, success: boolean) {
   return success ? ' 护住了球权。' : ' 身后有人贴上来，球丢了。'
 }
 
+function missedHeader(m:KeyMoment,o:KeyMomentOption,name:string) {
+  const a=parseTouch(o.id)
+  if (!a?.advanced)return
+  const w=controlWindow(m,'kick:1:'+strikeFamily(m,o))
+  const error=a.timing-w.timing
+  const detail=error<0?'起跳早了':'起跳晚了'
+  const call=Math.abs(error)>w.radius+3?detail:'没避开盯防'
+  return name+' '+call+'，没能控制住落点。'
+}
+
 function contactLine(moment: KeyMoment, option: KeyMomentOption, success: boolean, player: string) {
+  if (moment.kind==='headerDuel' && !success)return missedHeader(moment,option,player)
   if (moment.kind === 'clearance' && moment.id.includes(':exit:')) return player + exitLine(option.id,success)
   if (moment.kind === 'save' && option.id.split('@')[0] === 'punch') {
     return player + (success ? ' 双拳把球击出危险区！' : ' 没能击远，球出了底线。')

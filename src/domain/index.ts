@@ -1,6 +1,7 @@
+export {filmRead,showSide,baitSide,applyFilm,type FilmRead} from './opponentRead'
 export {lastCorner,studied} from './keeperScout'
 export {goalPlane} from './goalPlane'
-export {markLine,gradeLine} from './marking'
+export {channelStep,markLine,gradeLine} from './marking'
 export { matchImpact } from './matchImpact'
 export {
   ARCHETYPE_LABELS,
@@ -242,7 +243,6 @@ export {
   staffWeeklyTotal,
 } from './staff'
 export type { StaffCandidate, StaffFactors, StaffMember, StaffRole, StaffRoleSpec } from './staff'
-
 export { competitionWeeks, competitionStage, continentalPrize } from './competition'
 export { nationalRules, nationalTierFor, nationalPositions } from './nationalTeams'
 export type { NationalCandidate } from './nationalTeams'

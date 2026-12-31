@@ -7,6 +7,11 @@ import { ArrowRight } from 'lucide-react'
 import { useDeepMatch } from './DuelModes'
 import { followsPlan, awakening, sequenceView, type KeyMoment } from '../../../domain'
 
+function openingMove(m:KeyMoment,manual:boolean,practice:boolean) {
+  if (!manual || practice || !m.plan || !m.id.includes(':cinema:'))return ''
+  return 'seq:1:'+m.plan
+}
+
 function useManual(practice: boolean) {
   const mode = useGameStore(s => s.world?.office?.pitch?.mode)
   const deep = useDeepMatch()
@@ -28,7 +33,7 @@ export function SequenceChoices({ moment, acting, choose, practice = false, fitn
   const act = useGameStore(s => s.actOnCareer)
   const [details, reveal] = useState(false)
   const [manual, setManual] = useState(deep)
-  const [aim, setAim] = useState('')
+  const [aim, setAim] = useState(()=>openingMove(moment,manual,practice))
   const view = sequenceView(moment)
   if (!view?.options.length) return null
   const selected = view.options.find(o => o.id === aim)
@@ -129,7 +134,7 @@ function PlanCue({moment,view,selected,start,manual}:{manual:boolean;start:(id:s
         onClick={()=>start(plan.id)}>{moment.minute}′　按约定 · {plan.labelZh.replace('约定 · ','')}　→</button>
     </div>
   }
-  const text=selected ? (followsPlan(moment,selected.id)?'符合约定':'出脚后记为换招，可重选') : '第一脚 · '+plan.labelZh
+  const text=selected ? (followsPlan(moment,selected.id)?'符合约定 · '+plan.labelZh.replace('约定 · ',''):'出脚后记为换招，可重选') : '第一脚 · '+plan.labelZh
   return <p className="mb-1 border-l-4 border-lime-400 bg-slate-900 px-2 py-2 text-xs font-bold text-lime-200"
     aria-label="本次战术约定">{moment.minute}′　{text}</p>
 }
