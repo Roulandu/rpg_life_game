@@ -102,17 +102,30 @@ function aimLabel(staged:boolean){return staged?'拖动瞄准，松手调整力�
 
 type Props = { moment: KeyMoment; id: string; awake: boolean; submit: (id: string) => void }
 
-export function ShotRead({ moment, id, awake, submit }: Props) {
-  const { phase, reduce } = useWindup(32)
+function useShotClock(moment:KeyMoment){
+  const [paused,pause] = useState(false)
+  const { phase, reduce } = useWindup(32,paused)
   const [manual, adjust] = useState(50)
+  const [released, freeze] = useState<number>()
+  const duel=moment.id.includes(':turn:') && !reduce
+  const watch=duel && paused
+  const beat = duel?phase:released ?? (reduce || paused ? manual : phase)
+  const controls=(staged:boolean)=><div className="mb-1 flex items-center gap-2">
+      {!reduce && <button className="btn-ghost min-h-11 shrink-0 text-xs" onClick={()=>{adjust(beat);pause(!paused)}}>
+        {paused?'恢复实时':'定格瞄准'}</button>}
+      {watch?<span>恢复后再选角，确认时才出脚</span>:reduce || paused ? <input type="range" aria-label="出脚时机" value={manual} className="min-w-0 flex-1" onChange={e=>adjust(+e.target.value)}/>
+        : <span className="text-xs">{aimGuide(staged)}</span>}
+    </div>
+  return {duel,paused,reduce,watch,beat,freeze,controls}
+}
+
+export function ShotRead({ moment, id, awake, submit }: Props) {
+  const {duel,paused,reduce,watch,beat,freeze,controls}=useShotClock(moment)
   const [drag, move] = useState<Target>()
   const style = strikeStyle(moment,id)
   const lob=id.endsWith(':lob')
   const [power, change] = useState(presetPower(style,id))
-  const [released, freeze] = useState<number>()
-  const [paused,pause] = useState(false)
   const [assist,guide]=useState(false)
-  const beat = released ?? (reduce || paused ? manual : phase)
   const [fake,bluff]=useState(50)
   const keeper = keeperPose(moment, beat,fake)
   function shoot({ x, y }: Target) {
@@ -131,7 +144,7 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
   return <section aria-label="射门对决" className="my-2">
     <Watch keeper={keeper} id={id} beat={beat} style={style} live={isLive(moment,reduce,paused,assist)}/>
     <svg viewBox="0 0 500 280" className="w-full touch-none rounded-xl" aria-label={hint}
-      onPointerDown={e => { start.current={x:e.clientX,y:e.clientY,power};e.currentTarget.setPointerCapture(e.pointerId); freeze(beat); move(locate(e)) }}
+      onPointerDown={e => { if(watch)return;start.current={x:e.clientX,y:e.clientY,power};e.currentTarget.setPointerCapture(e.pointerId); freeze(beat); move(locate(e)) }}
       onPointerMove={e => { if (e.buttons) track(e) }} onPointerCancel={() => {freeze(undefined);move(undefined)}}
       onPointerUp={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) {track(e);locked.aim(locate(e))} move(undefined) }}>
       <Goal />
@@ -144,14 +157,10 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
     {lob && <LobDepth advance={keeper.advance}/>}
     <FeintShot moment={moment} id={id} choice={fake} set={bluff}/>
     <Charge style={style} power={power} change={change}/>
-    {locked.controls ?? <><div className="mb-1 flex items-center gap-2">
-      {!reduce && <button className="btn-ghost min-h-11 shrink-0 text-xs" onClick={()=>{adjust(beat);pause(!paused)}}>
-        {paused?'恢复实时':'定格瞄准'}</button>}
-      {reduce || paused ? <input type="range" aria-label="出脚时机" value={manual} className="min-w-0 flex-1" onChange={e=>adjust(+e.target.value)}/>
-        : <span className="text-xs">{aimGuide(locked.staged)}</span>}
-    </div>
-    <Help moment={moment} paused={paused} reduce={reduce} assist={assist} guide={guide}/>
-    <FinishButtons id={id} style={style} beat={beat} freeze={freeze} shoot={p=>{freeze(beat);locked.aim(p)}}/></>}
+    {duel && locked.controls && <b className="text-accent">确认时才出脚 · 注意他会反扑</b>}
+    {locked.controls ?? <>{controls(locked.staged)}
+    {!watch && <><Help moment={moment} paused={paused} reduce={reduce} assist={assist} guide={guide}/>
+    <FinishButtons id={id} style={style} beat={beat} freeze={freeze} shoot={p=>{freeze(beat);locked.aim(p)}}/></>}</>}
   </section>
 }
 

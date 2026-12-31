@@ -11,25 +11,40 @@ export function ContactRing({ delta, margin }: { delta:number; margin:number }) 
   </g>
 }
 
-export function useReadClock(phase:number, reduce:boolean|undefined, challenge=false,freeze=false,options:{study:boolean;stop?:(v:boolean)=>void}={study:false}) {
-  const {study,stop}=options
+export function observeOnly(locked:boolean|undefined,manual?:number,reduce?:boolean){
+  return !!locked && manual!=null && !reduce
+}
+
+function clockTime(manual:number|undefined,reduce:boolean|undefined,phase:number){
+  return manual ?? (reduce ? 50 : phase)
+}
+
+function clockNote(locked:boolean|undefined,real:boolean){
+  if(locked)return '定格观察，恢复后再出脚'
+  return real?'实战读球 · 成功评分 +0.1，定格转辅助':'看球上的圈，合拢发亮时行动'
+}
+
+export function useReadClock(phase:number, reduce:boolean|undefined, challenge=false,freeze=false,options:{study:boolean;locked?:boolean;stop?:(v:boolean)=>void}={study:false}) {
+  const {study,stop,locked}=options
   const [manual,set] = useState<number>()
   const [assisted,assist]=useState(false)
   const [scrub,enable]=useState(!freeze)
   const real=challenge && !assisted && !reduce
-  const blind=study && !scrub && !reduce
-  const time = manual ?? (reduce ? 50 : phase)
-  function toggle() { stop?.(manual==null);assist(true);set(manual == null ? time : undefined) }
-  const controls=clockPanel({manual,toggle,real,reduce,scrub,enable,time,set})
-  return { time, controls, real, toggle,blind,stopped:manual!=null||reduce,hide:real||blind }
+  const blind=study && !scrub
+  const time = clockTime(manual,reduce,phase)
+  function toggle() { stop?.(manual==null);assist(!locked);set(manual == null ? time : undefined) }
+  const watch=observeOnly(locked,manual,reduce)
+  const controls=watch?<button className="btn-secondary min-h-11 my-1" onClick={toggle}>恢复实时 · 看准再出脚</button>:clockPanel({locked,manual,toggle,real,reduce,scrub,enable,time,set})
+  return { watch, time, controls, real, toggle,blind,stopped:manual!=null||reduce,hide:real||blind && !reduce }
 }
 
 interface Clock {
+  locked?:boolean
   manual?:number; toggle:()=>void; real:boolean; reduce?:boolean
   scrub:boolean; enable:(on:boolean)=>void; time:number; set:(time:number)=>void
 }
 
-function clockPanel({manual,toggle,real,reduce,scrub,enable,time,set}:Clock) {
+function clockPanel({locked,manual,toggle,real,reduce,scrub,enable,time,set}:Clock) {
   return <div className="flex items-center gap-2 my-1">
     {!reduce && <button className="btn-secondary min-h-11 shrink-0 text-xs" onClick={toggle}>
       {manual == null ? '定格读球' : '恢复实时'}
@@ -38,6 +53,6 @@ function clockPanel({manual,toggle,real,reduce,scrub,enable,time,set}:Clock) {
     {manual!=null && !scrub && <button className="btn-ghost min-h-11 shrink-0 text-xs" onClick={()=>enable(true)}>辅助调时</button>}
     {(scrub && manual != null) || reduce
       ? <input aria-label="调整触球时机" type="range" className="w-full min-w-0 accent-teal" value={time} onChange={e=>set(+e.target.value)}/>
-      : manual!=null?null:<span className="text-xs text-muted">{real?'实战读球 · 成功评分 +0.1，定格转辅助':'看球上的圈，合拢发亮时行动'}</span>}
+      : manual!=null?null:<span className="text-xs text-muted">{clockNote(locked,real)}</span>}
   </div>
 }

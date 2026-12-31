@@ -1,3 +1,4 @@
+import {observeOnly} from './ContactRing'
 import {useCover,CoverTrace} from './HoldLine'
 import {defendClock} from './ReadWindow'
 import { Timing } from './AerialRead'
@@ -56,26 +57,36 @@ function Chase({pair,side,phase,move=0,success}:Scene) {
 
 type Props={moment:KeyMoment;id:string;awake:boolean;submit:(id:string)=>void}
 
+function adjustable(reduce:boolean|undefined,scrub:boolean,paused?:number){
+  return reduce || (scrub && paused!=null)
+}
+
+function TrapPause({onResume}:{onResume:()=>void}){
+  return <button className="btn-secondary min-h-11" onClick={onResume}>恢复跑动 · 看准再出脚</button>
+}
+
 function useTrapClock(moment:KeyMoment,id:string) {
   const [paused,set]=useState<number>()
   const {phase,reduce}=useWindup(31,paused!=null,defendClock(moment,id))
   const [guided,assist]=useState(false)
   const [scrub,enable]=useState(!moment.id.includes(':readback:'))
   const beat=paused??(reduce?50:phase)
-  const controls=<div className="flex items-center gap-2">
-      {!reduce && <button className="btn-ghost min-h-11 shrink-0" onClick={()=>{assist(true);set(paused==null?beat:undefined)}}>{paused==null?'定格读球':'恢复跑动'}</button>}
+  const watch=observeOnly(moment.id.includes(':livefoot:'),paused,reduce)
+  const controls=watch?<TrapPause onResume={()=>set(undefined)}/>:<div className="flex items-center gap-2">
+      {!reduce && <button className="btn-ghost min-h-11 shrink-0" onClick={()=>{assist(!moment.id.includes(':livefoot:'));set(paused==null?beat:undefined)}}>{paused==null?'定格读球':'恢复跑动'}</button>}
       {paused!=null && !scrub && <button className="btn-ghost min-h-11" onClick={()=>enable(true)}>辅助调时</button>}
-      {(reduce || (scrub && paused!=null)) && <input type="range" aria-label="回看跑动" className="min-w-0 flex-1" value={beat} onChange={e=>set(+e.target.value)}/>}
+      {adjustable(reduce,scrub,paused) && <input type="range" aria-label="回看跑动" className="min-w-0 flex-1" value={beat} onChange={e=>set(+e.target.value)}/>}
     </div>
-  return {beat,controls,stopped:paused!=null||reduce,live:!guided && !reduce}
+  return {watch,beat,controls,stopped:paused!=null||reduce,live:!guided && !reduce}
 }
 
 export function PressTrap({moment,id,awake,submit}:Props) {
-  const {beat,controls,live,stopped}=useTrapClock(moment,id)
+  const {watch,beat,controls,live,stopped}=useTrapClock(moment,id)
   const {timing,run,radius}=controlWindow(moment,id)
   const cover=useCover({moment,id,awake,submit},{beat,timing,paused:stopped})
   const pair=trapMode(moment,id)==='pair'
   function take(side:number) {
+    if(watch)return
     submit(id+'@'+[side,57,65,beat,live?51:50].join(',')+(awake?'!':''))
   }
   return <section className="my-2">
@@ -86,7 +97,7 @@ export function PressTrap({moment,id,awake,submit}:Props) {
     </PitchGesture>
     <Timing beat={beat} timing={timing} margin={radius+3} verb="出脚"/>
     <div className="flex items-center justify-between">{!cover.active && controls}{cover.controls}</div>
-    {!cover.active && <div className="grid grid-cols-2 gap-2">{[30,70].map((x,i)=><button key={x} className="btn-secondary min-h-12"
+    {!cover.active && <div className="grid grid-cols-2 gap-2">{[30,70].map((x,i)=><button key={x} disabled={watch} className="btn-secondary min-h-12"
       onClick={()=>take(x)}>{(pair?['向左合围','向右合围']:['铲向左侧','铲向右侧'])[i]}</button>)}</div>}
   </section>
 }

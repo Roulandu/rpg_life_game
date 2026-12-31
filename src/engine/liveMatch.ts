@@ -39,6 +39,7 @@ export function startUserMatch(world: WorldState, fixture: Fixture): MatchReport
     ? generateKeyMoments({
         player: setup.user,
         ...previousMoments(world),
+        international:fixture.id.startsWith('national:'),
         rng,
         minutes: setup.userMinutes,
         isHome: setup.isHome,

@@ -46,7 +46,7 @@ function coverShot(w:WorldState,r:MatchReport,minute:number,opponent:string,scor
   const read=coverRead(move)
   const phase=prior.length%3
   const titleZh=['肋部二打一','急停 · 反向内切','禁区前沿 · 封住远角'][phase]
-  const id=cover+'craft:tempo:wing:readback:cinema:'+read.tag+minute
+  const id=cover+'craft:tempo:wing:readback:cinema:livefoot:'+read.tag+minute
   const promptZh=score+'　'+read.voice+[
     opponent+'和边锋交叉跑动，贴住谁？',
     opponent+'突然减速，别被第一步带走。',
