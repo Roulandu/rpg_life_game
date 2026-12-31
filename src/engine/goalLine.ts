@@ -17,6 +17,11 @@ function guarding(world: WorldState, report: MatchReport, minute: number) {
   return !report.events.some(e => e.isUser && e.type === 'injury' && e.minute <= minute)
 }
 
+function lineTag(r:MatchReport){
+  const count=r.keyMoments?.filter(m=>m.id.startsWith(prefix) && m.outcome).length??0
+  return ['angle:','angle:curl:','angle:skip:'][count%3]
+}
+
 function showdown(world: WorldState, r: MatchReport, minute: number, threat: Threat): KeyMoment {
   const player = world.players[world.playerId]
   const gift = world.office?.gift ?? talentChoices(world.seed)[0]
@@ -29,7 +34,7 @@ function showdown(world: WorldState, r: MatchReport, minute: number, threat: Thr
     .filter(o => ['reflex','position'].includes(o.id))
   const titleZh = minute >= 80 ? '终场倒计时 · 门线生死球' : '最后一道防线'
   return {
-    id: prefix + 'craft:tempo:glove:' + minute, kind: 'save', minute, titleZh, triggerZh: opponent + '起脚射正',
+    id: prefix + 'craft:tempo:glove:' + lineTag(r) + minute, kind: 'save', minute, titleZh, triggerZh: opponent + '起脚射正',
     promptZh: score + '，' + opponent + '起脚！这球一旦漏过，比分就会改写。',
     duel: duelProfile(player, gift, shooter), options,
     defaultOptionId: [...options].sort((a,b) => b.successChance - a.successChance)[0].id,

@@ -1,5 +1,6 @@
+import {GuardAngle} from './GuardAngle'
 import {KeeperDeck} from './KeeperDeck'
-import {ballAt,HeightLine,ReadHeight} from './BallHeight'
+import {ballAt,flightKind,HeightLine,ReadHeight} from './BallHeight'
 import {useState,type PointerEvent} from 'react'
 import {goalPlane,parseTouch,type KeyMoment} from '../../../domain'
 import {PitchGrass} from './PitchGrass'
@@ -24,14 +25,15 @@ function Glove({p}:{p:Spot}) {
 function Flight({m,t,hand}:{m:KeyMoment;t:number;hand?:Spot}){
   const kit=useKit()
   const end=goalPlane(m)
-  const {x,y}=ballAt(end,t)
+  const kind=flightKind(m.id)
+  const {x,y}=ballAt(end,t,kind)
   const r=7+22*t*t
   return <>
     <PitchGrass near/>
     <path d="M0 294V6H500V294M5 293H495" stroke="white" strokeWidth="8" fill="none"/>
     <path d="M18 265L172 88H328L482 265M71 207H429" stroke="#fff9" strokeWidth="3" fill="none"/>
     <Athlete pose={{x:250,y:137,shirt:9,rival:true,color:kit.opponent,stride:.65,angle:(x-250)/13,kick:1-t}}/>
-    <HeightLine end={end} t={t}/>
+    <HeightLine end={end} t={t} kind={kind}/>
     <g transform={'translate('+x+' '+y+') scale('+r/20+') rotate('+t*340+')'}>
       <circle r="20" fill="white" stroke="#081728" strokeWidth="2"/>
       <path d="M-8 -4L0 -9L8 -4L5 6H-5ZM-18 6L-11 7L-9 16ZM10 14L12 5L19 1ZM-10 -16L-7 -11H5L8 -17Z" fill="#13263c"/>
@@ -52,8 +54,9 @@ export function GloveSave({moment,id,submit}:{moment:KeyMoment;id:string;submit:
   const [hand,move]=useState<Spot>()
   const beat=reduce?94:phase
   const save=(p:Spot)=>!fixed && submit(id+'@'+[p.x,p.y,65,beat,62].join(','))
+  if(isPosition(moment,id))return <GuardAngle m={moment} save={save}/>
   return <section className="my-2">
-    <p className="mb-2 text-sm font-bold">先看腰线和球影。向球路滑扑，或点选四角。</p>
+    <p className="mb-2 text-sm font-bold">{flightKind(moment.id)??'看腰线和球影'}。向球路滑扑，或点选四角。</p>
     <svg className="w-full touch-none rounded-xl" role="img" aria-label="门将第一视角" viewBox="0 20 500 260"
       onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);move(target(e))}}
       onPointerMove={e=>{if(e.buttons)move(target(e))}} onPointerCancel={()=>move(undefined)}
@@ -76,7 +79,12 @@ export function GloveReplay({moment,id}:{moment:KeyMoment;id:string}) {
     <svg viewBox="0 0 500 300" className="w-full rounded-xl">
       <Flight m={moment} t={d} hand={{x:50+(p.x-50)*d,y:100+(p.y-100)*d}}/>
     </svg>
-    <figcaption className="text-center text-sm font-bold">射向{label(goalPlane(moment))}　·　手套扑向{label(p)}</figcaption>
+    <figcaption className="text-center text-sm font-bold">{isPosition(moment,id) && (p.x<50?'封左柱 · ':'封右柱 · ')}射向{label(goalPlane(moment))}　·　手套扑向{label(p)}</figcaption>
     <ReadHeight end={goalPlane(moment)} hand={p}/>
   </figure>
+}
+
+
+function isPosition(m:KeyMoment,id:string){
+  return m.id.includes(':angle:') && id.split('@')[0]==='position'
 }

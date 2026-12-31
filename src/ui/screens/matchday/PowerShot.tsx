@@ -29,7 +29,7 @@ export function shotMotion(m:KeyMoment, id:string, t:number) {
   return {lift:Math.sin(t*Math.PI)*h,bend:curl?Math.sin(t*Math.PI)*89:0}
 }
 
-export function BallWindow({style:s,beat}:{style:Style;beat:number}){
+export function BallWindow({style:s,beat}:{style:{start:number;end:number}|undefined;beat:number}){
   if(!s)return null
   const cue=beat<s.start?'等一等':beat<=s.end?'现在踢':'等下轮'
   const color=cue==='现在踢'?'#eaff50':'#fff'

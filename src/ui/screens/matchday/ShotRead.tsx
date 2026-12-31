@@ -10,7 +10,8 @@ import {useQuickStrike,Crosshair} from './QuickStrike'
 import {presetPower,useShotAim} from './ShootConfirm'
 import {FeintShot} from './FeintShot'
 import { useState } from 'react'
-import { BallWindow, StrikeTime, Charge, FlightZones, techniqueCue, zoneName } from './PowerShot'
+import {ShotDial} from './ShotDial'
+import { StrikeTime, Charge, FlightZones, techniqueCue, zoneName } from './PowerShot'
 import { strikeStyle, keeperPose, parseTouch, type KeyMoment } from '../../../domain'
 import { useWindup } from './KeeperRead'
 import { useFlight } from './useFlight'
@@ -169,7 +170,7 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
       <Keeper m={moment} beat={beat} fake={fake} lob={lob} chip={chipShot(id)}/>
       <Sweep m={moment} id={id} beat={beat}/>
       {target && <path d={'M250 236L' + xPos(target.x) + ' ' + yPos(target.y)} stroke="#ecff59" strokeDasharray="9 5" strokeWidth="4"/>}
-      <BallWindow style={style} beat={beat}/>
+      <ShotDial m={moment} id={id} beat={beat} fake={fake}/>
       <Crosshair enabled={quick} drag={drag}/>
       <Ball x={250} y={236} r={1}/>
     </svg>

@@ -26,7 +26,7 @@ function isSlide(m:KeyMoment,id:string) {
 }
 
 type Scene={pair:boolean;side:number;phase:number;move?:number;success?:boolean}
-function Chase({pair,side,phase,move=0,success}:Scene) {
+export function Chase({pair,side,phase,move=0,success}:Scene) {
   const kit=useKit()
   const lean=Math.min(1,Math.max(0,(phase-.3)*1.6))
   const feint=phase<.7?Math.sin(phase*Math.PI/.7):0

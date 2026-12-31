@@ -50,6 +50,7 @@ function Scene({ moment, id, beat, t, aim,guide=false,arc=0 }: Scene) {
     {read.pair && <g aria-label="第二名后卫补位">
       <Athlete pose={{x:250-read.side*(read.closes?79:165),y:186,angle:-read.side*14,stride:Math.sin(progress*18),kick:0,shirt:4,color:kit.opponent,rival:true}}/>
     </g>}
+    <Shadow mark={read.mark} marker={marker} progress={progress}/>
     <Athlete pose={{x:marker,y:186,angle:read.side*14,stride:Math.cos(progress*18),kick:caught ? time : 0,shirt:5,color:kit.opponent,rival:true}}/>
     <Athlete pose={{x:250,y:283,angle:-6,stride:.45,kick:Math.sin(time*Math.PI),shirt:kit.number,color:kit.color,rival:false}}/>
     <ArcPath arc={bend} y={reach}/>
@@ -145,4 +146,12 @@ function pathTo(scene:Scene,read:ReturnType<typeof passLane>,progress:number) {
   const reach = caught ? 186 : 150 - 37 * progress
   const shift=bend && !caught?bend.shift:()=>0
   return {x,caught,end,reach,bend,shift}
+}
+
+function Shadow({mark,marker,progress}:{mark:number;marker:number;progress:number}){
+  if(!mark)return null
+  return <g aria-label="贴防上场进球队员" data-side={mark===1?'R':'L'}>
+      <path d={'M'+marker+' 178L'+(250+mark*(96+34*progress))+' '+(151-37*progress)}
+        stroke="#ff7252" strokeWidth="6" strokeDasharray="7 4"/>
+    </g>
 }
