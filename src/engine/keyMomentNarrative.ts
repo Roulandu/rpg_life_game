@@ -116,15 +116,21 @@ function isSavedShot(moment: KeyMoment, option: KeyMomentOption, success: boolea
   return !success && moment.id.startsWith('km:read:') && option.id.includes('@') && option.goalOnSuccess
 }
 
+function contactLine(moment: KeyMoment, option: KeyMomentOption, success: boolean, player: string) {
+  if (moment.kind === 'save' && option.id.split('@')[0] === 'punch') {
+    return player + (success ? ' 双拳把球击出危险区！' : ' 没能击远，球出了底线。')
+  }
+  if (isSavedShot(moment, option, success)) return player + ' · ' + option.labelZh + '。'
+}
+
 export function outcomeText(
   moment: KeyMoment,
   option: KeyMomentOption,
   success: boolean,
   playerName: string,
 ): string {
-  if (isSavedShot(moment, option, success)) {
-    return playerName + ' · ' + option.labelZh + '。'
-  }
+  const detail = contactLine(moment, option, success, playerName)
+  if (detail) return detail
   if (option.id.includes('@')) {
     if (option.goalOnSuccess && !option.successChance) return playerName + ' 的射门偏出了门框。'
     option = { ...option, id: option.id.split('@')[0] }

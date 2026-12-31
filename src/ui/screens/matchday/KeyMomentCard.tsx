@@ -2,7 +2,7 @@ import { CutIn } from './CutIn'
 import { ReadPlay } from './ReadPlay'
 import { DuelPitch } from './DuelPitch'
 import { useDeepMatch } from './DuelModes'
-import { strikeFamily } from '../../../domain'
+import { saveScene, strikeFamily } from '../../../domain'
 import { useGameStore } from '../../../store'
 import { useState } from 'react'
 import { ChevronDown, FastForward, Sparkles } from 'lucide-react'
@@ -55,6 +55,11 @@ function useInputMode() {
   return { fitness, manual }
 }
 
+function actionsFor(moment: KeyMoment) {
+  if (moment.kind !== 'save' || saveScene(moment) === 'cross') return moment.options
+  return moment.options.filter(o => o.id !== 'punch')
+}
+
 function previewPitch(moment: KeyMoment, manual: boolean, shot?: KeyMomentOption) {
   return manual && !moment.sequence && !shot && <ReadPlay moment={moment} />
 }
@@ -98,7 +103,7 @@ export function KeyMomentCard({ active, acting, onChoose, onSkip }: {
       {shot && <button type="button" className="btn-ghost min-h-11" onClick={() => setShot(undefined)}>重选打法</button>}
       {opening && (
         <div className="mt-3 space-y-2">
-          {active.options.map(option => (
+          {actionsFor(active).map(option => (
             <OptionButton key={option.id} option={option} acting={acting} expanded={expanded}
               onChoose={take} />
           ))}

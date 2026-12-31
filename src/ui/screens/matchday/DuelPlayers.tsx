@@ -40,7 +40,7 @@ export function Athlete({ pose: p }: { pose: Pose }) {
 }
 
 function run(m: Motion, shirt: number) {
-  const family = actionFamily(m.id)
+  const family = actionFamily(m.id.split('@')[0])
   const t = m.t
   const dir = m.x < 250 ? -1 : 1
   const lunge = Math.min(1, Math.max(0, (t - 0.32) * 1.7))
@@ -88,7 +88,8 @@ function runClass(slot: number) {
 
 function support(m: Motion, shirt: number) {
   const { x, y, t } = m
-  const pass = actionFamily(m.id) === 'vision'
-  if (shirt === 11) return pass && x < 250 ? [(x - 139) * t, (y - 118) * t, 8] : [t * 40, -t * 24, 0]
-  return pass && x >= 250 ? [(x - 410) * t, (y - 211) * t, -8] : [-t * 49, -t * 59, -5]
+  const pass = actionFamily(m.id.split('@')[0]) === 'vision'
+  const follow = m.success ? t : t * .62
+  if (shirt === 11) return pass && x < 250 ? [(x - 139) * follow, (y - 118) * follow, 8] : [t * 40, -t * 24, 0]
+  return pass && x >= 250 ? [(x - 410) * follow, (y - 211) * follow, -8] : [-t * 49, -t * 59, -5]
 }

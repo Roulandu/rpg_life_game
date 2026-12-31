@@ -6,7 +6,7 @@ import { isDistribution } from './DuelReplay'
 import { GoalLine, BackLine, backLine } from './ReadPlay'
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { Players, type Motion } from './DuelPlayers'
-import { liveShot, controlWindow, actionFamily, touchTarget, type KeyMoment, type KeyMomentOption } from '../../../domain'
+import { supportArrives, liveShot, controlWindow, actionFamily, touchTarget, type KeyMoment, type KeyMomentOption } from '../../../domain'
 
 type Point = { x: number; y: number }
 type Props = { moment: KeyMoment; option: KeyMomentOption; awake: boolean; submit: (id: string) => void }
@@ -16,7 +16,7 @@ function encounter(penalty?: boolean, solo?: boolean) {
   if (penalty) return '点球对决'
 }
 
-export function Ground({ motion, keeper, press, defense, penalty, solo }: { solo?: boolean; penalty?: boolean; defense?: boolean; motion?: Motion; keeper?: boolean; press?: boolean }) {
+export function Ground({ motion, keeper, press, defense, penalty, solo, support }: { support?: boolean;  solo?: boolean; penalty?: boolean; defense?: boolean; motion?: Motion; keeper?: boolean; press?: boolean }) {
   if (defense) return <BackLine motion={motion} />
   if (keeper) return <GoalLine motion={motion} />
   const duel = encounter(penalty, solo)
@@ -32,8 +32,8 @@ export function Ground({ motion, keeper, press, defense, penalty, solo }: { solo
       <path d="M180 67V27H320V67" strokeWidth="5" />
       <path d="M183 39H317M183 52H317M202 28V66M225 28V66M250 28V66M275 28V66M298 28V66" opacity=".45" />
     </g>
-    <g aria-label={duel}>
-      <Players motion={motion} press={press} penalty={!!duel} />
+    <g aria-label={support ? '横传接应与回追防守' : duel}>
+      <Players motion={motion} press={press} penalty={!!duel && !support} />
     </g>
     {!motion && <path d="M236 197H262L249 208Z" fill="#dbff50" />}
     {!motion && <circle cx="270" cy="269" r="8" fill="white" stroke="#183748" strokeWidth="2" />}
@@ -75,7 +75,7 @@ export function DuelPitch(props: Props) {
   }
   if (liveShot(moment, option.id)) return <ShotRead key={option.id} moment={moment} id={option.id} awake={awake} submit={submit} />
   if (needsRead(moment, option.id)) {
-    return <KeeperRead key={option.id} moment={moment} id={option.id} awake={awake} submit={submit} />
+    return <KeeperRead punch={option.labelZh === '双拳击出'} key={option.id} moment={moment} id={option.id} awake={awake} submit={submit} />
   }
   return <AimPitch {...props} />
 }
@@ -115,7 +115,7 @@ function AimPitch({ moment, option, awake, submit }: Props) {
         hold(undefined)
       }}
       onClick={release} onTouchEnd={release}>
-      <Ground solo={moment.kind === 'oneOnOne'} penalty={moment.kind === 'penalty'} defense={backLine(moment)} keeper={keeper} press={moment.pressureRead} />
+      <Ground support={supportArrives(moment, option.id)} solo={moment.kind === 'oneOnOne'} penalty={moment.kind === 'penalty'} defense={backLine(moment)} keeper={keeper} press={moment.pressureRead} />
       {!keeper && <Lanes target={t} id={option.id} bend={advanced ? settings[2] - 50 : 0} />}
       <g stroke={color} fill={color}>
         <circle cx={t.x * 5} cy={t.y * 3.1} r={t.radius * 5} fillOpacity=".22" strokeWidth="3" />

@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { actionFamily, controlWindow, touchTarget, type KeyMoment } from '../../../domain'
+import { aerialEnd, actionFamily, controlWindow, touchTarget, type KeyMoment } from '../../../domain'
 import { useKit } from './ReadPlay'
 import { Athlete } from './DuelPlayers'
 import { useWindup } from './KeeperRead'
 
-type Cross = { stage: number; side: number; result?: { x: number; y: number; success: boolean } }
+type Cross = { end?: 'attack' | 'defend'; stage: number; side: number; result?: { x: number; y: number; success: boolean } }
 
-export function CrossFlight({ stage, side, result }: Cross) {
+export function CrossFlight({ stage, side, result, end }: Cross) {
   const kit = useKit()
   const t = Math.min(1, stage)
   const after = Math.max(0, stage - 1)
@@ -18,6 +18,11 @@ export function CrossFlight({ stage, side, result }: Cross) {
     <path d="M0 59H500M0 85H500M0 112H500" stroke="#9bd6d9" strokeWidth="12" strokeDasharray="5 9 14 6" />
     <path d="M0 128H500V310H0Z" fill="#157657" />
     <path d="M0 130H500M0 275H500M102 130L42 275M398 130L458 275" fill="none" stroke="#c7faed" strokeWidth="4" />
+    {end && <g>
+      <path d={end === 'attack' ? 'M128 130V49H372V130' : 'M70 310V275H430V310'} fill="none" stroke="#fff" strokeWidth="7"/>
+      <rect x="5" y="6" width="181" height="34" fill="#091a2d"/>
+      <text x="15" y="30" fontSize="20" fontWeight="bold" fill="#deff4d">{end === 'attack' ? '↑ 对方球门 · 攻' : '↓ 本方球门 · 守'}</text>
+    </g>}
     <ellipse cx="246" cy="257" rx="64" ry="9" fill="#082039" opacity=".4" />
     <Athlete pose={{ x: 285 - 15 * t, y: 239 - jump * (result?.success ? 36 : 54),
       shirt: 5, angle: -14 * jump, stride: -jump, kick: 0, rival: true }} />
@@ -43,8 +48,12 @@ export function AerialRead({ moment, id, awake, submit }: {
     submit(id + '@' + [right ? 100 - edge : edge, target.y, power, t, curve].join(',') + (awake ? '!' : ''))
   }
   return <section className="mt-2">
-    <p className="mb-2 text-sm font-bold">盯住传中，球到头顶时起跳，选择顶球方向。</p>
-    <CrossFlight stage={Math.min(1.32, t / timing)} side={moment.minute % 2 ? 1 : -1} />
+    <p className="mb-2 text-sm font-bold">白线进绿区时起跳，选择顶球方向。</p>
+    <CrossFlight end={aerialEnd(moment)} stage={Math.min(1.32, t / timing)} side={moment.minute % 2 ? 1 : -1} />
+    <div className="relative mt-2 h-2 overflow-hidden rounded-lg bg-slate-700" aria-label="起跳窗口">
+      <span className="absolute inset-y-0 bg-lime-400" style={{left: timing-target.radius-3+'%', width:(target.radius+3)*2+'%'}}/>
+      <span className="absolute inset-y-0 w-1 bg-white" style={{left:t+'%'}}/>
+    </div>
     {reduce && <input aria-label="起跳时机" type="range" value={slider} onChange={e => set(+e.target.value)} />}
     <div className="mt-2 grid grid-cols-2 gap-1">
       <button className="btn-secondary min-h-12 text-sm" onClick={() => jump(false)}>起跳 · 顶向左侧</button>

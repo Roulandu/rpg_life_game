@@ -4,7 +4,7 @@ import { Athlete } from './DuelPlayers'
 import { useKit } from './ReadPlay'
 import grandstand from './grandstand.webp'
 
-type Scenario = { moment: KeyMoment; id: string; awake: boolean; submit: (id: string) => void; phase: number; reduce?: boolean }
+type Scenario = { punch?: boolean; moment: KeyMoment; id: string; awake: boolean; submit: (id: string) => void; phase: number; reduce?: boolean }
 
 function Arena() {
   return <>
@@ -16,7 +16,7 @@ function Arena() {
   </>
 }
 
-function Play({ cross, side, advance, lean }: { cross: boolean; side: number; advance: number; lean: number }) {
+export function Play({ cross, side, advance, lean }: { cross: boolean; side: number; advance: number; lean: number }) {
   const kit = useKit()
   const t = Math.min(1.35, advance)
   const x = cross ? 250 + side * (208 - t * 132) : 250 + side * 76 * t * t
@@ -38,7 +38,7 @@ function Play({ cross, side, advance, lean }: { cross: boolean; side: number; ad
   </svg>
 }
 
-export function KeeperScenarios({ moment, id, phase, reduce, awake, submit }: Scenario) {
+export function KeeperScenarios({ moment, id, phase, reduce, awake, submit, punch }: Scenario) {
   const [lean, set] = useState(0)
   const [manual, adjust] = useState(50)
   const { run, radius, timing } = controlWindow(moment, id)
@@ -46,7 +46,7 @@ export function KeeperScenarios({ moment, id, phase, reduce, awake, submit }: Sc
   const time = reduce ? manual : phase
   const side = run === '左' ? -1 : 1
   const ready = Math.abs(time - timing) <= radius + 3
-  const action = cross ? '起跳摘球' : '倒地封堵'
+  const action = punch ? '起跳击出' : cross ? '起跳摘球' : '倒地封堵'
   function go() {
     submit(id + '@' + [50 + 20 * lean,57,65,time,50].join(',') + (awake ? '!' : ''))
   }

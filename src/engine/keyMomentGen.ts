@@ -1,4 +1,4 @@
-import { moveById, positionGroup } from '../domain'
+import { moveById, optionsInPlay, positionGroup } from '../domain'
 import type { KeyMoment, KeyMomentKind, KeyMomentOption, Player, WorldState } from '../domain'
 import type { Rng } from '../lib'
 import {
@@ -108,8 +108,23 @@ export function generateKeyMoments(request: KeyMomentRequest): KeyMoment[] {
       roll: Math.round(rng.next() * 10000) / 10000,
     })
   }
+  setCorners(player, moments)
   diversifySaves(moments)
   return moments
+}
+
+function setCorners(player: Player, moments: KeyMoment[]) {
+  const group = positionGroup(player.position)
+  const aerials = moments.filter(m => m.kind === 'headerDuel')
+  for (const [i, m] of aerials.entries()) {
+    const attack = group === 'FWD' || i % 2 === 1 || (aerials.length === 1 && m.minute >= 70)
+    m.id = 'km:air:' + (attack ? 'attack:' : 'defend:') + m.id
+    m.titleZh = attack ? '对方禁区 · 角球抢点' : '本方禁区 · 防空警报'
+    m.promptZh = attack ? '队友踢出角球。抢前点攻门，还是摆渡给后点？' : '对手传中，身后就是球门。抢在中锋前面解围。'
+    m.triggerZh = m.titleZh
+    m.options = optionsInPlay(m)
+    m.defaultOptionId = [...m.options].sort((a,b) => b.successChance - a.successChance)[0].id
+  }
 }
 
 const saves = [

@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import { ClaimReplay, highClaim } from './ClaimReplay'
 import { StrikeReplay } from './ShotRead'
-import { liveShot, strikeFamily, parseTouch, sequenceView, actionFamily, type KeyMoment } from '../../../domain'
+import { aerialEnd, liveShot, strikeFamily, parseTouch, sequenceView, actionFamily, type KeyMoment } from '../../../domain'
 import { useFlight } from './useFlight'
 import { ReadTrace, readAttempt } from './ReadTrace'
 import { CrossFlight } from './AerialRead'
@@ -29,6 +30,10 @@ export function isDistribution(id: string) {
   return /:(launch|reset)(@|$)/.test(id)
 }
 
+function includeRunners(solo: boolean | undefined, id: string) {
+  return solo && actionFamily(id.split('@')[0]) === 'vision'
+}
+
 function incoming(keeper: boolean, id: string, defense?: boolean) {
   return (keeper || defense) && !isDistribution(id)
 }
@@ -51,7 +56,7 @@ function Flight({ id, success, awake, keeper, defense, penalty, solo }: { solo?:
   const trail = Array.from({ length: 12 }, (_, i) => trajectory(id, Math.max(0, t - i * 0.026)))
   return <div><svg className="my-2 w-full rounded-xl" role="img" aria-label={awake ? '觉醒触球回放' : '触球回放'} viewBox="0 0 500 310">
     <g transform={'translate(' + 250 * (1 - zoom) + ' ' + ball.y * (1 - zoom) + ') scale(' + zoom + ')'}>
-    <Ground solo={solo} penalty={penalty} defense={defense} keeper={keeper} motion={{ id, success, t, x: end.x, y: end.y }} />
+    <Ground support={includeRunners(solo, id)} solo={solo} penalty={penalty} defense={defense} keeper={keeper} motion={{ id, success, t, x: end.x, y: end.y }} />
     {(awake || special) && <g stroke="#ffdd60" strokeWidth="4" opacity=".7">
       {Array.from({ length: 18 }, (_, i) =>
         <path key={i} d={'M' + i * 30 + ' 310l' + (ball.x - i * 30) * 0.32 + ' -42'} />)}
@@ -73,6 +78,11 @@ function Flight({ id, success, awake, keeper, defense, penalty, solo }: { solo?:
 }
 
 export function DuelReplay({ moment }: { moment: KeyMoment }) {
+  if (highClaim(moment)) return <ClaimReplay moment={moment} />
+  return <TouchReplay moment={moment} />
+}
+
+function TouchReplay({ moment }: { moment: KeyMoment }) {
   const last = sequenceView(moment)?.last
   const id = moment.sequence?.at(-1) ?? strikeInput(moment)
   const success = last?.success ?? moment.outcome?.success
@@ -80,7 +90,7 @@ export function DuelReplay({ moment }: { moment: KeyMoment }) {
   const shot = shotInput(moment, id)
   if (shot) return <StrikeReplay moment={moment} id={shot} success={success} />
   if (isAerial(moment, id)) {
-    return <HeaderReplay id={id} minute={moment.minute} success={success} />
+    return <HeaderReplay id={id} moment={moment} success={success} />
   }
   if (firstRead(moment, id)) return <ReadTrace moment={moment} input={id} />
   return <>
@@ -105,10 +115,15 @@ function isAerial(moment: KeyMoment, id: string) {
   return moment.kind === 'headerDuel' && (moment.sequence?.length ?? 0) <= 1 && parseTouch(id)
 }
 
-function HeaderReplay({ id, minute, success }: { id: string; minute: number; success: boolean }) {
+function HeaderReplay({ id, moment, success }: { id: string; moment: KeyMoment; success: boolean }) {
   const time = useFlight()
   const { x, y } = parseTouch(id)!
-  return <CrossFlight stage={time * 2} side={minute % 2 ? 1 : -1} result={{ x: x * 5, y: y * 3.1, success }} />
+  return <CrossFlight end={aerialEnd(moment)} stage={time * 2} side={moment.minute % 2 ? 1 : -1} result={{ x: x * 5, y: headerY(moment, y), success }} />
+}
+
+function headerY(m: KeyMoment, y: number) {
+  if (aerialEnd(m) === 'attack') return 78
+  return aerialEnd(m) === 'defend' ? 28 : y * 3.1
 }
 
 function strikeInput(moment: KeyMoment) {

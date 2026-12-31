@@ -73,11 +73,13 @@ function publishMatchNews(world: WorldState, report: MatchReport, injured: boole
   world.news = world.news.slice(0, 80)
 }
 
-function momentRatingDelta(report: MatchReport): number {
-  return (report.keyMoments ?? []).reduce(
-    (total, moment) => total + (moment.outcome?.ratingDelta ?? 0),
-    0,
-  )
+export function momentRatingDelta(report: MatchReport): number {
+  return (report.keyMoments ?? []).reduce((total, m) => {
+    const outcome = m.outcome
+    if (!outcome) return total
+    const base = outcome.goal ? .95 : outcome.assist ? .65 : 0
+    return total + (base ? Math.max(0, outcome.ratingDelta - base) : outcome.ratingDelta)
+  }, 0)
 }
 
 function readyToFinalize(report: MatchReport): boolean {
