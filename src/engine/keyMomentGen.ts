@@ -1,3 +1,4 @@
+import {varyOpening} from './returnPattern'
 import {varyKeeper,markTarget} from './saveTempo'
 import {reserveFilm,prepareBait} from './filmChallenge'
 import {tempoPool} from './tempoPool'
@@ -115,6 +116,7 @@ export function generateKeyMoments(request: KeyMomentRequest): KeyMoment[] {
   reserveFilm(pool,count,request)
   varyKeeper(pool,request)
   spaceClearances(pool)
+  varyOpening(pool,request)
   const moments: KeyMoment[] = []
   let lastMinute = windowStart - 1
 

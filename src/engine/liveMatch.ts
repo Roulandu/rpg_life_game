@@ -4,7 +4,7 @@ import { startTrial } from './retraining'
 import { prepareDefense } from './scouting'
 import { duoScorer, offerCombination, relayPartner } from './partnership'
 import { applyBehavior } from './behavior'
-import { filmRead,lastCorner, parseTouch, finalBall, passReceiver, playStyle, duelProfile, talentChoices, displayName, openSequences, userEntryMinuteOf } from '../domain'
+import { passLane,filmRead,lastCorner, parseTouch, finalBall, passReceiver, playStyle, duelProfile, talentChoices, displayName, openSequences, userEntryMinuteOf } from '../domain'
 import type { Fixture, KeyMomentOutcome, MatchReport, MatchSide, WorldState } from '../domain'
 import { createRng } from '../lib'
 import { generateKeyMoments } from './keyMomentGen'
@@ -104,10 +104,17 @@ export function advanceLiveMatch(world: WorldState): MatchReport | null {
   return report
 }
 
+function receiverSide(m:NonNullable<MatchReport['keyMoments']>[number],id:string){
+  const aim=parseTouch(id)
+  if(aim && !m.sequence?.length && m.options.some(o=>o.id===id.split('@')[0] && o.assistOnSuccess))return aim.x>=50
+  if(finalBall(m,id))return !!aim && m.id.includes(':wing:') && (aim.x>50)!==passLane(m,id,aim.timing).swapped
+}
+
 function recipient(w:WorldState,r:MatchReport,side:MatchSide,minute:number) {
   const m=r.keyMoments?.find(k=>k.minute===minute && k.outcome?.assist)
-  if (!m || !finalBall(m,m.outcome!.optionId)) return
-  const right=m.id.includes(':wing:') && (parseTouch(m.outcome!.optionId)?.x??0)>50
+  if (!m) return
+  const right=receiverSide(m,m.outcome!.optionId)
+  if(right===undefined)return
   const target=passReceiver(r,side,w.office?.pitch?.partner,right)
   return target && w.players[target.id]
 }

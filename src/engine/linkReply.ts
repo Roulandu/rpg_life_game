@@ -23,12 +23,13 @@ export function linkReply(w:WorldState,r:MatchReport,moment?:KeyMoment){
   if(!ball)return
   const {m,input,aim}=ball
   const right=aim.x>50
-  const names=players(w,r,right)
+  const read=passLane(m,input,aim.timing)
+  const names=players(w,r,right!==read.swapped)
   if(!names)return
   const {a,b}=names
-  const read=passLane(m,input,aim.timing)
   const o=m.outcome!
   if(!o.success)return '传向'+b+'的球被断了。'
+  if(read.swapped)return '交叉换位后，'+b+'在'+(right?'右':'左')+'路接球'+(o.assist?'破门。':'射门被扑。')
   if(read.mark)return markedReply(read.mark,right,a,b,!!o.assist)
   const start=right && read.side===-1 && !read.closes?a+'在左路牵制中卫，你把球分给右路的':'你传到了，'
   return start+b+(o.assist?'接球破门。':'起脚被扑出。')

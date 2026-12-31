@@ -6,10 +6,17 @@ type Lane=ReturnType<typeof passLane>
 function voice(lane:Lane,left:number,right:number,fixed?:boolean) {
   if(lane.closes && fixed)return left+' 号　“先收回来，再找空当！”'
   if(lane.closes)return left+' 号　“都被堵住了，再等一下！”'
+  if(lane.swapped)return afterSwitch(lane,left,right)
   if(lane.mark===1)return right+' 号被盯！“左路给我！”'
   if(lane.mark===-1)return left+' 号被盯！“找 '+right+' 号！”'
   if(lane.side===-1)return left+' 号　“我带走他，找 '+right+' 号！”'
   return left+' 号　“这边！往我身前送！”'
+}
+
+function afterSwitch(lane:Lane,mate:number,other:number){
+  if(lane.mark===1)return mate+' 号被盯，找左路 '+other+' 号！'
+  if(lane.mark===-1)return other+' 号被盯，找右路 '+mate+' 号！'
+  return lane.side===1?mate+' 号　“我拉到右边，传左！”':mate+' 号　“我换到右路了！”'
 }
 
 export function LinkCall({moment,lane,fixed}:{moment:KeyMoment;lane:Lane;fixed?:boolean}){

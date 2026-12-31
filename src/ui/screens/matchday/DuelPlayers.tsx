@@ -48,6 +48,7 @@ function uniform(kit: ReturnType<typeof useKit>, slot: number) {
 
 function shirtNumber(kit: ReturnType<typeof useKit>, slot: number) {
   if (slot === 10) return kit.number
+  if (slot === 9) return kit.second ?? 9
   if (slot === 11) return kit.mate ?? 11
   return slot
 }
