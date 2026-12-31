@@ -69,6 +69,7 @@ export interface KeyMomentRequest {
   rng: Rng
   minutes: number
   isHome: boolean
+  previousSave?: KeyMoment
   startMinute?: number
   opponents?: OpponentPair | null
   signature?: import('../domain').Signature
@@ -110,7 +111,7 @@ export function generateKeyMoments(request: KeyMomentRequest): KeyMoment[] {
     })
   }
   setCorners(player, moments)
-  diversifySaves(moments)
+  diversifySaves(moments, request.previousSave, windowStart, windowEnd)
   return moments
 }
 
@@ -134,10 +135,21 @@ const saves = [
   ['rush', '单刀 · 压缩角度', '对手单刀突入禁区。等他趟大，再封住去路。'],
 ]
 
-function diversifySaves(moments: KeyMoment[]) {
+function diversifySaves(moments: KeyMoment[], previous: KeyMoment | undefined, start:number, end:number) {
   const chances = moments.filter(m => m.kind === 'save')
+  if (!chances.length) return
+  const first = chances[0]
+  let offset = first.minute % saves.length
+  if (previous?.titleZh === saves[offset][1]) offset++
+  if (first.minute === previous?.minute) {
+    const index = moments.indexOf(first)
+    const lo = index ? moments[index-1].minute + 1 : start
+    const hi = moments[index+1] ? moments[index+1].minute - 1 : end
+    first.minute = first.minute-lo >= hi-first.minute ? Math.max(lo,first.minute-4) : Math.min(hi,first.minute+4)
+    first.id = first.id.replace(/:\d+$/, ':' + first.minute)
+  }
   chances.forEach((m, i) => {
-    const [scene, title, prompt] = saves[(i + chances[0].minute) % saves.length]
+    const [scene, title, prompt] = saves[(i + offset) % saves.length]
     m.id = m.id.replace('km:defense:', 'km:defense:' + scene + ':')
     m.titleZh = title
     m.promptZh = prompt

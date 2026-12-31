@@ -37,3 +37,15 @@
   @keyframes close-space { from { transform:translate(-22px,-38px) } }
   @keyframes flash-in { from { opacity:.2; transform:translateX(10px) } }
 }
+
+.film-room {font-size:13px;line-height:1.5;}
+.film-watch {display:grid;grid-template-columns:48% 1fr;gap:10px;align-items:center;
+  background:#0b2034;padding:0 10px;color:#f6fafb;border-block:2px solid #07182a;}
+.film-watch b {color:#daff4d;font-size:11px;}
+.film-watch button {display:none}
+.film-watch svg {margin-block:6px;border:1px solid #88aaad;}
+.film-line {display:grid;grid-template-columns:26% 1fr;gap:10px;align-items:center;padding:9px 11px;}
+.film-line svg {width:100%;height:78px;clip-path:polygon(7% 0,100% 0,93% 100%,0 100%);}
+.film-line b {font-size:12px;color:var(--color-accent);}
+.film-line:last-child {background:#67a1a314;}
+.film-line p {font-weight:550;margin-top:2px;}

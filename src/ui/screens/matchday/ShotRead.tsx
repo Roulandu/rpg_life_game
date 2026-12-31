@@ -1,5 +1,6 @@
 import { useState, type PointerEvent } from 'react'
-import { keeperPose, parseTouch, type KeyMoment } from '../../../domain'
+import { Charge, FlightZones, techniqueCue, zoneName, shotMotion } from './PowerShot'
+import { strikeStyle, keeperPose, parseTouch, type KeyMoment } from '../../../domain'
 import { useWindup } from './KeeperRead'
 import { useFlight } from './useFlight'
 import stands from './grandstand.webp'
@@ -55,9 +56,10 @@ export function StrikeReplay({ moment, id, success }: {moment: KeyMoment; id: st
   const t = useFlight()
   const aim = parseTouch(id)!
   const chip = /(^|:)panenka@/.test(id)
-  const x = 250 + (xPos(aim.x) - 250) * t
+  const {lift,bend}=shotMotion(moment,id,t)
+  const x = 250 + (xPos(aim.x) - 250) * t + (aim.x<50?bend:-bend)
   const target = aim.power > 96 ? -20 : yPos(aim.y)
-  const y = 236 + (target - 236) * t - Math.sin(t * Math.PI) * (chip ? 106 : 26)
+  const y = 236 + (target - 236) * t - lift
   const side = aim.x < 46 ? '左角' : aim.x > 54 ? '右角' : '中路'
   return <figure className="overflow-hidden rounded-xl bg-slate-950">
     <figcaption className="px-2 py-2 text-xs font-bold text-lime-200">出脚瞬间 · 门将{keeperPose(moment,aim.timing).hint} · {side} · 力度 {aim.power}</figcaption>
@@ -89,35 +91,41 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
   const { phase, reduce } = useWindup(32)
   const [manual, adjust] = useState(50)
   const [target, move] = useState<Target>()
+  const style = strikeStyle(moment,id)
   const chip = id.endsWith(':panenka')
   const [power, change] = useState(chip ? 52 : 77)
   const [released, freeze] = useState<number>()
-  const beat = released ?? (reduce ? manual : phase)
+  const [paused,pause] = useState(false)
+  const beat = released ?? (reduce || paused ? manual : phase)
   const keeper = keeperPose(moment, beat)
   function shoot({ x, y }: Target) {
     submit(id + '@' + [x,y,power,beat,50].join(',') + (awake ? '!' : ''))
   }
   return <section aria-label="射门对决" className="my-2">
     <div className="mb-2 flex items-center justify-between gap-1 text-sm font-bold">
-      <span>门将重心 · {keeper.hint}</span><span className="text-accent">{shotCue(keeper, chip)}</span>
+      <span>门将重心 · {keeper.hint}</span><span className="text-accent">{techniqueCue(style,beat,shotCue(keeper, chip))}</span>
     </div>
     <svg viewBox="0 0 500 280" className="w-full touch-none rounded-xl" aria-label="拖动射门，松手出脚"
       onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); freeze(beat); move(locate(e)) }}
       onPointerMove={e => { if (e.buttons) move(locate(e)) }} onPointerCancel={() => {freeze(undefined);move(undefined)}}
       onPointerUp={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) shoot(locate(e)); move(undefined) }}>
       <Goal />
+      <FlightZones style={style}/>
       <Keeper m={moment} beat={beat} />
       {target && <path d={'M250 236L' + xPos(target.x) + ' ' + yPos(target.y)} stroke="#ecff59" strokeDasharray="9 5" strokeWidth="4"/>}
       <Ball x={250} y={236} r={1}/>
     </svg>
-    {reduce && <input type="range" aria-label="出脚时机" value={manual} className="w-full" onChange={e => adjust(+e.target.value)}/>}
-    <label className="flex min-h-11 items-center gap-3 text-xs font-bold">力度 {power}
-      <input type="range" aria-label="射门力度" className="min-w-0 flex-1 accent-teal" value={power} onChange={e => change(+e.target.value)}/>
-    </label>
+    <Charge style={style} power={power} change={change}/>
+    <div className="mb-1 flex items-center gap-2">
+      {!reduce && <button className="btn-ghost min-h-11 shrink-0 text-xs" onClick={()=>{adjust(beat);pause(!paused)}}>
+        {paused?'恢复实时':'定格瞄准'}</button>}
+      {reduce || paused ? <input type="range" aria-label="出脚时机" value={manual} className="min-w-0 flex-1" onChange={e=>adjust(+e.target.value)}/>
+        : <span className="text-xs">按住球，拖向球门后松手。也能直接选方向。</span>}
+    </div>
     <div className="grid grid-cols-3 gap-1">{[39,50,61].map((x,i) =>
-      <button key={x} type="button" className="btn-secondary min-h-12 px-1 text-sm" onPointerDown={()=>freeze(beat)} onPointerLeave={()=>freeze(undefined)} onPointerCancel={()=>freeze(undefined)} onClick={() => shoot({x,y:16})}>
-        {i === 1 && chip ? '挑向中路' : ['左角','中路','右角'][i]}
+      <button key={x} type="button" className="btn-secondary min-h-12 px-1 text-sm" onPointerDown={()=>freeze(beat)} onPointerLeave={()=>freeze(undefined)} onPointerCancel={()=>freeze(undefined)} onClick={() => shoot({x,y:style?.y ?? 16})}>
+        {zoneName(style,i,chip)}
       </button>)}</div>
-    <p className="mt-2 text-xs leading-5">按住球拖向球门，松手射门。也能直接选方向。{chip ? '轻挑中路，别发大力。' : '等重心偏移，打另一侧。'}</p>
+    {!style && <p className="mt-2 text-xs leading-5">{chip ? '轻挑中路，别发大力。' : '等重心偏移，打另一侧。'}</p>}
   </section>
 }

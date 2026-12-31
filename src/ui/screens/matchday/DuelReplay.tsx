@@ -135,7 +135,7 @@ function keeperView(moment: KeyMoment) {
 }
 
 function shotInput(moment: KeyMoment, id: string) {
-  if (parseTouch(id)?.advanced && liveShot(moment, id.split('@')[0])) return moment.outcome?.optionId ?? id
+  if (parseTouch(id)?.advanced && liveShot(moment, id.split('@')[0])) return id
 }
 
 function isAerial(moment: KeyMoment, id: string) {

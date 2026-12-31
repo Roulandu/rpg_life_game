@@ -1,3 +1,4 @@
+import { ContactRing } from './ContactRing'
 import { memo } from 'react'
 
 const Stands = memo(function Stands() {
@@ -51,9 +52,9 @@ function Legs({ turn, hit }: { turn: number; hit: boolean }) {
   </g>
 }
 
-type Props = { defense: boolean; turn: number; direction: number; hit: boolean }
+type Props = { delta?:number; margin?:number; defense: boolean; turn: number; direction: number; hit: boolean }
 
-export function KickCloseup({ defense, turn, direction, hit }: Props) {
+export function KickCloseup({ delta, margin, defense, turn, direction, hit }: Props) {
   const side = direction < 0 ? '左' : '右'
   const push = defense && hit ? 27 : 0
   return <svg viewBox="0 0 500 260" className="w-full rounded-xl" role="img" aria-label={'射手重心压向' + side + '边'}>
@@ -62,6 +63,7 @@ export function KickCloseup({ defense, turn, direction, hit }: Props) {
       <Legs turn={turn} hit={hit} />
       <UpperBody turn={turn} />
       <g transform={'translate(' + (249 + push) + ' 227)'}>
+        {delta != null && <ContactRing delta={delta} margin={margin ?? 0}/>}
         <circle r="20" fill="white" stroke="#071b31" strokeWidth="3"/>
         <path d="M-9 -4L0 -11L9 -4L6 6H-6ZM-18 -7L-10 -5L-15 4L-20 6ZM18 -7L10 -5L15 4L20 6ZM-8 18L0 12L8 18Z" fill="#0b2546"/>
       </g>

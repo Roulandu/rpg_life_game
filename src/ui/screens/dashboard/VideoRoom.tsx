@@ -1,5 +1,6 @@
 import { positionGroup, plans, type Route, type WorldState, displayName, POSITION_LABELS } from '../../../domain'
 import { useGameStore } from '../../../store'
+import { ReactionFrame } from '../ReactionFrame'
 import { ComicFrame } from '../ComicFrame'
 import { RecordedTouch } from '../matchday/DuelReplay'
 
@@ -15,13 +16,11 @@ function instructions(id: Route, keeper: boolean, defender: boolean) {
   return plans[id][1]
 }
 
-export function inVideoRoom(w: WorldState) {
-  const s = w.office?.pitch
-  return !!s?.trial && !s.route && !w.lastMatch && !w.retired && s.club === w.clubId && !s.memories.length
-}
+export { inVideoRoom } from './inVideoRoom'
 
 export function VideoRoom({ world: w }: { world: WorldState }) {
   const act = useGameStore(s => s.actOnCareer)
+  const notice = useGameStore(s=>s.notice)
   const busy = useGameStore(s => s.busy)
   const p = w.players[w.playerId]
   const club = w.clubs[w.clubId]
@@ -32,21 +31,29 @@ export function VideoRoom({ world: w }: { world: WorldState }) {
   const defender = positionGroup(p.position) === 'DEF'
   return <main className="mx-auto max-w-xl pb-8">
     <article className="episode bg-card">
-      <div className="panel-ink flex min-h-48 flex-col justify-end p-4 sm:min-h-64">
+      <div className="panel-ink flex min-h-32 flex-col justify-end p-3 sm:min-h-40">
         <ComicFrame scene="locker" focus="xMidYMin" />
         <span className="comic-kicker">签约第一天　/　{club.nameZh}</span>
         <h1 className="mt-2 text-3xl font-black italic">那一脚</h1>
         <p className="text-sm">{displayName(p)}　{w.office?.shirts?.byId[p.id]} 号 · {POSITION_LABELS[p.position]}</p>
       </div>
-      <section className="space-y-2 p-4 text-sm leading-6">
-        <strong className="text-accent">{club.coach.nameZh}把决选录像倒了回去。</strong>
-        <p>“{trial.success ? '这一下，判断得不错。' : '丢球没关系。再来一次，你打算怎么处理？'}{stake[story.tier!] }”</p>
-        <details>
-          <summary className="min-h-11 cursor-pointer py-2 font-bold">回看决选 · {trial.line.split('，').at(-1)}</summary>
+      <section className="film-room">
+        <div className="film-watch">
           <RecordedTouch defense={defender} id={trial.path.at(-1)!} success={trial.success} keeper={keeper} />
-          <p>{trial.line}</p>
-        </details>
-        {mate && <p><b>{mate.nameZh}</b>指了指屏幕。{keeper ? '“我来封近角。你守门线，还是直接出击？”' : defender ? '“你顶上去，我来封他回传。咱俩一起夹他？”' : '“再碰上这阵势，我就往斜里跑。你敢传，我就敢接。”'}</p>}
+          <div><b>回看决选　/　最后一脚</b><p>{trial.line}</p></div>
+        </div>
+        <div className="film-line">
+          <ReactionFrame pose="coach" label="教练特写"/>
+          <div><b>{club.coach.nameZh}　/　教练</b>
+            <p>“{trial.success ? '看这里。' : '这一球，我们再看一遍。'}{stake[story.tier!]}”</p>
+          </div>
+        </div>
+        {mate && <div className="film-line">
+          <ReactionFrame pose="link" label="搭档特写"/>
+          <div><b>{mate.nameZh}　/　搭档</b>
+            <p>{keeper ? '“我来封近角。你守门线，还是直接出击？”' : defender ? '“你顶上去，我来封他回传。咱俩一起夹他？”' : '“再碰上这阵势，我就往斜里跑。你敢传，我就敢接。”'}</p>
+          </div>
+        </div>}
       </section>
       {(Object.keys(plans) as Route[]).filter(id => id !== 'link' || mate).map((id, i) =>
         <button key={id} disabled={busy} className="episode-choice" onClick={() => void act({ type: 'gamePlan', route: id })}>
@@ -55,5 +62,6 @@ export function VideoRoom({ world: w }: { world: WorldState }) {
           </span><span className="ml-auto">↗</span>
         </button>)}
     </article>
+    {notice && <p role="status" className="my-3 text-center text-xs text-muted">{notice}</p>}
   </main>
 }

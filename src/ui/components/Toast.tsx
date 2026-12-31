@@ -1,8 +1,10 @@
+import { inVideoRoom } from '../screens/dashboard/inVideoRoom'
 import { useEffect } from 'react'
 import { CheckCircle2, X } from 'lucide-react'
 import { useGameStore } from '../../store'
 
 export function Toast() {
+  const inline = useGameStore(s=>s.world && inVideoRoom(s.world))
   const phase = useGameStore(state => state.livePlayback.phase)
   const notice = useGameStore((state) => state.notice)
   const error = useGameStore((state) => state.error)
@@ -15,7 +17,7 @@ export function Toast() {
     return () => window.clearTimeout(timer)
   }, [notice, setNotice])
 
-  if (!error && (!notice || phase === 'awaiting' || phase === 'result')) return null
+  if (!error && (!notice || inline || phase === 'awaiting' || phase === 'result')) return null
 
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-[60] flex justify-center px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">

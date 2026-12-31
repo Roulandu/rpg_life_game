@@ -1,3 +1,4 @@
+import { techniqueMiss, strikeStyle } from './strikeStyle'
 import type { KeyMoment, KeyMomentOption } from './matchTypes'
 import { createRng } from '../lib'
 
@@ -15,7 +16,8 @@ export function keeperPose(m: KeyMoment, beat: number) {
 }
 
 export function liveShot(m: KeyMoment, id: string) {
-  return m.id.startsWith('km:read:') && /:(shoot|rebound|masterShot|panenka)$/.test(id)
+  if (!m.id.startsWith('km:read:')) return false
+  return /:(shoot|rebound|masterShot|panenka)$/.test(id) || (m.id.includes(':lanes:') && !!strikeStyle(m,id))
 }
 
 export function outsideFrame(aim: { x: number; y: number }) {
@@ -47,7 +49,9 @@ function finishArea(x: number) {
 }
 
 export function shotResult(m: KeyMoment, o: KeyMomentOption, id: string, aim: Aim) {
-  const [scored, line] = decision(m, o.id.endsWith(':panenka'), aim)
+  const style = m.id.includes(':lanes:') && strikeStyle(m,o.id)
+  const error = style && techniqueMiss(style,aim)
+  const [scored, line] = error ? [false,error] : decision(m, o.id.endsWith(':panenka'), aim)
   const labelZh = o.labelZh + ' · ' + line
   return { ...o, id, labelZh, successChance: scored ? 1 : 0 }
 }
