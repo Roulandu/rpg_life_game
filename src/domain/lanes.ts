@@ -12,14 +12,17 @@ export function lanePass(m: KeyMoment, id: string) {
 }
 
 export function passLane(m: KeyMoment, id: string, beat: number) {
-  const rng = createRng(m.minute,m.id,id.split('@')[0],'screen')
+  const rng = createRng(m.minute,m.id.replace(':readback:',':'),id.split('@')[0],'screen')
   const first = rng.chance(.5) ? -1 : 1
   const switchAt = rng.int(36,62)
-  const side = beat < switchAt ? first : -first
-  const move = Math.max(-1,Math.min(1,(switchAt-beat)/14))*first
+  const recover=switchAt+rng.int(20,32)
+  const feint=m.id.includes(':readback:') && m.kind!=='save'
+  const distance=feint ? Math.max(switchAt-beat,beat-recover) : switchAt-beat
+  const side=distance>0 ? first : -first
+  const move=Math.max(-1,Math.min(1,distance/(feint?10:14)))*first
   const pair=!!m.pressureRead && m.id.includes(':rushline:')
   const closes=pair && (beat<switchAt-15 || beat>switchAt+19)
-  return { pair, closes, move, side, blocked: side < 0 ? '左' : '右', open: side < 0 ? '右' : '左' }
+  return { switchAt, pair, closes, move, side, blocked: side < 0 ? '左' : '右', open: side < 0 ? '右' : '左' }
 }
 
 type Aim = { x:number; y:number; timing:number; power:number }

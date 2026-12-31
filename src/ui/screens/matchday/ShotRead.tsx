@@ -1,6 +1,7 @@
+import {FeintShot} from './FeintShot'
 import { useState, type PointerEvent } from 'react'
 import { Charge, FlightZones, techniqueCue, zoneName, shotMotion } from './PowerShot'
-import { strikeStyle, keeperPose, parseTouch, type KeyMoment } from '../../../domain'
+import { overBar, strikeStyle, keeperPose, parseTouch, type KeyMoment } from '../../../domain'
 import { useWindup } from './KeeperRead'
 import { useFlight } from './useFlight'
 import stands from './grandstand.webp'
@@ -21,8 +22,8 @@ function Goal() {
   </>
 }
 
-function Keeper({ m, beat, lob }: { m: KeyMoment; beat: number; lob?:boolean }) {
-  const { t, direction,advance } = keeperPose(m, beat)
+function Keeper({ m, beat, lob,fake }: { m: KeyMoment; beat: number; lob?:boolean;fake?:number }) {
+  const { t, direction,advance } = keeperPose(m, beat,fake)
   const dx = direction * (lob?23:150) * t
   const depth=lob ? advance : 0
   return <g transform={'translate(' + (250 + dx) + ' ' + (107 + depth * 48 - 14 * Math.sin(Math.PI * t)) + ') scale('+(1+depth*.39)+')'}>
@@ -59,14 +60,14 @@ export function StrikeReplay({ moment, id, success }: {moment: KeyMoment; id: st
   const chip = /(^|:)(panenka|lob)@/.test(id)
   const {lift,bend}=shotMotion(moment,id,t)
   const x = 250 + (xPos(aim.x) - 250) * t + (aim.x<50?bend:-bend)
-  const target = aim.power > 96 ? -20 : yPos(aim.y)
+  const target = overBar(moment,id,aim) ? -20 : yPos(aim.y)
   const y = 236 + (target - 236) * t - lift
   const side = aim.x < 46 ? '左角' : aim.x > 54 ? '右角' : '中路'
   return <figure className="overflow-hidden rounded-xl bg-slate-950">
-    <figcaption className="px-2 py-2 text-xs font-bold text-lime-200">出脚瞬间 · 门将{keeperPose(moment,aim.timing).hint} · {side} · 力度 {aim.power}</figcaption>
+    <figcaption className="px-2 py-2 text-xs font-bold text-lime-200">出脚瞬间 · 门将{keeperPose(moment,aim.timing,aim.curve).hint} · {side} · 力度 {aim.power}</figcaption>
     <svg viewBox="0 0 500 280" role="img" aria-label="触球回放 · 门将移动和射门落点" className="w-full rounded-xl">
     <Goal />
-    <Keeper m={moment} beat={aim.timing} lob={id.includes(":lob@")} />
+    <Keeper m={moment} beat={aim.timing} fake={aim.curve} lob={id.includes(":lob@")} />
     <path d={'M250 236Q' + (250+x)/2 + ' ' + ((236+y)/2 - (chip ? 134 : 33) * t) + ' ' + x + ' ' + y}
       stroke={success ? '#edff58' : '#ffae67'} strokeWidth="4" strokeDasharray="8 7" fill="none"/>
     <Ball x={x} y={y} r={1 - t * .52} />
@@ -109,9 +110,10 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
   const [paused,pause] = useState(false)
   const [assist,guide]=useState(false)
   const beat = released ?? (reduce || paused ? manual : phase)
-  const keeper = keeperPose(moment, beat)
+  const [fake,bluff]=useState(50)
+  const keeper = keeperPose(moment, beat,fake)
   function shoot({ x, y }: Target) {
-    submit(id + '@' + [x,y,power,beat,50].join(',') + (awake ? '!' : ''))
+    submit(id + '@' + [x,y,power,beat,fake].join(',') + (awake ? '!' : ''))
   }
   return <section aria-label="射门对决" className="my-2">
     <Watch keeper={keeper} id={id} beat={beat} style={style} live={isLive(moment,reduce,paused,assist)}/>
@@ -121,11 +123,12 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
       onPointerUp={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) shoot(locate(e)); move(undefined) }}>
       <Goal />
       <FlightZones style={style}/>
-      <Keeper m={moment} beat={beat} lob={lob}/>
+      <Keeper m={moment} beat={beat} fake={fake} lob={lob}/>
       {target && <path d={'M250 236L' + xPos(target.x) + ' ' + yPos(target.y)} stroke="#ecff59" strokeDasharray="9 5" strokeWidth="4"/>}
       <Ball x={250} y={236} r={1}/>
     </svg>
     {lob && <LobDepth advance={keeper.advance}/>}
+    <FeintShot moment={moment} id={id} choice={fake} set={bluff}/>
     <Charge style={style} power={power} change={change}/>
     <div className="mb-1 flex items-center gap-2">
       {!reduce && <button className="btn-ghost min-h-11 shrink-0 text-xs" onClick={()=>{adjust(beat);pause(!paused)}}>

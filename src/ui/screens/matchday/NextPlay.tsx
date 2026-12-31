@@ -25,6 +25,10 @@ function replay(w: WorldState, memory: MatchMemory) {
   return w.lastMatch?.keyMoments?.find(k => k.minute === memory.minute && k.outcome?.optionId === memory.input)
 }
 
+function legacyClip(clip:ReturnType<typeof replay>):clip is NonNullable<ReturnType<typeof replay>>{
+  return !!clip && !clip.directed
+}
+
 function Rehearsals({world}:{world:WorldState}) {
   return world.lastMatch?.keyMoments?.map(m=><Rehearse key={m.id} moment={m}/>)
 }
@@ -55,7 +59,7 @@ export function NextPlay({ world: w, memory }: { world: WorldState; memory: Matc
     <RotationDrill world={w} />
     <StoryExit world={w} />
   </section>
-    {clip && <details><summary className="min-h-11 cursor-pointer font-bold text-accent">
+    {legacyClip(clip) && <details><summary className="min-h-11 cursor-pointer font-bold text-accent">
       重看 {memory.minute}′ · {memory.success ? '这次处理' : '失手的瞬间'}</summary>
       <DuelReplay moment={clip} /><p className="mb-3">{memory.line}</p>
     </details>}

@@ -49,8 +49,8 @@ function kindPool(player: Player): KeyMomentKind[] {
 }
 
 function momentId(p: Player, kind: KeyMomentKind, index: number, minute: number) {
-  const id = 'lanes:craft:rushline:tempo:finish:wing:' + p.id + ':' + index
-  if (kind === 'clearance') return 'km:lanes:exit:craft:rushline:tempo:finish:wing:' + p.id + ':' + index
+  const id = 'lanes:craft:rushline:tempo:finish:wing:readback:' + p.id + ':' + index
+  if (kind === 'clearance') return 'km:lanes:exit:craft:rushline:tempo:finish:wing:readback:' + p.id + ':' + index
   if (kind === 'save' || (kind === 'duel' && positionGroup(p.position) === 'DEF')) {
     const defense=kind==='duel'?'track:':''
     return 'km:defense:retry:' + defense + id + ':' + minute
@@ -73,6 +73,7 @@ export interface KeyMomentRequest {
   isHome: boolean
   defendPlan?: boolean
   previousKinds?: KeyMomentKind[]
+  study?: 'L'|'R'
   previousSaves?: KeyMoment[]
   previousSave?: KeyMoment
   startMinute?: number
@@ -130,9 +131,15 @@ export function generateKeyMoments(request: KeyMomentRequest): KeyMoment[] {
       roll: Math.round(rng.next() * 10000) / 10000,
     })
   }
+  if(request.study) markCorner(moments,request.study)
   setCorners(player, moments)
   diversifySaves(moments, request, windowStart, windowEnd)
   return moments
+}
+
+function markCorner(moments:KeyMoment[],side:string) {
+  const first=moments.find(m=>m.id.startsWith('km:read:') && !['headerDuel','duel','cross'].includes(m.kind))
+  if(first)first.id+=':study'+side+':'
 }
 
 function setCorners(player: Player, moments: KeyMoment[]) {

@@ -67,7 +67,7 @@ export function aimedOption(m: KeyMoment, id: string) {
 
 export function followsPlan(m:KeyMoment,optionId:string) {
   const key=optionId.split('@')[0].split(':')[2]
-  if(m.plan==='link' && key==='split') return true
+  if(m.plan==='link' && ['split','combine'].includes(key)) return true
   if(m.plan==='solo' && m.id.includes(':tempo:') && ['dribble','masterRun'].includes(key)) return true
   return !!m.plan && m.plan===key
 }

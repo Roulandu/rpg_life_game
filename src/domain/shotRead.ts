@@ -1,14 +1,16 @@
+import {commitment} from './keeperScout'
 import { techniqueMiss, strikeStyle } from './strikeStyle'
 import type { KeyMoment, KeyMomentOption } from './matchTypes'
 import { createRng } from '../lib'
 
-type Aim = { x: number; y: number; power: number; timing: number; awake: boolean }
+type Aim = { x: number; y: number; power: number; timing: number; awake: boolean; curve?:number }
 
-export function keeperPose(m: KeyMoment, beat: number) {
+export function keeperPose(m: KeyMoment, beat: number,fake=50) {
   const rng = createRng(m.minute, m.id, 'keeper')
-  const direction = rng.chance(.5) ? -1 : 1
+  const read=commitment(m,beat,fake)
+  const direction = read?.direction??(rng.chance(.5) ? -1 : 1)
   const wait = 31 + rng.int(0, 12)
-  const t = Math.min(1, Math.max(0, (beat - wait) / 33))
+  const t = read?.t??Math.min(1, Math.max(0, (beat - wait) / 33))
   const x = 50 + direction * t * 11
   const side = direction < 0 ? '左' : '右'
   const hint = t > .6 ? '扑向' + side + '侧' : t ? '偏' + side : '居中'
@@ -25,8 +27,19 @@ export function outsideFrame(aim: { x: number; y: number }) {
   return aim.x < 36 || aim.x > 64 || aim.y < 8 || aim.y > 25
 }
 
+export function overBar(m:KeyMoment,id:string,a:Pick<Aim,'power'|'timing'>) {
+  if (!m.id.includes(':readback:')) return a.power>96
+  const key=id.split('@')[0]
+  if (key.endsWith(':lob')) {
+    const advance=keeperPose(m,a.timing).advance
+    return advance>=.4 && advance<=.87 && a.power>63+advance*4
+  }
+  const max=strikeStyle(m,key)?.max ?? (key.endsWith(':panenka')?68:96)
+  return a.power>max
+}
+
 function decision(m: KeyMoment, chip: boolean, a: Aim): [boolean, string] {
-  const g = keeperPose(m, a.timing)
+  const g = keeperPose(m, a.timing,a.curve)
   if (outsideFrame(a)) return [false, '偏出门框']
   const power = chip ? [36, 68] : [52, 96]
   if (a.power < power[0]) return [false, '力度不足，门将抱住了球']
@@ -67,7 +80,8 @@ export function shotResult(m: KeyMoment, o: KeyMomentOption, id: string, aim: Ai
   const style = m.id.includes(':craft:') && strikeStyle(m,o.id)
   const error = style && techniqueMiss(style,aim)
   const [scored, line] = error ? [false,error] : strike(m,o,aim)
-  const labelZh = o.labelZh + ' · ' + line
+  const trick=commitment(m,aim.timing,aim.curve??50)?.fooled
+  const labelZh = o.labelZh + (trick?' · 假射变线 · ':' · ') + line
   return { ...o, id, labelZh, successChance: scored ? 1 : 0 }
 }
 

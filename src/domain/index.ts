@@ -1,3 +1,5 @@
+export {lastCorner,studied} from './keeperScout'
+export {goalPlane} from './goalPlane'
 export {markLine,gradeLine} from './marking'
 export { matchImpact } from './matchImpact'
 export {
@@ -19,9 +21,7 @@ export {
   isGoalkeeper,
   overall,
   positionGroup,
-  round1,
-  round2,
-  roundAttr,
+  round1, round2, roundAttr,
 } from './attributes'
 export {
   ALLOCATION_ACADEMY_BONUS,
@@ -288,9 +288,10 @@ export { groundExit, clearanceAction, sidelinePress } from './clearance'
 export { finalBall, passReceiver } from './passFinish'
 export { lanePass, passLane } from './lanes'
 export { markerAt, carriesBall } from './footwork'
+export { defenseCredit } from './defenseCredit'
 export { keeperOutlet } from './keeperOutlet'
 export { strikeStyle } from './strikeStyle'
-export { liveShot, keeperPose, outsideFrame, saveScene } from './shotRead'
+export { overBar, liveShot, keeperPose, outsideFrame, saveScene } from './shotRead'
 export { timedDefense, controlWindow, parseTouch, awakening, actionFamily, gifts, talentChoices, touchTarget, manualChoice, duelProfile, type Gift } from './duel'
 export { academyTrial, awaitingDebut } from './academy'
 export { gameLine, stageLabel, matchStakes, clubIdentity, seasonTurns, type GameRecord } from './chronicle'

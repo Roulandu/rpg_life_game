@@ -1,3 +1,4 @@
+import {useLayoutEffect,useRef} from 'react'
 import { Link, useInRouterContext } from 'react-router-dom'
 import type { WorldState, Route } from '../../../domain'
 import { useGameStore } from '../../../store'
@@ -39,10 +40,17 @@ function Advance() {
 }
 
 export function StoryExit({ world:w }: {world:WorldState}) {
+  const panel=useRef<HTMLElement>(null)
+  const selected=w.office?.pitch?.route
+  const previous=useRef(selected)
+  useLayoutEffect(()=>{
+    if(selected && !previous.current)panel.current?.scrollIntoView?.({block:'nearest'})
+    previous.current=selected
+  },[selected])
   const next = nextFixtureOf(w,w.clubId)
   const opponent = next && opponentOfClub(w,next,w.clubId)
   if (!w.lastMatch || w.retired || !next || !opponent) return null
-  return <section aria-label="下一战" className="episode-next">
+  return <section ref={panel} aria-label="下一战" className="episode-next" style={{scrollMarginBottom:88}}>
     <div className="flex justify-between text-xs font-bold"><span>下一战　/　第 {next.week} 周</span>
       <span>{progressLabel(w)}</span></div>
     <h3><small>{next.homeId===w.clubId?'主场迎战':'客场挑战'}</small>　{opponent.nameZh}</h3>

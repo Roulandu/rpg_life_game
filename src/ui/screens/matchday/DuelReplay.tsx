@@ -1,3 +1,4 @@
+import {GloveReplay} from './GloveSave'
 import {MarkReplay} from './Backpedal'
 import { jumpWindow } from './AerialRead'
 import { controlWindow } from '../../../domain'
@@ -94,6 +95,7 @@ export function DuelReplay({ moment }: { moment: KeyMoment }) {
 function StepReplay({ moment }: { moment: KeyMoment }) {
   const last = moment.sequence?.at(-1) ?? strikeInput(moment)
   if (parseTouch(last)?.advanced) {
+    if (moment.id.includes(':glove:') && parseTouch(last)?.curve===62)return <GloveReplay moment={moment} id={last}/>
     if (last.includes(':jockey@')) return <MarkReplay moment={moment} id={last}/>
     const scene=animatedStep(moment,last)
     if (scene) return scene

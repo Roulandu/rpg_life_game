@@ -1,3 +1,4 @@
+import {gloveResult} from './goalPlane'
 import {jockeyResult} from './marking'
 import { carriesBall, dribbleResult } from './footwork'
 import { distribute, keeperOutlet } from './keeperOutlet'
@@ -206,7 +207,12 @@ function fieldResult(m: KeyMoment, base: KeyMomentOption, id: string, aim: Touch
   return { ...base, id, labelZh: contact + ' · ' + base.labelZh, successChance:Number(correct && timely) }
 }
 
+function isGlove(m:KeyMoment,aim:Touch) {
+  return m.id.includes(':glove:') && aim.curve===62
+}
+
 function fieldAction(m: KeyMoment, o: KeyMomentOption, id: string, aim: Touch, quality: number) {
+  if (isGlove(m,aim)) return gloveResult(m,o,id,aim)
   if (o.id.endsWith(':jockey')) return jockeyResult(m,o,id)
   if (aim.curve!==50 && carriesBall(m,o.id)) return dribbleResult(m,o,id,aim)
   if (keeperOutlet(m,o.id)) return distribute(m,o,id,aim)

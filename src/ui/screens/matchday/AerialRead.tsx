@@ -1,3 +1,4 @@
+import {useState} from 'react'
 import { PitchGesture } from './PitchGesture'
 import { ContactRing, useReadClock } from './ContactRing'
 import { aerialEnd, actionFamily, controlWindow, touchTarget, type KeyMoment } from '../../../domain'
@@ -70,11 +71,23 @@ export function CrossFlight({ delta, margin, stage, side, result, end }: Cross) 
   </svg>
 }
 
+function useJumpClock(moment:KeyMoment) {
+  const [paused,stop]=useState(false)
+  const [assisted,guide]=useState(false)
+  const {phase,reduce}=useWindup(26,paused)
+  const free=useReadClock(phase,reduce)
+  if(!moment.id.includes(':wing:') || reduce || assisted)return free
+  const controls=<div className="mt-1 flex items-center justify-between gap-2 text-xs">
+    <button className="btn-secondary min-h-11" onClick={()=>stop(!paused)}>{paused?'恢复实时':'定格读球'}</button>
+    {paused?<button className="btn-ghost min-h-11" onClick={()=>{free.toggle();stop(false);guide(true)}}>辅助回看</button>:'看准落点，定格后从原地继续'}
+  </div>
+  return {time:phase,controls}
+}
+
 export function AerialRead({ moment, id, awake, submit }: {
   moment: KeyMoment; id: string; awake: boolean; submit: (id: string) => void
 }) {
-  const { phase, reduce } = useWindup(26)
-  const {time:t,controls} = useReadClock(phase,reduce)
+  const {time:t,controls} = useJumpClock(moment)
   const { timing, power, curve } = controlWindow(moment, id)
   const target = touchTarget(moment, id)
   function jump(right: boolean) {

@@ -1,7 +1,7 @@
 import { keeperPossession } from './keeperOutlet'
 import { groundExit } from './clearance'
 import { protectsGoal, aerialEnd } from './situations'
-import { liveShot, outsideFrame } from './shotRead'
+import { liveShot, overBar, outsideFrame } from './shotRead'
 import { plans } from './pitchStory'
 import { styleFamily } from './mastery'
 import { moveById } from './moveQueries'
@@ -218,7 +218,7 @@ function optionFor(m: KeyMoment, move: Move, step: number): KeyMomentOption {
 
 function stepRoll(m: KeyMoment, index: number) {
   if (!index) return m.roll
-  const id = m.id.replace(':track:',':').replace(':wing:',':').replace(':finish:',':').replace(':tempo:',':').replace(':rushline:',':').replace(':carry:',':').replace(':craft:',':').replace(':lanes:', ':').replace(':exit:', ':')
+  const id = m.id.replace(':readback:',':').replace(':track:',':').replace(':wing:',':').replace(':finish:',':').replace(':tempo:',':').replace(':rushline:',':').replace(':carry:',':').replace(':craft:',':').replace(':lanes:', ':').replace(':exit:', ':')
   const seedId = id.startsWith('km:read:') ? id.replace('km:read:', 'km:').replace(/:\d+$/, '') : id
   return createRng(Math.round(m.roll * 10000), 'sequence', seedId, m.minute, index).next()
 }
@@ -240,7 +240,7 @@ function shotStep(m: KeyMoment, o: KeyMomentOption, move: Move, success: boolean
   const a = parseTouch(o.id)
   if (!a?.advanced || !liveShot(m, base)) return
   if (success) return { line: o.labelZh + '，进球！', stage: move[3] }
-  const wide = outsideFrame(a) || a.power > 96
+  const wide = outsideFrame(a) || overBar(m,base,a)
   return { line: o.labelZh, stage: wide ? 'done' as const : move[4] }
 }
 

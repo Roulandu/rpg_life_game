@@ -1,3 +1,4 @@
+import {GloveSave} from './GloveSave'
 import {Backpedal} from './Backpedal'
 import { Touchline } from './Touchline'
 import { Dribble } from './Dribble'
@@ -90,6 +91,12 @@ export function DuelPitch(props: Props) {
   if (outlet==='punt' || clearanceAction(moment,option.id) === 'long') return <EscapeRead id={option.id} awake={awake} submit={submit}/>
   if (lanePass(moment, option.id)) return <PassRead key={option.id} moment={moment} id={option.id} awake={awake} submit={submit} />
   if (liveShot(moment, option.id)) return <ShotRead key={option.id} moment={moment} id={option.id} awake={awake} submit={submit} />
+  return <DefensePlay {...props}/>
+}
+
+function DefensePlay(props:Props) {
+  const {moment,option,submit,awake}=props
+  if (moment.id.includes(':glove:'))return <GloveSave moment={moment} id={option.id} submit={submit}/>
   if (needsRead(moment, option.id)) {
     return <KeeperRead punch={option.labelZh === '双拳击出'} key={option.id} moment={moment} id={option.id} awake={awake} submit={submit} />
   }
