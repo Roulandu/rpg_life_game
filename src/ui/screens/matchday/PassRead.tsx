@@ -32,17 +32,16 @@ function Scene({ moment, id, beat, t, aim }: Scene) {
   const read = passLane(moment,id,beat)
   const progress = beat / 100
   const time = t ?? 0
-  const input = parseTouch(id)
-  const x = input ? input.x * 5 : aim
-  const caught = x && (x < 250 ? -1 : 1) === read.side
-  const end = caught ? 250 + read.side * 79 : x ?? 250
-  const reach = caught ? 186 : 150 - 37 * progress
+  const {x,caught,end,reach}=pathTo(id,aim,read,progress)
   const marker = 250 + 79 * (read.move * (1-time) + read.side * time)
   return <>
     <PitchGrass/>
     <path d="M0 70H500M58 70L0 143H500L442 70M196 143Q250 185 304 143" fill="none" stroke="white" strokeWidth="2"/>
-    {[-1,1].map(side => <Runner key={side} side={side} blocked={side === read.side} progress={progress}/>)}
+    {[-1,1].map(side => <Runner key={side} side={side} blocked={read.closes || side === read.side} progress={progress}/>)}
     <path d={'M250 158Q' + marker + ' 157 ' + marker + ' 186'} stroke={red} strokeWidth="6" fill="none"/>
+    {read.pair && <g aria-label="第二名后卫补位">
+      <Athlete pose={{x:250-read.side*(read.closes?79:165),y:186,angle:-read.side*14,stride:Math.sin(progress*18),kick:0,shirt:4,color:kit.opponent,rival:true}}/>
+    </g>}
     <Athlete pose={{x:marker,y:186,angle:read.side*14,stride:Math.cos(progress*18),kick:caught ? time : 0,shirt:5,color:kit.opponent,rival:true}}/>
     <Athlete pose={{x:250,y:283,angle:-6,stride:.45,kick:Math.sin(time*Math.PI),shirt:kit.number,color:kit.color,rival:false}}/>
     {x && <path d={'M250 265L'+end+' '+reach} stroke="white" strokeWidth="3" strokeDasharray="4 7" fill="none"/>}
@@ -65,6 +64,7 @@ export function PassRead({ moment, id, awake, submit }: Props) {
   function send(x:number) { submit(id+'@'+[x,42,58,beat,50].join(',')+(awake?'!':'')) }
   return <section className="my-2">
     <p className="mb-2 text-sm font-bold">{held?'已锁定防线 · '+(held.x<50?'左路':'右路')+'，松手出球':'看中卫往哪边扑。按下锁定防线，拖向空当松手。'}</p>
+    {passLane(moment,id,beat).pair && <p className="mb-1 text-xs font-bold text-gold">双人封锁 · 等第二个人离开传球线</p>}
     <svg viewBox="0 0 500 310" role="img" aria-label="观察封堵与接应" className="w-full touch-none rounded-xl"
       onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);hold({beat,x:aimAt(e)})}}
       onPointerMove={e=>{if(e.buttons)hold({beat,x:aimAt(e)})}}
@@ -89,6 +89,16 @@ export function PassReplay({ moment, id }: Action) {
     <svg role="img" aria-label="传球复盘 · 封堵与空当" viewBox="0 0 500 310" className="w-full">
       <Scene moment={moment} id={id} beat={beat} t={t}/>
     </svg>
-    <figcaption className="p-2 text-center text-sm font-bold text-lime-200">中卫封住{d.blocked}路，{d.open}路有空当</figcaption>
+    <figcaption className="p-2 text-center text-sm font-bold text-lime-200">{d.closes?'第二名后卫赶到，两侧都封住了':'中卫封住'+d.blocked+'路，'+d.open+'路有空当'}</figcaption>
   </figure>
+}
+
+function pathTo(id:string,aim:number|undefined,read:ReturnType<typeof passLane>,progress:number) {
+  const input = parseTouch(id)
+  const x = input ? input.x * 5 : aim
+  const side=x && x < 250 ? -1 : 1
+  const caught=x && (read.closes || side===read.side)
+  const end = caught ? 250 + side * 79 : x ?? 250
+  const reach = caught ? 186 : 150 - 37 * progress
+  return {x,caught,end,reach}
 }

@@ -21,12 +21,13 @@ function Goal() {
   </>
 }
 
-function Keeper({ m, beat }: { m: KeyMoment; beat: number }) {
-  const { t, direction } = keeperPose(m, beat)
-  const dx = direction * 150 * t
-  return <g transform={'translate(' + (250 + dx) + ' ' + (107 - 14 * Math.sin(Math.PI * t)) + ')'}>
+function Keeper({ m, beat, lob }: { m: KeyMoment; beat: number; lob?:boolean }) {
+  const { t, direction,advance } = keeperPose(m, beat)
+  const dx = direction * (lob?23:150) * t
+  const depth=lob ? advance : 0
+  return <g transform={'translate(' + (250 + dx) + ' ' + (107 + depth * 48 - 14 * Math.sin(Math.PI * t)) + ') scale('+(1+depth*.39)+')'}>
     <ellipse rx="45" ry="6" cy="53" fill="#01232b" opacity=".45"/>
-    <g transform={'rotate(' + direction * t * 72 + ')'} stroke="#0a1d38" strokeWidth="3" strokeLinejoin="round">
+    <g transform={'rotate(' + direction * t * (lob?12:72) + ')'} stroke="#0a1d38" strokeWidth="3" strokeLinejoin="round">
       {[-1,1].map(side => <g key={side} transform={'scale(' + side + ' 1)'}>
         <path d="M2 9L19 29L26 50L37 48L27 22L14 8Z" fill="#253145"/>
         <path d="M24 47L33 45L44 51L23 53Z" fill="#fff"/>
@@ -55,7 +56,7 @@ function yPos(y: number) { return 38 + (y - 8) * 7 }
 export function StrikeReplay({ moment, id, success }: {moment: KeyMoment; id: string; success: boolean}) {
   const t = useFlight()
   const aim = parseTouch(id)!
-  const chip = /(^|:)panenka@/.test(id)
+  const chip = /(^|:)(panenka|lob)@/.test(id)
   const {lift,bend}=shotMotion(moment,id,t)
   const x = 250 + (xPos(aim.x) - 250) * t + (aim.x<50?bend:-bend)
   const target = aim.power > 96 ? -20 : yPos(aim.y)
@@ -65,7 +66,7 @@ export function StrikeReplay({ moment, id, success }: {moment: KeyMoment; id: st
     <figcaption className="px-2 py-2 text-xs font-bold text-lime-200">出脚瞬间 · 门将{keeperPose(moment,aim.timing).hint} · {side} · 力度 {aim.power}</figcaption>
     <svg viewBox="0 0 500 280" role="img" aria-label="触球回放 · 门将移动和射门落点" className="w-full rounded-xl">
     <Goal />
-    <Keeper m={moment} beat={aim.timing} />
+    <Keeper m={moment} beat={aim.timing} lob={id.includes(":lob@")} />
     <path d={'M250 236Q' + (250+x)/2 + ' ' + ((236+y)/2 - (chip ? 134 : 33) * t) + ' ' + x + ' ' + y}
       stroke={success ? '#edff58' : '#ffae67'} strokeWidth="4" strokeDasharray="8 7" fill="none"/>
     <Ball x={x} y={y} r={1 - t * .52} />
@@ -77,6 +78,16 @@ function locate(e: PointerEvent<SVGSVGElement>) {
   const x = 36 + ((e.clientX - box.left) / box.width * 500 - 40) / 15
   const y = 8 + ((e.clientY - box.top) / box.height * 280 - 38) / 7
   return { x: Math.round(x), y: Math.round(y) }
+}
+
+function LobDepth({advance}:{advance:number}) {
+  return <div aria-label="门将出击深度" className="py-2 text-sm font-bold">
+    <p>挑射吊门 · 等他离开门线，轻挑过顶</p>
+    <div className="relative mt-2 h-2 bg-slate-700 rounded">
+      <span className="absolute left-[40%] w-[47%] h-full bg-amber-300/60 rounded"/>
+      <b className="absolute -top-1 h-4 w-1 bg-white border border-slate-400" style={{left:advance*100+'%'}}/>
+    </div>
+  </div>
 }
 
 function shotCue(keeper: ReturnType<typeof keeperPose>, chip: boolean) {
@@ -92,8 +103,8 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
   const [manual, adjust] = useState(50)
   const [target, move] = useState<Target>()
   const style = strikeStyle(moment,id)
-  const chip = id.endsWith(':panenka')
-  const [power, change] = useState(chip ? 52 : 77)
+  const lob=id.endsWith(':lob')
+  const [power, change] = useState(/:(panenka|lob)$/.test(id) ? 52 : 77)
   const [released, freeze] = useState<number>()
   const [paused,pause] = useState(false)
   const beat = released ?? (reduce || paused ? manual : phase)
@@ -102,19 +113,18 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
     submit(id + '@' + [x,y,power,beat,50].join(',') + (awake ? '!' : ''))
   }
   return <section aria-label="射门对决" className="my-2">
-    <div className="mb-2 flex items-center justify-between gap-1 text-sm font-bold">
-      <span>门将重心 · {keeper.hint}</span><span className="text-accent">{techniqueCue(style,beat,shotCue(keeper, chip))}</span>
-    </div>
+    <Watch keeper={keeper} id={id} beat={beat} style={style} live={isLive(moment,reduce,paused)}/>
     <svg viewBox="0 0 500 280" className="w-full touch-none rounded-xl" aria-label="拖动射门，松手出脚"
       onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); freeze(beat); move(locate(e)) }}
       onPointerMove={e => { if (e.buttons) move(locate(e)) }} onPointerCancel={() => {freeze(undefined);move(undefined)}}
       onPointerUp={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) shoot(locate(e)); move(undefined) }}>
       <Goal />
       <FlightZones style={style}/>
-      <Keeper m={moment} beat={beat} />
+      <Keeper m={moment} beat={beat} lob={lob}/>
       {target && <path d={'M250 236L' + xPos(target.x) + ' ' + yPos(target.y)} stroke="#ecff59" strokeDasharray="9 5" strokeWidth="4"/>}
       <Ball x={250} y={236} r={1}/>
     </svg>
+    {lob && <LobDepth advance={keeper.advance}/>}
     <Charge style={style} power={power} change={change}/>
     <div className="mb-1 flex items-center gap-2">
       {!reduce && <button className="btn-ghost min-h-11 shrink-0 text-xs" onClick={()=>{adjust(beat);pause(!paused)}}>
@@ -122,10 +132,33 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
       {reduce || paused ? <input type="range" aria-label="出脚时机" value={manual} className="min-w-0 flex-1" onChange={e=>adjust(+e.target.value)}/>
         : <span className="text-xs">按住球，拖向球门后松手。也能直接选方向。</span>}
     </div>
-    <div className="grid grid-cols-3 gap-1">{[39,50,61].map((x,i) =>
-      <button key={x} type="button" className="btn-secondary min-h-12 px-1 text-sm" onPointerDown={()=>freeze(beat)} onPointerLeave={()=>freeze(undefined)} onPointerCancel={()=>freeze(undefined)} onClick={() => shoot({x,y:style?.y ?? 16})}>
-        {zoneName(style,i,chip)}
-      </button>)}</div>
-    {!style && <p className="mt-2 text-xs leading-5">{chip ? '轻挑中路，别发大力。' : '等重心偏移，打另一侧。'}</p>}
+    <FinishButtons id={id} style={style} beat={beat} freeze={freeze} shoot={shoot}/>
   </section>
+}
+
+function isLive(m:KeyMoment,reduce:boolean|undefined,paused:boolean) {
+  return !reduce && !paused && m.id.includes(':rushline:')
+}
+
+type ShotInfo={id:string;style:ReturnType<typeof strikeStyle>;beat:number}
+function Watch({keeper,id,style,beat,live}:ShotInfo & {keeper:ReturnType<typeof keeperPose>;live:boolean}) {
+  const lob=id.endsWith(':lob')
+  const chip=id.endsWith(':panenka')
+  return (
+    <div className="mb-2 flex items-center justify-between gap-1 text-sm font-bold">
+      <span>{lob?'门将出击':'门将重心 · '+keeper.hint}</span><span className="text-accent">{live || lob?'看站位出脚':techniqueCue(style,beat,shotCue(keeper, chip))}</span>
+    </div>
+  )
+}
+
+function FinishButtons({id,style,beat,freeze,shoot}:ShotInfo & {freeze:(t?:number)=>void;shoot:(a:Target)=>void}) {
+  const chip=id.endsWith(':panenka')
+  const lob=id.endsWith(':lob')
+  return <>
+    <div className="grid grid-cols-3 gap-1">{[39,50,61].map((x,i) =>
+      <button key={x} type="button" className="btn-secondary min-h-12 px-1 text-sm" onPointerDown={()=>freeze(beat)} onPointerLeave={()=>freeze(undefined)} onPointerCancel={()=>freeze(undefined)} onClick={() => shoot({x,y:style?.y ?? (lob?12:16)})}>
+        {zoneName(style,i,chip || lob)}
+      </button>)}</div>
+    {!lob && !style && <p className="mt-2 text-xs leading-5">{chip ? '轻挑中路，别发大力。' : '等重心偏移，打另一侧。'}</p>}
+  </>
 }

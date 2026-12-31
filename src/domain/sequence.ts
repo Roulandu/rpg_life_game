@@ -68,11 +68,18 @@ function techniqueRoute(stage: Stage, family: string, label: string, chance: num
   return []
 }
 
+function goalPlan(id:'link'|'solo'|'safe'):Move[] {
+  const label={link:'协防包夹',solo:'抢先出击',safe:'守住位置'}[id]
+  const chance={link:.72,solo:.58,safe:.86}[id]
+  return [[id,'约定 · '+label,chance,'counter','press','稳稳拿住来球','没能拿住来球']]
+}
+
 function planMove(m: KeyMoment, stage: Stage): Move[] {
   if (!m.plan || !['attack', 'defend'].includes(stage)) return []
   const id = m.plan
   const label = plans[id][2]
   if (stage === 'defend') {
+    if (m.kind==='save') return goalPlan(id)
     if (id === 'link') return [[id, '约定 · 协防包夹', 0.72, 'counter', 'press', '和队友合围抢下球', '对手第二次变向，从两人之间带走了球']]
     if (id === 'solo') return [[id, '约定 · 抢先出击', 0.58, 'counter', 'press', '抢先控制来球', '被对手晃过']]
     return [[id, '约定 · 守住位置', 0.86, 'counter', 'press', '守住了角度', '没能封住角度']]
@@ -204,7 +211,7 @@ function optionFor(m: KeyMoment, move: Move, step: number): KeyMomentOption {
 
 function stepRoll(m: KeyMoment, index: number) {
   if (!index) return m.roll
-  const id = m.id.replace(':carry:',':').replace(':craft:',':').replace(':lanes:', ':').replace(':exit:', ':')
+  const id = m.id.replace(':rushline:',':').replace(':carry:',':').replace(':craft:',':').replace(':lanes:', ':').replace(':exit:', ':')
   const seedId = id.startsWith('km:read:') ? id.replace('km:read:', 'km:').replace(/:\d+$/, '') : id
   return createRng(Math.round(m.roll * 10000), 'sequence', seedId, m.minute, index).next()
 }

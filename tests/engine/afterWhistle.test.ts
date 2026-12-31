@@ -33,3 +33,19 @@ it('回归: 中卫有防守对抗时优先执行夹击，不在解围出球时�
   expect(duel.plan).toBe('link')
   expect(exit.plan).toBeUndefined()
 })
+
+
+it('回归: 守约第一脚传丢，后来回防成功不能记为配合打成',()=>{
+  const {world:w,report:r}=playToKeyMoments()
+  w.players[w.playerId].position='CB'
+  w.office!.pitch={mode:'manual',club:w.clubId,route:'link',memories:[]}
+  const k=r.keyMoments![0]
+  Object.assign(k,{minute:11,kind:'clearance',id:'km:lanes:exit:craft:1',plan:'link',
+    sequence:['seq:1:link@50,42,58,40,50','seq:2:press'],directed:true,
+    outcome:{optionId:'seq:2:press',success:true,textZh:'回防成功'}})
+  Object.assign(r,{status:'final',userPlayed:true,userStarted:true,userGoals:0,userAssists:0,goals:[],keyMoments:[k]})
+  recordPitchStory(w,r)
+  const memory=w.office!.pitch!.memories[0]
+  expect(memory).toMatchObject({kept:true,success:false,reaction:'retry'})
+  expect(memory.response).toContain('回防')
+})

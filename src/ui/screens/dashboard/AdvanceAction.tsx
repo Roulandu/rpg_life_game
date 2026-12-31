@@ -1,3 +1,4 @@
+import { MatchBrief } from './MatchBrief'
 import { useEffect } from 'react'
 import { STYLE_TRAINING_BONUS, TRAINING_LABELS } from '../../../domain'
 import type { WorldState } from '../../../domain'
@@ -120,7 +121,8 @@ function DayAdvanceControls(props: Props) {
         <h2 className="section-title">教练建议</h2>
         <span className="text-xs text-muted">{fixtureReminder(daysToMatch)}</span>
       </div>
-      <p className="my-3 text-sm leading-relaxed">{reason}</p>
+      {action==='fast' ? <MatchBrief world={props.world} reason={reason}/> :
+        <p className="my-3 text-sm leading-relaxed">{reason}</p>}
       <Visit world={props.world} />
       <button className="btn-primary w-full" disabled={busy} onClick={actions[action]}>
         {busy ? '正在推进…' : label} <ArrowRight size={16} />

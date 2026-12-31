@@ -12,3 +12,7 @@ it('门将手抛反击有独立近场视角，选择接球人',()=>{
   fireEvent.click(screen.getByRole('button',{name:'抛向右翼'}))
   expect(submit.mock.calls[0][0]).toMatch(/^seq:2:throw@76,/)
 })
+
+it('上一条手抛反击测试退出后没有遗留的门将动画',()=>{
+  expect(screen.queryByLabelText('手抛反击')).toBeNull()
+})

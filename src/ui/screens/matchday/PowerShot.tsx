@@ -23,6 +23,7 @@ export function FlightZones({style:s}:{style:Style}) {
 export function shotMotion(m:KeyMoment, id:string, t:number) {
   const s=strikeStyle(m,id)
   if (s?.title==='电梯球') return {lift:78*t*t*(1-t)*5.5, bend:8*Math.sin(t*4*Math.PI)}
+  if (/:lob@/.test(id)) return {lift:Math.sin(t*Math.PI)*100,bend:0}
   const curl=s?.title==='外旋弧线'
   const h=/(^|:)panenka@/.test(id)?106:s?.y===23?7:26
   return {lift:Math.sin(t*Math.PI)*h,bend:curl?Math.sin(t*Math.PI)*89:0}

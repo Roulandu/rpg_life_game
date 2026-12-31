@@ -1,4 +1,5 @@
 import { saveScene, controlWindow, parseTouch, sequenceView, type KeyMoment } from '../../../domain'
+import { KeeperImpact } from './KeeperImpact'
 import { useFlight } from './useFlight'
 import { useKit } from './ReadPlay'
 
@@ -70,7 +71,8 @@ export function ReadTrace({ moment, input }: { moment: KeyMoment; input: string 
       <span className="text-cyan-300">第 {moment.sequence?.length || 1} 步 · {keeper ? '扑向' : '封住'}{a.actual}侧</span>
       <span>出击{timing}</span>
     </div>
-    <TraceMap attempt={a} keeper={keeper} />
+    {keeper ? <KeeperImpact left={a.timing.run==='左'} diveLeft={a.actual==='左'} success={a.success}
+      pair={input.startsWith('seq:1:link')} error={a.error}/> : <TraceMap attempt={a} keeper={keeper} />}
     <div className="p-3">
       <div className="relative mb-2 h-2 rounded-full bg-slate-700">
         <span className="absolute h-2 bg-lime-400" style={{left: a.timing.timing - a.margin + '%', width: a.margin * 2 + '%'}}/>

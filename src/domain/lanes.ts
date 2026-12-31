@@ -16,13 +16,16 @@ export function passLane(m: KeyMoment, id: string, beat: number) {
   const switchAt = rng.int(36,62)
   const side = beat < switchAt ? first : -first
   const move = Math.max(-1,Math.min(1,(switchAt-beat)/14))*first
-  return { move, side, blocked: side < 0 ? '左' : '右', open: side < 0 ? '右' : '左' }
+  const pair=!!m.pressureRead && m.id.includes(':rushline:')
+  const closes=pair && (beat<switchAt-15 || beat>switchAt+19)
+  return { pair, closes, move, side, blocked: side < 0 ? '左' : '右', open: side < 0 ? '右' : '左' }
 }
 
 type Aim = { x:number; y:number; timing:number; power:number }
 
 export function readPass(m: KeyMoment, o: KeyMomentOption, id: string, aim: Aim) {
   const d = passLane(m,id,aim.timing)
+  if (d.closes) return {...o,id,labelZh:o.labelZh+' · 第二名后卫补位封堵',successChance:0}
   const gap = d.side < 0 ? 76 : 24
   const success = Math.abs(aim.x-gap) <= 18 && Math.abs(aim.y-42) <= 29
   const hint = success ? '传入' + d.open + '路空当' : '后卫封住' + d.blocked + '路，空当在' + d.open + '路'

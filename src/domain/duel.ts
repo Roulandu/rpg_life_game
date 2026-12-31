@@ -49,7 +49,7 @@ export type DuelProfile = Omit<ReturnType<typeof duelProfile>, 'field'> & { fiel
 export function actionFamily(id: string) {
   const key = id.split(':')[2]
   if (key === 'master') return 'vision'
-  if (['shoot', 'rebound', 'long', 'arc', 'masterShot', 'panenka', 'dip', 'curl', 'lowCorner', 'power'].includes(key)) return 'ice'
+  if (['shoot', 'rebound', 'long', 'arc', 'masterShot', 'panenka', 'lob', 'dip', 'curl', 'lowCorner', 'power'].includes(key)) return 'ice'
   if (['link', 'safe', 'combine', 'split', 'square', 'launch', 'layoff', 'reset'].includes(key)) return 'vision'
   if (['solo', 'dribble', 'press', 'masterRun'].includes(key)) return 'burst'
   return 'shield'

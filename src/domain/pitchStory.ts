@@ -31,8 +31,13 @@ export const plans = {
   safe: ['按教练安排', '先守住球权，打安全球', '约定 · 稳住节奏'],
 } as const
 
+function isLob(m:KeyMoment,o:KeyMomentOption) {
+  return m.id.includes(':rushline:') && ['chip','chipKeeper'].includes(o.id)
+}
+
 export function strikeFamily(m: KeyMoment, o: KeyMomentOption) {
   if (groundExit(m)) return o.id.split('@')[0]
+  if (isLob(m,o)) return 'lob'
   if (o.id === 'panenka' && m.id.startsWith('km:read:')) return 'panenka'
   if (o.goalOnSuccess && m.id.includes(':craft:')) return specialKick(o) ?? 'shoot'
   if (o.goalOnSuccess) return 'shoot'

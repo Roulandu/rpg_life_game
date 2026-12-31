@@ -32,3 +32,11 @@ it('回归: 解围传给队友不能被写成包夹，实战滑铲对应独立�
   m.id='km:defense:retry:lanes:craft:4'
   expect(sequenceView(m)!.options.some(o=>o.id==='seq:1:slide')).toBe(true)
 })
+
+it('守门员搭档封角后扑救失手，不能套用两人中间带走球',()=>{
+  const m=afterSave()
+  m.plan='link'
+  m.sequence=['seq:1:link@30,57,65,0,51']
+  expect(sequenceView(m)!.last!.line).toContain('没能拿住来球')
+  expect(sequenceView(m)!.last!.line).not.toContain('两人之间')
+})

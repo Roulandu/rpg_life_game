@@ -12,12 +12,13 @@ export function keeperPose(m: KeyMoment, beat: number) {
   const x = 50 + direction * t * 11
   const side = direction < 0 ? '左' : '右'
   const hint = t > .6 ? '扑向' + side + '侧' : t ? '偏' + side : '居中'
-  return { direction, x, t, hint, side }
+  const advance=Math.min(1,Math.max(0,(beat-wait+5)/56))
+  return { direction, x, t, hint, side, advance }
 }
 
 export function liveShot(m: KeyMoment, id: string) {
   if (!m.id.startsWith('km:read:')) return false
-  return /:(shoot|rebound|masterShot|panenka)$/.test(id) || (m.id.includes(':craft:') && !!strikeStyle(m,id))
+  return /:(shoot|rebound|masterShot|panenka|lob)$/.test(id) || (m.id.includes(':craft:') && !!strikeStyle(m,id))
 }
 
 export function outsideFrame(aim: { x: number; y: number }) {
@@ -48,10 +49,24 @@ function finishArea(x: number) {
   return x < 46 ? '左角' : x > 54 ? '右角' : '中路'
 }
 
+function lob(m:KeyMoment, a:Aim):[boolean,string] {
+  const {advance}=keeperPose(m,a.timing)
+  if (outsideFrame(a)) return [false,'偏出门框']
+  if (advance<.4) return [false,'门将没出来，退一步就摘到了']
+  if (advance>.87) return [false,'门将扑到脚下，来不及挑起']
+  if (a.power<44+advance*12 || a.y>17) return [false,'没挑过门将的手套']
+  if (a.power>63+advance*4) return [false,'弧线过高，越过横梁']
+  return [true,'越过出击的门将，下坠入网']
+}
+
+function strike(m:KeyMoment, o:KeyMomentOption, a:Aim) {
+  return o.id.endsWith(':lob') ? lob(m,a) : decision(m,o.id.endsWith(':panenka'),a)
+}
+
 export function shotResult(m: KeyMoment, o: KeyMomentOption, id: string, aim: Aim) {
   const style = m.id.includes(':craft:') && strikeStyle(m,o.id)
   const error = style && techniqueMiss(style,aim)
-  const [scored, line] = error ? [false,error] : decision(m, o.id.endsWith(':panenka'), aim)
+  const [scored, line] = error ? [false,error] : strike(m,o,aim)
   const labelZh = o.labelZh + ' · ' + line
   return { ...o, id, labelZh, successChance: scored ? 1 : 0 }
 }

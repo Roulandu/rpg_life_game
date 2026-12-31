@@ -31,3 +31,12 @@ it('新签约的保存提示不覆盖录像室队名，保存错误仍然可见'
   render(<Toast/>)
   expect(screen.getByRole('status')).toHaveTextContent('写入异常')
 })
+
+it('战术板内已有首战选择，不在顶层重复遮挡页面',()=>{
+  const {world}=playToKeyMoments()
+  world.lastMatch=null
+  world.office!.pitch={mode:'manual',club:world.clubId,memories:[],route:'solo',trial:{success:true,scored:true,line:'破门',path:['seq:2:shoot']}}
+  useGameStore.setState({world,notice:'首战战术 · 我来破局',error:null})
+  render(<Toast/>)
+  expect(screen.queryByRole('status')).toBeNull()
+})
