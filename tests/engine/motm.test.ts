@@ -20,3 +20,19 @@ describe('man of the match', () => {
     expect(report.motmRating).toBe(report.userRating)
   })
 })
+
+import { createRng } from '../../src/lib'
+import { pickManOfTheMatch } from '../../src/engine/matchReport'
+import { playToKeyMoments } from '../fixtures/matchday'
+
+it('回归: 7.5 分门将不会输给 7.3 分的候选人',()=>{
+  const {world,report}=playToKeyMoments()
+  const user=world.players[world.playerId]
+  user.position='GK'
+  const rng=createRng(0)
+  rng.float=()=>7.3
+  report.goals=[{minute:76,side:'away',scorerName:'对方前锋',scorerId:'forward'}]
+  const best=pickManOfTheMatch(report,user,7.5,rng)
+  expect(best.rating).toBe(7.5)
+  expect(best.name).not.toBe('对方前锋')
+})

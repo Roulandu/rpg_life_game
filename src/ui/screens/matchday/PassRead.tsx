@@ -64,7 +64,7 @@ export function PassRead({ moment, id, awake, submit }: Props) {
   const beat = locked ?? held?.beat ?? (reduce ? manual : phase)
   function send(x:number) { submit(id+'@'+[x,42,58,beat,50].join(',')+(awake?'!':'')) }
   return <section className="my-2">
-    <p className="mb-2 text-sm font-bold">看中卫往哪边扑。点接应人，或按住球场定格，拖向空当松手。</p>
+    <p className="mb-2 text-sm font-bold">{held?'已锁定防线 · '+(held.x<50?'左路':'右路')+'，松手出球':'看中卫往哪边扑。按下锁定防线，拖向空当松手。'}</p>
     <svg viewBox="0 0 500 310" role="img" aria-label="观察封堵与接应" className="w-full touch-none rounded-xl"
       onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);hold({beat,x:aimAt(e)})}}
       onPointerMove={e=>{if(e.buttons)hold({beat,x:aimAt(e)})}}
@@ -76,7 +76,8 @@ export function PassRead({ moment, id, awake, submit }: Props) {
     <button type="button" aria-pressed={locked !== undefined} className="btn-ghost min-h-11 w-full"
       onClick={()=>lock(locked === undefined ? beat : undefined)}>{locked === undefined ? '定格观察' : '已定格 · 继续跑动'}</button>
     <div className="mt-2 grid grid-cols-2 gap-2">{[24,76].map(x=>
-      <button className="btn-secondary min-h-12" key={x} onPointerDown={()=>hold({beat,x})} onPointerCancel={()=>hold(undefined)} onPointerLeave={()=>hold(undefined)} onClick={()=>send(x)}>送向{x===24?'左':'右'}路</button>)}</div>
+      <button className="btn-secondary min-h-12" key={x} onPointerDown={e=>{e.currentTarget.setPointerCapture?.(e.pointerId);hold({beat,x})}}
+        onPointerCancel={()=>hold(undefined)} onClick={()=>{send(x);hold(undefined)}}>送向{x===24?'左':'右'}路</button>)}</div>
   </section>
 }
 

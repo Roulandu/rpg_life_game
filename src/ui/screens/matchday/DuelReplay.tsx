@@ -1,3 +1,4 @@
+import { DribbleReplay } from './Dribble'
 import { TrapReplay, trapMode } from './PressTrap'
 import { ThrowReplay } from './KeeperOutlet'
 import { EscapeReplay } from './EscapeRead'
@@ -6,7 +7,7 @@ import { useState } from 'react'
 import { ClaimReplay, highClaim } from './ClaimReplay'
 import { PassReplay } from './PassRead'
 import { StrikeReplay } from './ShotRead'
-import { keeperOutlet, clearanceAction, lanePass, aerialEnd, liveShot, strikeFamily, parseTouch, sequenceView, actionFamily, type KeyMoment } from '../../../domain'
+import { carriesBall, keeperOutlet, clearanceAction, lanePass, aerialEnd, liveShot, strikeFamily, parseTouch, sequenceView, actionFamily, type KeyMoment } from '../../../domain'
 import { useFlight } from './useFlight'
 import { ReadTrace, readAttempt } from './ReadTrace'
 import { CrossFlight } from './AerialRead'
@@ -97,6 +98,7 @@ function StepReplay({ moment }: { moment: KeyMoment }) {
 }
 
 function animatedStep(moment:KeyMoment,last:string) {
+  if (carriesBall(moment,last) && parseTouch(last)?.curve!==50) return <DribbleReplay moment={moment} id={last}/>
   const outlet=keeperOutlet(moment,last)
   if (outlet==='throw') return <><PriorStop moment={moment}/><ThrowReplay moment={moment} id={last}/></>
   if (outlet==='punt') return <><PriorStop moment={moment}/><EscapeReplay id={last}/></>

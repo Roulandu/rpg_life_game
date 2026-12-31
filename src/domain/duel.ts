@@ -1,3 +1,4 @@
+import { carriesBall, dribbleResult } from './footwork'
 import { distribute, keeperOutlet } from './keeperOutlet'
 import { clearanceAction, longClearance } from './clearance'
 import { fieldTouch, lanePass, readPass } from './lanes'
@@ -199,6 +200,7 @@ function fieldResult(m: KeyMoment, base: KeyMomentOption, id: string, aim: Touch
 }
 
 function fieldAction(m: KeyMoment, o: KeyMomentOption, id: string, aim: Touch, quality: number) {
+  if (aim.curve!==50 && carriesBall(m,o.id)) return dribbleResult(m,o,id,aim)
   if (keeperOutlet(m,o.id)) return distribute(m,o,id,aim)
   if (clearanceAction(m,o.id) === 'long') return longClearance(o,id,aim.power)
   if (lanePass(m, o.id)) return readPass(m, o, id, aim)

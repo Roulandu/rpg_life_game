@@ -15,8 +15,9 @@ import { computeAttendance, createLiveReport, recordGoal } from './matchReport'
 import { prepareUserFixture } from './liveSetup'
 import { staffFactorsOf } from './staff'
 
-function previousSave(world: WorldState) {
-  return world.lastMatch?.keyMoments?.find(m => m.kind === 'save')
+function previousMoments(world: WorldState) {
+  const moments=world.lastMatch?.keyMoments
+  return {previousSave:moments?.find(m=>m.kind==='save'),previousKinds:moments?.map(m=>m.kind)}
 }
 
 export function startUserMatch(world: WorldState, fixture: Fixture): MatchReport {
@@ -37,7 +38,7 @@ export function startUserMatch(world: WorldState, fixture: Fixture): MatchReport
   const keyMoments = setup.userPlayed
     ? generateKeyMoments({
         player: setup.user,
-        previousSave: previousSave(world),
+        ...previousMoments(world),
         rng,
         minutes: setup.userMinutes,
         isHome: setup.isHome,

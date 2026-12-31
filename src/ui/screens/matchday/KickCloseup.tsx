@@ -52,11 +52,11 @@ function Legs({ turn, hit }: { turn: number; hit: boolean }) {
   </g>
 }
 
-type Props = { delta?:number; margin?:number; defense: boolean; turn: number; direction: number; hit: boolean }
+type Props = { blind?:boolean; delta?:number; margin?:number; defense: boolean; turn: number; direction: number; hit: boolean }
 
-export function KickCloseup({ delta, margin, defense, turn, direction, hit }: Props) {
+export function KickCloseup({ blind, delta, margin, defense, turn, direction, hit }: Props) {
   const side = direction < 0 ? '左' : '右'
-  const push = defense && hit ? 27 : 0
+  const push = defense ? Number(hit)*27 : 0
   return <svg viewBox="0 0 500 260" className="w-full rounded-xl" role="img" aria-label={'射手重心压向' + side + '边'}>
     <Stands />
     <g transform={direction < 0 ? 'translate(500 0) scale(-1 1)' : undefined}>
@@ -67,13 +67,13 @@ export function KickCloseup({ delta, margin, defense, turn, direction, hit }: Pr
         <circle r="20" fill="white" stroke="#071b31" strokeWidth="3"/>
         <path d="M-9 -4L0 -11L9 -4L6 6H-6ZM-18 -7L-10 -5L-15 4L-20 6ZM18 -7L10 -5L15 4L20 6ZM-8 18L0 12L8 18Z" fill="#0b2546"/>
       </g>
-      <g opacity={Math.min(1,Math.max(0,(turn - .38) * 3))}>
+      {!blind && <g opacity={Math.min(1,Math.max(0,(turn - .38) * 3))}>
         <path d="M328 214L411 214L396 197L456 221L396 245L411 228H328Z" fill={hit ? '#ffff45' : '#fbfff6'} stroke="#082638" strokeWidth="4"/>
-      </g>
+      </g>}
     </g>
-    <g transform={'translate(' + (direction > 0 ? 402 : 98) + ' 162)'} opacity={turn > .55 ? 1 : 0}>
+    {!blind && <g transform={'translate(' + (direction > 0 ? 402 : 98) + ' 162)'} opacity={turn > .55 ? 1 : 0}>
       <path d="M-69 -19L78 -24L66 18L-77 23Z" fill="#071d33" />
       <text fill="#fbff7e" textAnchor="middle" y="8" fontSize="24" fontWeight="900">{defense ? '变向' : '支撑脚'} · {side}</text>
-    </g>
+    </g>}
   </svg>
 }

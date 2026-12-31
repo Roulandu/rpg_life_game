@@ -81,7 +81,7 @@ export function KeyMomentCard({ active, acting, onChoose, onSkip }: {
   }
   const opening = !active.sequence?.length
   return (
-    <div>
+    <div className="live-moment">
       <CutIn moment={active} />
       <SecondAct moment={active}/>
       <div className="arena-tools">
@@ -104,16 +104,31 @@ export function KeyMomentCard({ active, acting, onChoose, onSkip }: {
       {!shot && <SequenceChoices key={active.id} fitness={fitness} moment={active} acting={acting} choose={onChoose} />}
       {shot && <button type="button" className="btn-ghost min-h-11" onClick={() => setShot(undefined)}>重选打法</button>}
       {opening && (
-        <div hidden={!!shot} className="mt-3 space-y-2 match-alternates">
-          {actionsFor(active).map(option => (
-            <OptionButton key={option.id} option={option} acting={acting} expanded={expanded}
-              onChoose={take} />
-          ))}
-        </div>
+        <OptionDrawer active={active} acting={acting} shot={!!shot} expanded={expanded} setExpanded={setExpanded} take={take} />
       )}
       <button type="button" className="btn-ghost mt-2 w-full justify-center text-xs" disabled={acting} onClick={onSkip}>
         <FastForward size={13} /> 跳过剩余回合（按稳妥选择处理）
       </button>
     </div>
+  )
+}
+
+function OptionDrawer({active,acting,shot,expanded,setExpanded,take}:{
+  active:KeyMoment; acting:boolean; shot:boolean; expanded:boolean
+  setExpanded:(value:boolean)=>void; take:(id:string)=>void
+}) {
+  const [more,reveal]=useState(false)
+  return (
+        <div className="option-drawer">
+        {active.sequence && !shot && <button className="btn-ghost min-h-11 w-full text-xs" type="button"
+          aria-expanded={more || expanded} onClick={()=>{reveal(!more);setExpanded(false)}}>
+          {more || expanded ? '收起更多打法' : '更多打法'} · {actionsFor(active).length}
+        </button>}
+        <div hidden={!!shot || (!!active.sequence && !more && !expanded)} className="mt-3 space-y-2 match-alternates">
+          {actionsFor(active).map(option => (
+            <OptionButton key={option.id} option={option} acting={acting} expanded={expanded}
+              onChoose={take} />
+          ))}
+        </div></div>
   )
 }

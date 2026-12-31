@@ -11,7 +11,7 @@ import { recordNickname } from './nicknames'
 import { recordBehavior } from './behavior'
 import { awardMatchBall } from './matchBalls'
 import { matchSnapshot, offerSwap } from './souvenirs'
-import { displayName, userEntryMinuteOf } from '../domain'
+import { parseTouch, sequenceView, displayName, userEntryMinuteOf } from '../domain'
 import type { Fixture, MatchReport, Player, WorldState } from '../domain'
 import type { Rng } from '../lib'
 import { createRng } from '../lib'
@@ -73,8 +73,21 @@ function publishMatchNews(world: WorldState, report: MatchReport, injured: boole
   world.news = world.news.slice(0, 80)
 }
 
+function readInput(m:import('../domain').KeyMoment) {
+  return parseTouch(m.sequence?.[0] ?? m.outcome?.optionId ?? '')?.curve
+}
+
+function liveRead(m:import('../domain').KeyMoment) {
+  if (!m.directed || !m.id.includes(':craft:') || !['save','duel'].includes(m.kind)) return false
+  const first=m.sequence?.[0]
+  if (readInput(m)!==51) return false
+  return first ? sequenceView({...m,sequence:[first]})?.last?.success : m.outcome?.success
+}
+
 export function momentRatingDelta(report: MatchReport): number {
-  return (report.keyMoments ?? []).reduce((total, m) => {
+  const moments=report.keyMoments ?? []
+  const bonus=Math.min(3,moments.filter(liveRead).length)*.1
+  return bonus + moments.reduce((total, m) => {
     const outcome = m.outcome
     if (!outcome) return total
     const base = outcome.goal ? .95 : outcome.assist ? .65 : 0

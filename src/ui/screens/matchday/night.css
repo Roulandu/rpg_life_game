@@ -1,0 +1,61 @@
+[role=dialog]:has(.action-strip) {
+  color-scheme:dark;
+  --color-card:#0d2438;
+  --color-card-2:#163650;
+  --color-pitch:#071422;
+  --color-pitch-2:#102537;
+  --color-line:#35566d;
+  --color-text:#f4f8ff;
+  --color-muted:#b8cddd;
+  --color-dim:#9fb8cd;
+  --color-accent:#dcff53;
+  --color-accent-strong:#c9f834;
+  --color-accent-ink:#0c2030;
+  --color-teal:#67eed8;
+  --color-danger:#ff9999;
+  --color-gold:#ffda77;
+  --color-violet:#c6baff;
+  color:var(--color-text);
+  background:linear-gradient(160deg,#112f45 0%,#071725 57%,#0a192d);
+  scrollbar-color:#345974 transparent;
+  scrollbar-width:thin;
+}
+[role=dialog]:has(.action-strip) [aria-label="本回合局势"] {
+  background:#091929;
+  padding-block:7px;
+  box-shadow:0 3px 12px #04112466;
+}
+[role=dialog]:has(.action-strip) [aria-label="本回合局势"] strong {
+  letter-spacing:-1px; line-height:1.25; color:#0c2030;
+  background:#dcff53; padding:0 14px; font-size:22px;
+  clip-path:polygon(8% 0,100% 0,92% 100%,0 100%);
+}
+[role=dialog]:has(.action-strip) [aria-label="本回合局势"] p {color:#b8cddd}
+[role=dialog]:has(.action-strip) [aria-label="本回合局势"] p span:last-child {color:#dcff53}
+.live-moment .arena-tools {border-bottom:1px solid #93bed02e}
+.live-moment .arena-tools p {font-weight:650; padding-block:5px;}
+.live-moment .action-strip {margin-bottom:0}
+.live-moment .spirit-meter {margin:0 0 5px; color:#b8cddd}
+.live-moment .spirit-meter span:first-child {color:#dcff53}
+.live-moment .play-choice {background:linear-gradient(115deg,#183b54,#0d293e); border:1px solid #3f677e;
+  border-left:3px solid #67eed8; padding:10px; box-shadow:0 3px 0 #020c16;}
+.live-moment .play-choice span:nth-child(2){color:#c3d9e8; line-height:1.45}
+.live-moment .play-choice[data-skill=true] {background:linear-gradient(115deg,#363d29,#14293b);
+  border-color:#9ead5e; border-left:3px solid #dcff53;}
+.live-moment .play-choice[data-skill=true] span:first-child {color:#dcff53}
+.live-moment .play-choice:is(:hover,:focus-visible) {border-color:#dcff53;background:#184256;}
+.live-moment .play-choice:last-child:nth-child(odd){grid-column:1/-1}
+.live-moment:has(.play-choice[aria-pressed=true]) .option-drawer {display:none;}
+.live-moment .option-drawer {border-top:1px solid #93bed02e}
+.live-moment .option-drawer > button {color:#daff48}
+.score-bridge {font-size:13px;font-weight:600;}
+.score-bridge button {color:var(--color-accent);text-decoration:underline;text-underline-offset:4px;}
+.score-bridge [aria-pressed=true] {color:var(--color-teal)}
+@media (max-width:600px) {
+  .fixed:has(> [role=dialog] .action-strip) {padding:0;}
+  .fixed > [role=dialog]:has(.action-strip) {
+    max-height:100dvh; height:100dvh; border-radius:0; border:0;
+    padding-bottom:max(12px,env(safe-area-inset-bottom));
+    padding-top:env(safe-area-inset-top);
+  }
+}

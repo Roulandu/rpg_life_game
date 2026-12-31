@@ -32,12 +32,12 @@ function phaseText(hit: boolean, defense: boolean, early: boolean) {
 
 export function KeeperRead({ moment, id, awake, submit, punch }: Props) {
   const { phase, reduce } = useWindup(26)
-  const {time:t, controls} = useReadClock(phase,reduce)
+  const {time:t, controls,real} = useReadClock(phase,reduce,moment.id.includes(':craft:'))
   const { timing, radius } = controlWindow(moment, id)
   const direction = touchTarget(moment, id).x < 50 ? -1 : 1
   const hit = Math.abs(t - timing) <= radius + 3
   function dive(x: number) {
-    submit(id + '@' + x + ',57,65,' + t + ',50' + (awake ? '!' : ''))
+    submit(id + '@' + x + ',57,65,' + t + (real?',51':',50') + (awake ? '!' : ''))
   }
   if (saveScene(moment) !== 'close' && !moment.sequence?.length) {
     return <KeeperScenarios punch={punch} moment={moment} id={id} awake={awake} submit={submit} phase={phase} reduce={reduce} />
@@ -46,9 +46,9 @@ export function KeeperRead({ moment, id, awake, submit, punch }: Props) {
   const turn = Math.min(1, t / timing)
   return <section className="my-2" aria-label="门线预判">
     <p className="mb-2 text-sm font-bold">{defense ? '看带球人重心，在他变向时封住那一侧。' : '看支撑脚和肩膀，摆腿时向来球侧扑出。'}</p>
-    <KickCloseup delta={t-timing} margin={radius+3} defense={defense} turn={turn} direction={direction} hit={hit} />
+    <KickCloseup delta={real?undefined:t-timing} blind={real} margin={radius+3} defense={defense} turn={turn} direction={direction} hit={hit} />
     {controls}
-    <p className={'my-2 text-center text-sm font-bold ' + (hit ? 'text-accent' : 'text-muted')}>{phaseText(hit, defense, t < timing)}</p>
+    {!real && <p className={'my-2 text-center text-sm font-bold ' + (hit ? 'text-accent' : 'text-muted')}>{phaseText(hit, defense, t < timing)}</p>}
     <div className="grid grid-cols-2 gap-2">
       <button className="btn-secondary min-h-12" onClick={() => dive(30)}>{defense ? '封住左路' : '扑向左侧'}</button>
       <button className="btn-secondary min-h-12" onClick={() => dive(70)}>{defense ? '封住右路' : '扑向右侧'}</button>

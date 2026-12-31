@@ -19,3 +19,15 @@ it('传球可以直接点两侧接应，回放保留防守路线与另一条空�
   expect(screen.getByLabelText('传球复盘 · 封堵与空当')).toBeVisible()
   expect(screen.getByText(/封住.*空当/)).toBeVisible()
 })
+it('回归: 传球按下锁住当帧，显示锁定侧，取消不提交',()=>{
+  const m:KeyMoment={...academyTrial(1,'vision',false),kind:'throughBall',id:'km:read:carry:lanes:craft:1',sequence:[]}
+  const submit=vi.fn()
+  render(<DuelPitch moment={m} option={{...m.options[0],id:'seq:1:link'}} awake={false} submit={submit}/>)
+  const left=screen.getByRole('button',{name:'送向左路'})
+  fireEvent.pointerDown(left)
+  expect(screen.getByText(/已锁定防线.*左路/)).toBeVisible()
+  expect(submit).not.toHaveBeenCalled()
+  fireEvent.pointerCancel(left)
+  expect(screen.queryByText(/已锁定防线/)).toBeNull()
+  expect(submit).not.toHaveBeenCalled()
+})

@@ -1,3 +1,4 @@
+import { Dribble } from './Dribble'
 import { PressTrap, trapMode } from './PressTrap'
 import { KeeperThrow } from './KeeperOutlet'
 import { EscapeRead } from './EscapeRead'
@@ -10,7 +11,7 @@ import { isDistribution } from './DuelReplay'
 import { GoalLine, BackLine, backLine } from './ReadPlay'
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { Players, type Motion } from './DuelPlayers'
-import { keeperOutlet, clearanceAction, lanePass, supportArrives, liveShot, controlWindow, actionFamily, touchTarget, type KeyMoment, type KeyMomentOption } from '../../../domain'
+import { carriesBall, keeperOutlet, clearanceAction, lanePass, supportArrives, liveShot, controlWindow, actionFamily, touchTarget, type KeyMoment, type KeyMomentOption } from '../../../domain'
 
 type Point = { x: number; y: number }
 type Props = { moment: KeyMoment; option: KeyMomentOption; awake: boolean; submit: (id: string) => void }
@@ -74,6 +75,7 @@ export function DuelPitch(props: Props) {
   if (moment.kind === 'headerDuel' && !moment.sequence?.length) {
     return <AerialRead key={option.id} moment={moment} id={option.id} awake={awake} submit={submit} />
   }
+  if (carriesBall(moment,option.id)) return <Dribble key={option.id} {...props} id={option.id}/>
   const outlet=keeperOutlet(moment,option.id)
   if (outlet==='throw') return <KeeperThrow {...props} id={option.id}/>
   if (trapMode(moment,option.id)) return <PressTrap key={option.id} {...props} id={option.id}/>

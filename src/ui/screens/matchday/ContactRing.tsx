@@ -11,17 +11,19 @@ export function ContactRing({ delta, margin }: { delta:number; margin:number }) 
   </g>
 }
 
-export function useReadClock(phase:number, reduce:boolean|undefined) {
+export function useReadClock(phase:number, reduce:boolean|undefined, challenge=false) {
   const [manual,set] = useState<number>()
+  const [assisted,assist]=useState(false)
+  const real=challenge && !assisted && !reduce
   const time = manual ?? (reduce ? 50 : phase)
-  function toggle() { set(manual == null ? time : undefined) }
+  function toggle() { assist(true);set(manual == null ? time : undefined) }
   const controls = <div className="flex items-center gap-2 my-1">
     {!reduce && <button className="btn-secondary min-h-11 shrink-0 text-xs" onClick={toggle}>
       {manual == null ? '定格读球' : '恢复实时'}
     </button>}
     {manual != null || reduce
       ? <input aria-label="调整触球时机" type="range" className="w-full min-w-0 accent-teal" value={time} onChange={e=>set(+e.target.value)}/>
-      : <span className="text-xs text-muted">看球上的圈，合拢发亮时行动</span>}
+      : <span className="text-xs text-muted">{real?'实战读球 · 成功评分 +0.1，定格转辅助':'看球上的圈，合拢发亮时行动'}</span>}
   </div>
-  return { time, controls }
+  return { time, controls, real }
 }

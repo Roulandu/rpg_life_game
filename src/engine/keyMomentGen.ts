@@ -53,7 +53,7 @@ function momentId(p: Player, kind: KeyMomentKind, index: number, minute: number)
   if (kind === 'save' || (kind === 'duel' && positionGroup(p.position) === 'DEF')) {
     return 'km:defense:retry:' + id + ':' + minute
   }
-  if (['FWD','MID'].includes(positionGroup(p.position))) return 'km:read:' + id + ':' + minute
+  if (['FWD','MID'].includes(positionGroup(p.position))) return 'km:read:carry:' + id + ':' + minute
   return 'km:' + id
 }
 
@@ -69,11 +69,18 @@ export interface KeyMomentRequest {
   rng: Rng
   minutes: number
   isHome: boolean
+  previousKinds?: KeyMomentKind[]
   previousSave?: KeyMoment
   startMinute?: number
   opponents?: OpponentPair | null
   signature?: import('../domain').Signature
   psychBonus?: number
+}
+
+function avoidRepeat(pool:KeyMomentKind[],count:number,previous?:KeyMomentKind[]) {
+  if (!previous || previous.length!==count || !previous.every((kind,i)=>pool[i]===kind)) return
+  const swap=pool.findIndex(kind=>kind!==pool[0])
+  if (swap>0) [pool[0],pool[swap]]=[pool[swap],pool[0]]
 }
 
 export function generateKeyMoments(request: KeyMomentRequest): KeyMoment[] {
@@ -85,6 +92,7 @@ export function generateKeyMoments(request: KeyMomentRequest): KeyMoment[] {
 
   const count = Math.min(rng.int(5, 7), countCap(minutes))
   const pool = rng.shuffle(kindPool(player))
+  if (player.position!=='GK') avoidRepeat(pool,count,request.previousKinds)
   const moments: KeyMoment[] = []
   let lastMinute = windowStart - 1
 
