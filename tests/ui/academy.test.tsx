@@ -14,3 +14,9 @@ it('青训试训可键盘瞄准与触球，攻防结束后能再战或签约', (
   expect(screen.getByRole('img', { name: /触球回放/ })).toBeVisible()
   expect(screen.getByRole('link', { name: /新建生涯/ })).toHaveAttribute('href', '/create')
 })
+
+it('序章先上场，始终可跳过', () => {
+  renderWithRouter(<AcademyScreen />, { initialEntries: ['/academy?story=1'] })
+  expect(screen.getByRole('link', { name: /跳过引导/ })).toHaveAttribute('href', '/create')
+  expect(screen.getByRole('button', { name: /带球突破/ })).toBeVisible()
+})

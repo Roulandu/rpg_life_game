@@ -1,29 +1,22 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { gifts, sequenceView, type Gift, type KeyMoment } from '../../domain'
+import { Prologue } from './create/Prologue'
+import { Link, useSearchParams } from 'react-router-dom'
+import { academyTrial, gifts, sequenceView, type Gift, type KeyMoment } from '../../domain'
 import { NetCam } from './matchday/NetCam'
 import { DuelReplay } from './matchday/DuelReplay'
 import { SequenceChoices } from './matchday/SequenceChoices'
 
-function trial(turn: number, gift: Gift, defending: boolean): KeyMoment {
-  const id = 'trial-' + turn
-  return {
-    id, minute: 80, kind: defending ? 'duel' : 'throughBall', titleZh: '青训对抗', promptZh: '',
-    options: [{ id, labelZh: '试训', successChance: 0.55, ratingOnSuccess: 0, ratingOnFail: 0,
-      descriptionZh: '', moraleOnSuccess: 0, moraleOnFail: 0 }],
-    defaultOptionId: id, sequence: [], roll: [0.52, 0.75, 0.63, 0.3][turn % 4],
-    duel: { gift, vision: 61, burst: 64, ice: 55, shield: 59,
-      field: { role: defending ? 'DEF' : gift === 'vision' ? 'MID' : 'FWD', fitness: 87,
-        pressure: turn % 2 ? 82 : 54, keeper: 74, carry: 0, technique: true } },
-  }
+export function AcademyScreen() {
+  const [params] = useSearchParams()
+  return params.get('story') === '1' ? <Prologue /> : <Practice />
 }
 
-export function AcademyScreen() {
+function Practice() {
   const [turn, rotate] = useState(0)
   const [gift, pick] = useState<Gift>('burst')
   const [defense, defend] = useState(false)
   const [path, record] = useState<string[]>([])
-  const m = { ...trial(turn, gift, defense), sequence: path }
+  const m = { ...academyTrial(turn, gift, defense), sequence: path }
   const view = sequenceView(m)!
   const last = view.last
   const scored = last?.success && (last.option.goalOnSuccess || last.option.assistOnSuccess)
