@@ -24,7 +24,14 @@ export function useCover({moment,id,awake,submit}:Props,{beat,timing,paused}:Tim
     set(n)
   }
   const controls=enabled && <CoverButtons side={side} mark={mark} late={beat>timing}/>
-  return {controls,shift:side??0,active:enabled && side!==undefined}
+  return {controls,mark,shift:side??0,active:enabled && side!==undefined}
+}
+
+export function ConfirmCover({side,arm}:{side:number;arm?:(side:number)=>void}){
+  if(!side || !arm)return null
+  return <button className="btn-secondary min-h-11 w-full mt-1 text-xs" onClick={()=>arm(side)}>
+    自动把握时机 · {side<0?'左':'右'}侧　无实时加分
+  </button>
 }
 
 function CoverButtons({side,mark,late}:{side?:number;mark:(n?:number)=>void;late:boolean}) {

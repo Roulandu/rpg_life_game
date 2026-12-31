@@ -3,9 +3,10 @@ import {swipePower} from './ShootConfirm'
 import './quickStrike.css'
 
 type Point={x:number;y:number}
-type Start={x:number;y:number;power:number;quick:boolean;pointer:number}
+type Start={distance?:number;x:number;y:number;power:number;quick:boolean;pointer:number}
 type Event=PointerEvent<SVGSVGElement>
 type Actions={
+  distance?:number
   power:number;change:(n:number)=>void;quick:boolean;staged:boolean;watch:boolean
   focus:(slow:boolean)=>void;freeze:(t?:number)=>void;beat:number
   kick:(point:Point,power:number)=>void;aim:(point:Point)=>void
@@ -16,20 +17,28 @@ function local(e:Event){
   return {x:(e.clientX-box.left)/box.width*500,y:(e.clientY-box.top)/box.height*280}
 }
 
+function bound(n:number){return Math.min(100,Math.max(0,Math.round(n)))}
+
 function locate({x,y}:Point) {
-  return {x:Math.round(36+(x-40)/15),y:Math.round(8+(y-38)/7)}
+  return {x:bound(36+(x-40)/15),y:bound(8+(y-38)/7)}
 }
 
 function prepare(e:Event,o:Actions):Start{
   const {x,y}=local(e)
   const quick=o.quick && Math.hypot(x-250,y-236)<=43
-  return {x:e.clientX,y:e.clientY,power:o.power,pointer:e.pointerId,quick}
+  return {x:e.clientX,y:e.clientY,power:o.power,pointer:e.pointerId,quick,distance:o.distance}
+}
+
+// 特殊射法的预设力度对应从球心到建议落点的距离，仍可划短或划过头。
+function strength(a:Start,length:number,width:number){
+  if(!a.quick || !a.distance || width<=0)return swipePower(length,width,a.power)
+  return bound(a.power+(length/width-a.distance)*83)
 }
 
 function flight(a:Start,e:Event){
   const {width}=e.currentTarget.getBoundingClientRect()
   const length=Math.hypot(e.clientX-a.x,e.clientY-a.y)
-  const power=swipePower(length,width,a.power)
+  const power=strength(a,length,width)
   const target=local(e)
   return {target,power,point:locate(target)}
 }
@@ -93,7 +102,7 @@ export function Crosshair({drag,enabled}:{enabled:boolean;drag?:ReturnType<typeo
     <g transform={'translate('+x+' '+y+')'} stroke={color} fill="none" strokeWidth="4">
       <circle r="21"/><path d="M0 -32V-11M0 11V32M-32 0H-11M11 0H32"/>
     </g>
-    <g transform={'translate('+(x>250?12:292)+' 184)'}>
+    <g transform="translate(292 204)">
       <path d="M0 0H198L180 53H0Z" fill="#031322" stroke={color}/>
       <text x="10" y="30" fontSize="21" fontWeight="900" fill={color}>{call} · {power}</text>
       <rect x="10" y="39" width={power*1.6} height="6" fill={color}/>

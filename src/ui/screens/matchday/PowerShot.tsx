@@ -29,6 +29,19 @@ export function shotMotion(m:KeyMoment, id:string, t:number) {
   return {lift:Math.sin(t*Math.PI)*h,bend:curl?Math.sin(t*Math.PI)*89:0}
 }
 
+export function BallWindow({style:s,beat}:{style:Style;beat:number}){
+  if(!s)return null
+  const cue=beat<s.start?'等一等':beat<=s.end?'现在踢':'等下轮'
+  const color=cue==='现在踢'?'#eaff50':'#fff'
+  return <g transform="translate(14 198)" aria-label="场内出脚时机" data-window={s.start+'–'+s.end}>
+    <rect width="168" height="70" rx="10" fill="#051428" opacity=".94"/>
+    <text x="14" y="29" fill={color} fontWeight="900" fontSize="21">{cue}</text>
+    <rect x="14" y="43" width="140" height="9" rx="4" fill="#547184"/>
+    <rect x={14+s.start*1.4} y="43" width={(s.end-s.start)*1.4} height="9" fill="#ceff56"/>
+    <path d={'M'+(14+beat*1.4)+' 36v23'} stroke="white" strokeWidth="5"/>
+  </g>
+}
+
 export function Charge({style:s,power,change}:{style:Style;power:number;change:(p:number)=>void}) {
   return <>
     {s && <p className="text-xs font-bold mt-2">{s.title} · {s.zone} · 力度 {s.min}–{s.max}　{s.hint}</p>}

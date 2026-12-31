@@ -3,12 +3,12 @@ import {reboundGuard} from '../../../domain'
 import {Athlete} from './PlayerFigure'
 import {useKit} from './ReadPlay'
 import {Keeper} from './DiveKeeper'
-import {impact,ShotImpact} from './ShotImpact'
+import {impact,ShotImpact,shotTrail} from './ShotImpact'
 import {useQuickStrike,Crosshair} from './QuickStrike'
 import {presetPower,useShotAim} from './ShootConfirm'
 import {FeintShot} from './FeintShot'
 import { useState } from 'react'
-import { StrikeTime, Charge, FlightZones, techniqueCue, zoneName } from './PowerShot'
+import { BallWindow, StrikeTime, Charge, FlightZones, techniqueCue, zoneName } from './PowerShot'
 import { strikeStyle, keeperPose, parseTouch, type KeyMoment } from '../../../domain'
 import { useWindup } from './KeeperRead'
 import { useFlight } from './useFlight'
@@ -53,9 +53,10 @@ function xPos(x: number) { return 40 + (x - 36) * 15 }
 function yPos(y: number) { return 38 + (y - 8) * 7 }
 
 export function StrikeReplay({ moment, id, success }: {moment: KeyMoment; id: string; success: boolean}) {
-  const t = useFlight()
+  const play=useFlight()
+  const [frame,seek]=useState<number>()
+  const t=frame==null?play:frame/100
   const aim = parseTouch(id)!
-  const chip = /(^|:)(panenka|lob)@/.test(id)
   const contact=impact(moment,id,success,t)
   const {x,y}=contact
   const side = aim.x < 46 ? '左角' : aim.x > 54 ? '右角' : '中路'
@@ -65,12 +66,19 @@ export function StrikeReplay({ moment, id, success }: {moment: KeyMoment; id: st
     <svg viewBox="0 0 500 280" role="img" aria-label="触球回放 · 门将移动和射门落点" className="w-full rounded-xl">
     <Goal />
     <Keeper m={moment} time={t} catchAt={contact.catchAt} beat={aim.timing} fake={aim.curve} lob={id.includes(":lob@")} />
-    <path d={'M250 236Q' + (250+x)/2 + ' ' + ((236+y)/2 - (chip ? 134 : 33) * t) + ' ' + x + ' ' + y}
+    <polyline aria-label="实际飞行轨迹" points={shotTrail(moment,id,contact,t)}
       stroke={success ? '#edff58' : '#ffae67'} strokeWidth="4" strokeDasharray="8 7" fill="none"/>
     <Sweep m={moment} id={id} beat={aim.timing}/>
     <ShotImpact result={contact} t={t}/>
     <Ball x={x} y={y} r={1 - contact.flight * .52} />
-  </svg></figure>
+  </svg>
+    <label className="flex items-center gap-2 px-3 text-xs text-white">
+      <span>慢看球路</span>
+      <input type="range" min="0" max="100" value={Math.round(t*100)} className="min-w-0 flex-1 h-11 accent-teal"
+        aria-label="回看射门轨迹" onChange={e=>seek(+e.target.value)}/>
+      <span className="text-lime-200">{t>=.79?contact.label:'飞行中'}</span>
+    </label>
+  </figure>
 }
 
 function LobDepth({advance}:{advance:number}) {
@@ -117,6 +125,11 @@ function useShotClock(moment:KeyMoment){
   return {duel,paused,reduce,watch,beat,freeze,controls,focus}
 }
 
+function distanceFor(style:ReturnType<typeof strikeStyle>,id:string){
+  if(style)return Math.hypot(165,236-yPos(style.y))/500
+  if(/:(panenka|lob)$/.test(id))return .31
+}
+
 function direct(duel:boolean,paused:boolean,staged:boolean,target?:Target){
   return !!(duel && !paused && staged && !target)
 }
@@ -134,7 +147,7 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
   }
   const locked=useShotAim(moment,shoot,()=>freeze(undefined),power,style)
   const quick=direct(duel,paused,locked.staged,locked.point)
-  const {drag,events}=useQuickStrike({power,change,quick,watch,focus,freeze,beat,kick:shoot,aim:locked.aim,staged:locked.staged})
+  const {drag,events}=useQuickStrike({distance:distanceFor(style,id),power,change,quick,watch,focus,freeze,beat,kick:shoot,aim:locked.aim,staged:locked.staged})
   const target=drag?.point??locked.point
   const hint=aimLabel(locked.staged)
   return <section aria-label="射门对决" className="my-2 quick-shot">
@@ -146,6 +159,7 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
       <Keeper m={moment} beat={beat} fake={fake} lob={lob} chip={id.endsWith(':panenka')}/>
       <Sweep m={moment} id={id} beat={beat}/>
       {target && <path d={'M250 236L' + xPos(target.x) + ' ' + yPos(target.y)} stroke="#ecff59" strokeDasharray="9 5" strokeWidth="4"/>}
+      <BallWindow style={style} beat={beat}/>
       <Crosshair enabled={quick} drag={drag}/>
       <Ball x={250} y={236} r={1}/>
     </svg>

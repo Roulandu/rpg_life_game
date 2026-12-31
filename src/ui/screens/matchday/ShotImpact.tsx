@@ -19,19 +19,39 @@ function contactHeight(high:boolean,blocked:boolean,y:number) {
   return high?-18:blocked?146:38+(y-8)*7
 }
 
-export function impact(m:KeyMoment,id:string,success:boolean,t:number) {
+type Landing={tx:number;ty:number}
+
+function ballAt(m:KeyMoment,id:string,{tx,ty}:Landing,t:number){
+  const flight=Math.min(1,t/.82)
+  const {lift,bend}=shotMotion(m,id,flight)
+  const x=250+(tx-250)*flight+(tx<250?bend:-bend)
+  const y=236+(ty-236)*flight-lift
+  return {x,y,flight}
+}
+
+export function shotTrail(m:KeyMoment,id:string,end:Landing,t:number){
+  const steps=Math.ceil(Math.min(.82,t)*100)
+  return Array.from({length:steps+1},(_,i)=>{
+    const {x,y}=ballAt(m,id,end,Math.min(i/100,t))
+    return x.toFixed(1)+','+y.toFixed(1)
+  }).join(' ')
+}
+
+function collision(m:KeyMoment,id:string,success:boolean){
   const a=parseTouch(id)!
-  const high=!success && overBar(m,id,a)
   const wide=!success && outsideFrame(a)
-  const closed=!success && closedWindow(m,id)
-  const blocked=closed || (!success && coveredFinish(m,id,a))
+  const high=!success && (a.y<8 || overBar(m,id,a))
+  const closed=!success && !wide && closedWindow(m,id)
+  const blocked=closed || (!success && !wide && coveredFinish(m,id,a))
+  return {a,wide,high,closed,blocked}
+}
+
+export function impact(m:KeyMoment,id:string,success:boolean,t:number) {
+  const {a,high,wide,closed,blocked}=collision(m,id,success)
   const save=!success && !wide && !high && !blocked
   const tx=40+(a.x-36)*15
   const ty=contactHeight(high,blocked,a.y)
-  const flight=Math.min(1,t/.82)
-  const {lift,bend}=shotMotion(m,id,flight)
-  const x=250+(tx-250)*flight+(a.x<50?bend:-bend)
-  const y=236+(ty-236)*flight-lift
+  const {x,y,flight}=ballAt(m,id,{tx,ty},t)
   const label=closed?'错过出脚窗口':contactType(success,high,wide,blocked)
   return {x,y,tx,ty,label,catchAt:save?{x:tx,y:ty}:undefined,flight,success}
 }
