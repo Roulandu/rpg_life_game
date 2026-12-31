@@ -1,8 +1,11 @@
-import {presetPower,useShotAim} from './ShootConfirm'
+import {Keeper} from './DiveKeeper'
+import {impact,ShotImpact} from './ShotImpact'
+import {useRef} from 'react'
+import {swipePower,presetPower,useShotAim} from './ShootConfirm'
 import {FeintShot} from './FeintShot'
 import { useState, type PointerEvent } from 'react'
-import { Charge, FlightZones, techniqueCue, zoneName, shotMotion } from './PowerShot'
-import { overBar, strikeStyle, keeperPose, parseTouch, type KeyMoment } from '../../../domain'
+import { Charge, FlightZones, techniqueCue, zoneName } from './PowerShot'
+import { strikeStyle, keeperPose, parseTouch, type KeyMoment } from '../../../domain'
 import { useWindup } from './KeeperRead'
 import { useFlight } from './useFlight'
 import stands from './grandstand.webp'
@@ -23,27 +26,6 @@ function Goal() {
   </>
 }
 
-function Keeper({ m, beat, lob,fake }: { m: KeyMoment; beat: number; lob?:boolean;fake?:number }) {
-  const { t, direction,advance } = keeperPose(m, beat,fake)
-  const dx = direction * (lob?23:150) * t
-  const depth=lob ? advance : 0
-  return <g transform={'translate(' + (250 + dx) + ' ' + (107 + depth * 48 - 14 * Math.sin(Math.PI * t)) + ') scale('+(1+depth*.39)+')'}>
-    <ellipse rx="45" ry="6" cy="53" fill="#01232b" opacity=".45"/>
-    <g transform={'rotate(' + direction * t * (lob?12:72) + ')'} stroke="#0a1d38" strokeWidth="3" strokeLinejoin="round">
-      {[-1,1].map(side => <g key={side} transform={'scale(' + side + ' 1)'}>
-        <path d="M2 9L19 29L26 50L37 48L27 22L14 8Z" fill="#253145"/>
-        <path d="M24 47L33 45L44 51L23 53Z" fill="#fff"/>
-        <path d="M13 -18L31 -4L55 -26" strokeWidth="12" fill="none" stroke="#fb5c22"/>
-        <path d="M47 -25L51 -36L55 -35L61 -42L68 -36L63 -26L54 -20Z" fill="#fff"/>
-      </g>)}
-      <path d="M-16 16L-23 -19L-8 -28H8L23 -19L16 16Z" fill="#ff7127"/>
-      <path d="M-18 -12L0 0L18 -12" stroke="white" strokeWidth="6" fill="none"/>
-      <circle cy="-34" r="12" fill="#f8bd8f"/>
-      <path d="M-12 -30L-16 -46L-2 -48L11 -46L14 -37L3 -39L-6 -36Z" fill="#081a30"/>
-    </g>
-  </g>
-}
-
 type Target = {x: number; y: number}
 function Ball({ x, y, r }: Target & {r: number}) {
   return <g transform={'translate(' + x + ' ' + y + ') scale(' + r + ')'}>
@@ -59,19 +41,18 @@ export function StrikeReplay({ moment, id, success }: {moment: KeyMoment; id: st
   const t = useFlight()
   const aim = parseTouch(id)!
   const chip = /(^|:)(panenka|lob)@/.test(id)
-  const {lift,bend}=shotMotion(moment,id,t)
-  const x = 250 + (xPos(aim.x) - 250) * t + (aim.x<50?bend:-bend)
-  const target = overBar(moment,id,aim) ? -20 : yPos(aim.y)
-  const y = 236 + (target - 236) * t - lift
+  const contact=impact(moment,id,success,t)
+  const {x,y}=contact
   const side = aim.x < 46 ? '左角' : aim.x > 54 ? '右角' : '中路'
   return <figure className="overflow-hidden rounded-xl bg-slate-950">
     <figcaption className="px-2 py-2 text-xs font-bold text-lime-200">出脚瞬间 · 门将{keeperPose(moment,aim.timing,aim.curve).hint} · {side} · 力度 {aim.power}</figcaption>
     <svg viewBox="0 0 500 280" role="img" aria-label="触球回放 · 门将移动和射门落点" className="w-full rounded-xl">
     <Goal />
-    <Keeper m={moment} beat={aim.timing} fake={aim.curve} lob={id.includes(":lob@")} />
+    <Keeper m={moment} time={t} catchAt={contact.catchAt} beat={aim.timing} fake={aim.curve} lob={id.includes(":lob@")} />
     <path d={'M250 236Q' + (250+x)/2 + ' ' + ((236+y)/2 - (chip ? 134 : 33) * t) + ' ' + x + ' ' + y}
       stroke={success ? '#edff58' : '#ffae67'} strokeWidth="4" strokeDasharray="8 7" fill="none"/>
-    <Ball x={x} y={y} r={1 - t * .52} />
+    <ShotImpact result={contact} t={t}/>
+    <Ball x={x} y={y} r={1 - contact.flight * .52} />
   </svg></figure>
 }
 
@@ -98,6 +79,10 @@ function shotCue(keeper: ReturnType<typeof keeperPose>, chip: boolean) {
   return '现在出脚 · 打' + (keeper.direction > 0 ? '左角' : '右角')
 }
 
+function aimGuide(staged:boolean){
+  return staged?'滑得越远，力度越大。松手后还能微调。':'按住球，拖向球门后松手。也能直接选方向。'
+}
+
 function aimLabel(staged:boolean){return staged?'拖动瞄准，松手调整力度':'拖动射门，松手出脚'}
 
 type Props = { moment: KeyMoment; id: string; awake: boolean; submit: (id: string) => void }
@@ -121,12 +106,19 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
   const locked=useShotAim(moment,shoot,()=>freeze(undefined),power,style)
   const target=drag??locked.point
   const hint=aimLabel(locked.staged)
+  const start=useRef({x:0,y:0,power})
+  function track(e:PointerEvent<SVGSVGElement>){
+    move(locate(e))
+    if (!locked.staged)return
+    const a=start.current
+    change(swipePower(Math.hypot(e.clientX-a.x,e.clientY-a.y),e.currentTarget.getBoundingClientRect().width,a.power))
+  }
   return <section aria-label="射门对决" className="my-2">
     <Watch keeper={keeper} id={id} beat={beat} style={style} live={isLive(moment,reduce,paused,assist)}/>
     <svg viewBox="0 0 500 280" className="w-full touch-none rounded-xl" aria-label={hint}
-      onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); freeze(beat); move(locate(e)) }}
-      onPointerMove={e => { if (e.buttons) move(locate(e)) }} onPointerCancel={() => {freeze(undefined);move(undefined)}}
-      onPointerUp={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) locked.aim(locate(e)); move(undefined) }}>
+      onPointerDown={e => { start.current={x:e.clientX,y:e.clientY,power};e.currentTarget.setPointerCapture(e.pointerId); freeze(beat); move(locate(e)) }}
+      onPointerMove={e => { if (e.buttons) track(e) }} onPointerCancel={() => {freeze(undefined);move(undefined)}}
+      onPointerUp={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) {track(e);locked.aim(locate(e))} move(undefined) }}>
       <Goal />
       <FlightZones style={style}/>
       <Keeper m={moment} beat={beat} fake={fake} lob={lob}/>
@@ -140,7 +132,7 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
       {!reduce && <button className="btn-ghost min-h-11 shrink-0 text-xs" onClick={()=>{adjust(beat);pause(!paused)}}>
         {paused?'恢复实时':'定格瞄准'}</button>}
       {reduce || paused ? <input type="range" aria-label="出脚时机" value={manual} className="min-w-0 flex-1" onChange={e=>adjust(+e.target.value)}/>
-        : <span className="text-xs">按住球，拖向球门后松手。也能直接选方向。</span>}
+        : <span className="text-xs">{aimGuide(locked.staged)}</span>}
     </div>
     <Help moment={moment} paused={paused} reduce={reduce} assist={assist} guide={guide}/>
     <FinishButtons id={id} style={style} beat={beat} freeze={freeze} shoot={p=>{freeze(beat);locked.aim(p)}}/></>}

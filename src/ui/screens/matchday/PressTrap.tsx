@@ -1,3 +1,5 @@
+import {useCover,CoverTrace} from './HoldLine'
+import {defendClock} from './ReadWindow'
 import { Timing } from './AerialRead'
 import { PitchGesture } from './PitchGesture'
 import { useState } from 'react'
@@ -53,11 +55,10 @@ function Chase({pair,side,phase,move=0,success}:Scene) {
 }
 
 type Props={moment:KeyMoment;id:string;awake:boolean;submit:(id:string)=>void}
-function hints(m:KeyMoment,on:boolean,reduce?:boolean){return on || reduce || !m.id.includes(':cinema:')}
 
-function useTrapClock(moment:KeyMoment) {
-  const {phase,reduce}=useWindup(31)
+function useTrapClock(moment:KeyMoment,id:string) {
   const [paused,set]=useState<number>()
+  const {phase,reduce}=useWindup(31,paused!=null,defendClock(moment,id))
   const [guided,assist]=useState(false)
   const [scrub,enable]=useState(!moment.id.includes(':readback:'))
   const beat=paused??(reduce?50:phase)
@@ -66,12 +67,13 @@ function useTrapClock(moment:KeyMoment) {
       {paused!=null && !scrub && <button className="btn-ghost min-h-11" onClick={()=>enable(true)}>辅助调时</button>}
       {(reduce || (scrub && paused!=null)) && <input type="range" aria-label="回看跑动" className="min-w-0 flex-1" value={beat} onChange={e=>set(+e.target.value)}/>}
     </div>
-  return {beat,controls,live:!guided && !reduce,show:hints(moment,scrub,reduce)}
+  return {beat,controls,stopped:paused!=null||reduce,live:!guided && !reduce}
 }
 
 export function PressTrap({moment,id,awake,submit}:Props) {
-  const {beat,controls,live,show}=useTrapClock(moment)
+  const {beat,controls,live,stopped}=useTrapClock(moment,id)
   const {timing,run,radius}=controlWindow(moment,id)
+  const cover=useCover({moment,id,awake,submit},{beat,timing,paused:stopped})
   const pair=trapMode(moment,id)==='pair'
   function take(side:number) {
     submit(id+'@'+[side,57,65,beat,live?51:50].join(',')+(awake?'!':''))
@@ -80,11 +82,12 @@ export function PressTrap({moment,id,awake,submit}:Props) {
     <p className="mb-2 text-sm font-bold">{pair?'搭档封住一边。等球进圈，从另一侧合围。':'等球离开对方脚下，进入虚线圈时伸脚铲球。'}</p>
     <PitchGesture commit={right=>take(right?70:30)}>
       <Chase phase={Math.min(1.6,beat/timing)} pair={pair} side={showSide(moment,beat/timing,run==='左'?-1:1)}/>
+      <CoverTrace side={cover.shift}/>
     </PitchGesture>
-    {show && <Timing beat={beat} timing={timing} margin={radius+3} verb="出脚"/>}
-    {controls}
-    <div className="grid grid-cols-2 gap-2">{[30,70].map((x,i)=><button key={x} className="btn-secondary min-h-12"
-      onClick={()=>take(x)}>{(pair?['向左合围','向右合围']:['铲向左侧','铲向右侧'])[i]}</button>)}</div>
+    <Timing beat={beat} timing={timing} margin={radius+3} verb="出脚"/>
+    <div className="flex items-center justify-between">{!cover.active && controls}{cover.controls}</div>
+    {!cover.active && <div className="grid grid-cols-2 gap-2">{[30,70].map((x,i)=><button key={x} className="btn-secondary min-h-12"
+      onClick={()=>take(x)}>{(pair?['向左合围','向右合围']:['铲向左侧','铲向右侧'])[i]}</button>)}</div>}
   </section>
 }
 

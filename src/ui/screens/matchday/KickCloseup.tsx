@@ -39,9 +39,22 @@ function UpperBody({ turn,hit }: { turn: number;hit:boolean }) {
   </g>
 }
 
+function Plant({turn}:{turn:number}) {
+  if(turn<.52)return null
+  const f=Math.min(1,(turn-.52)*3)
+  return <g aria-label="支撑脚踏地" transform={'translate(297 234) scale('+(.5+f*.65)+')'}>
+    <ellipse rx="32" ry="6" fill="#0d3928" opacity=".65"/>
+    <path d="M-33 2L-55 -19L-29 -6L-35 -31L-16 -8M14 -6L54 -39L38 -10L76 -14L40 2Z"
+      stroke="#162c26" strokeWidth="2" fill="#ccff66"/>
+    <path d="M29 -8L64 -48M42 0L98 -9M-25 -4L-51 -28" stroke="#fbffca" strokeWidth="3"/>
+    <path d="M57 -25L70 -33L69 -24ZM79 -15L90 -26L95 -19ZM35 -41L40 -54L46 -48Z" fill="#28893d" stroke="#e8ed81"/>
+  </g>
+}
+
 function Legs({ turn, hit }: { turn: number; hit: boolean }) {
   const swing = hit ? 12 : -14 - turn * 26
   return <g stroke="#071b31" strokeWidth="3" strokeLinejoin="round">
+    <Plant turn={turn}/>
     <g transform={'rotate(' + (12 - 12 * turn) + ' 262 146)'}>
       <path d="M245 149L270 184L277 220L297 222L291 177L272 146Z" fill="#f6a877" />
       <path d="M271 188L293 184L298 219L278 222Z" fill="#fff" />

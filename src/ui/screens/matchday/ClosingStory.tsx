@@ -1,3 +1,4 @@
+import {twoSteps} from './ReadWindow'
 import { useState } from 'react'
 import type { KeyMoment, MatchReport } from '../../../domain'
 import { CutIn } from './CutIn'
@@ -9,6 +10,8 @@ function name(m: KeyMoment) {
   const o = m.outcome!
   if (o.goal) return '破门'
   if (o.assist) return '助攻'
+  const mixed=twoSteps(m)
+  if(mixed)return mixed
   if (!o.success) return '失手'
   if (m.kind === 'save') return '救险'
   if (m.kind === 'clearance') return '解围'

@@ -1,14 +1,22 @@
 import {useState} from 'react'
-import {filmRead,positionGroup,type FilmRead,type WorldState} from '../../../domain'
+import {saveScene,filmRead,positionGroup,type FilmRead,type WorldState} from '../../../domain'
 import {nextFixtureOf,opponentOfClub} from '../../gameHelpers'
 import rival from '../rivalStudy.png'
 import './opponent.css'
 
-function study(read:FilmRead) {
+function study(read:FilmRead,w:WorldState) {
   const side=read.side==='L'?'左':'右'
   if(read.kind==='study')return {frame:0,role:'GK',verb:'射向'+side+'角',
     voice:'“他起脚的时候，我先往'+side+'边压一步。”',
     answer:'等他先扑，或向'+side+'假射再改打另一角。'}
+  const moment=w.lastMatch?.keyMoments?.find(m=>m.minute===read.minute)
+  if(read.kind==='bait' && moment?.kind==='save') {
+    const scene=saveScene(moment)
+    const verb=({cross:'传中时移向',rush:'出击压向',close:'门线扑向'})[scene]+side+'侧'
+    const voice=scene==='cross'?'“传中一来他就往'+side+'边靠。下回你先往那边跑，再突然折回来。”':
+      '“他敢往'+side+'边扑。我先朝那边摆腿，等他挪脚。”'
+    return {frame:1,role:'FWD',verb,voice,answer:'先别交出重心。假跑过去，看第二步的落脚点。'}
+  }
   if(read.kind==='bait')return {frame:1,role:'FWD',verb:'选择'+side+'侧防守',
     voice:'“他上次选了'+side+'边。先把肩膀往那边沉，看他跟不跟。”',
     answer:'别跟第一下。等他把球趟出去，再封第二步。'}
@@ -38,7 +46,7 @@ export function OpponentRead({world:w}:{world:WorldState}) {
   if(!read || !next || unavailable(w))return null
   const opponent=opponentOfClub(w,next,w.clubId)
   if(!opponent)return null
-  const plan=study(read)
+  const plan=study(read,w)
   const player=findOpponent(w,plan.role,opponent.squadIds)
   return <section className="film-scene" aria-label="对手的录像室">
     <div><StudyPanel frame={answer?3:plan.frame}/>

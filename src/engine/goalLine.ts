@@ -22,7 +22,7 @@ function showdown(world: WorldState, r: MatchReport, minute: number, threat: Thr
   const opponent = shooter ? displayName(shooter) : '对手'
   const isHome = r.homeId === world.clubId
   const score = r.homeGoals + '–' + r.awayGoals
-  if(player.position==='CB') return emergency(wrapThreat(world,r,minute),opponent,score)
+  if(player.position==='CB') return coverShot(world,r,minute,opponent,score)
   const options = optionsFor('save', { player, isHome, opponents: { shooter: shooter ?? null, marker: null, keeper: null } })
     .filter(o => ['reflex','position'].includes(o.id))
   const titleZh = minute >= 80 ? '终场倒计时 · 门线生死球' : '最后一道防线'
@@ -33,6 +33,37 @@ function showdown(world: WorldState, r: MatchReport, minute: number, threat: Thr
     defaultOptionId: [...options].sort((a,b) => b.successChance - a.successChance)[0].id,
     roll: createRng(world.seed, 'goal-line', r.fixtureId, minute).next(),
   }
+}
+
+function coverShot(w:WorldState,r:MatchReport,minute:number,opponent:string,score:string) {
+  const state=wrapThreat(w,r,minute)
+  const basic=emergency(state,opponent,score)
+  if(w.office?.pitch?.mode!=='manual')return basic
+  const prior=r.keyMoments?.filter(m=>m.id.startsWith(cover) && m.outcome)??[]
+  const last=prior.at(-1)
+  const move=last?.directed?last.outcome?.optionId:undefined
+  const read=coverRead(move)
+  const phase=prior.length%3
+  const titleZh=['肋部二打一','急停 · 反向内切','禁区前沿 · 封住远角'][phase]
+  const id=cover+'craft:tempo:wing:readback:cinema:'+read.tag+minute
+  const promptZh=score+'　'+read.voice+[
+    opponent+'和边锋交叉跑动，贴住谁？',
+    opponent+'突然减速，别被第一步带走。',
+    opponent+'抬脚瞄准远角。贴身还是回撤？'
+  ][phase]
+  const rows=optionsFor('duel',{player:w.players[w.playerId],isHome:r.homeId===w.clubId})
+  const options=phase?rows.filter(o=>['commit','drop'].includes(o.id)):basic.options
+  return {...basic,id,titleZh,promptZh,options,defaultOptionId:options[0].id}
+}
+
+function coverRead(move?:string){
+  const [key,raw]=move?.split('@')??[]
+  if(!raw)return {tag:'',voice:''}
+  const path=raw.replace('!','').split(',').map(Number)
+  const outside=key==='shoulder'
+  const lane=outside?path[4]:path[0]
+  const choice=outside?(lane===75?'边路':'内线'):(lane<50?'左侧':'右侧')
+  return {tag:lane<50?'baitL:':'baitR:',voice:'上次你封了'+choice+'。'}
 }
 
 function wrapThreat(w:WorldState,r:MatchReport,minute:number){

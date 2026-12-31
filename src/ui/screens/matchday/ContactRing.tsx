@@ -11,16 +11,17 @@ export function ContactRing({ delta, margin }: { delta:number; margin:number }) 
   </g>
 }
 
-export function useReadClock(phase:number, reduce:boolean|undefined, challenge=false,freeze=false,study=false) {
+export function useReadClock(phase:number, reduce:boolean|undefined, challenge=false,freeze=false,options:{study:boolean;stop?:(v:boolean)=>void}={study:false}) {
+  const {study,stop}=options
   const [manual,set] = useState<number>()
   const [assisted,assist]=useState(false)
   const [scrub,enable]=useState(!freeze)
   const real=challenge && !assisted && !reduce
   const blind=study && !scrub && !reduce
   const time = manual ?? (reduce ? 50 : phase)
-  function toggle() { assist(true);set(manual == null ? time : undefined) }
+  function toggle() { stop?.(manual==null);assist(true);set(manual == null ? time : undefined) }
   const controls=clockPanel({manual,toggle,real,reduce,scrub,enable,time,set})
-  return { time, controls, real, toggle,blind }
+  return { time, controls, real, toggle,blind,stopped:manual!=null||reduce,hide:real||blind }
 }
 
 interface Clock {
@@ -33,7 +34,8 @@ function clockPanel({manual,toggle,real,reduce,scrub,enable,time,set}:Clock) {
     {!reduce && <button className="btn-secondary min-h-11 shrink-0 text-xs" onClick={toggle}>
       {manual == null ? '定格读球' : '恢复实时'}
     </button>}
-    {manual!=null && !scrub && <button className="btn-ghost min-h-11" onClick={()=>enable(true)}>辅助调时</button>}
+    {manual!=null && !scrub && <span className="text-xs">开启后拖动滑杆，调整触球时间</span>}
+    {manual!=null && !scrub && <button className="btn-ghost min-h-11 shrink-0 text-xs" onClick={()=>enable(true)}>辅助调时</button>}
     {(scrub && manual != null) || reduce
       ? <input aria-label="调整触球时机" type="range" className="w-full min-w-0 accent-teal" value={time} onChange={e=>set(+e.target.value)}/>
       : manual!=null?null:<span className="text-xs text-muted">{real?'实战读球 · 成功评分 +0.1，定格转辅助':'看球上的圈，合拢发亮时行动'}</span>}

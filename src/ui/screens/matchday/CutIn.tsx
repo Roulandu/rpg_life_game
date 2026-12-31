@@ -1,3 +1,4 @@
+import {twoSteps} from './ReadWindow'
 import { useLayoutEffect, useRef } from 'react'
 import { sequenceView, type KeyMoment } from '../../../domain'
 import { ReactionFrame, type Pose } from '../ReactionFrame'
@@ -11,6 +12,7 @@ function setback(m: KeyMoment):Pose {
 }
 
 function resultPanel(m: KeyMoment): Pose {
+  if(twoSteps(m))return successPanel(m)
   if (m.outcome?.goal) return 'goal'
   if (m.outcome?.assist) return 'assist'
   return m.outcome?.success ? successPanel(m) : setback(m)
@@ -57,6 +59,6 @@ export function CutIn({ moment }: { moment: KeyMoment }) {
   }, [moment.id, moment.sequence?.length, moment.outcome])
   return <div className="action-strip flash-panel" ref={frame}>
     <ReactionFrame pose={panel}/>
-    <strong>{headline(moment)}</strong>
+    <strong>{twoSteps(moment)??headline(moment)}</strong>
   </div>
 }

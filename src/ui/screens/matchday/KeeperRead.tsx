@@ -1,3 +1,5 @@
+import {useCover,CoverTrace} from './HoldLine'
+import {defendClock,readBeat} from './ReadWindow'
 import { Timing } from './AerialRead'
 import { PitchGesture } from './PitchGesture'
 import { useReadClock } from './ContactRing'
@@ -7,7 +9,8 @@ import { showSide,saveScene, controlWindow, touchTarget, type KeyMoment } from '
 import { KickCloseup } from './KickCloseup'
 import { backLine } from './ReadPlay'
 
-export function useWindup(tempo = 18,stopped=false) {
+export function useWindup(tempo = 18,stopped=false,windowSpec?:{timing:number;margin:number}) {
+  const {timing=0,margin=0}=windowSpec??{}
   const [phase, set] = useState(0)
   const offset=useRef(0)
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -17,13 +20,14 @@ export function useWindup(tempo = 18,stopped=false) {
     let start: number | undefined
     function tick(ms: number) {
       start ??= ms-offset.current
-      offset.current=(ms-start)%(tempo*133)
-      set(Math.min(100, Math.round(((ms - start) % (tempo * 133)) / tempo)))
+      offset.current=(ms-start)%(tempo*(133+(margin?margin*2+6:0)))
+      const raw=offset.current/tempo
+      set(margin?readBeat(raw,timing,margin):Math.min(100,Math.round(raw)))
       frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [reduce, tempo, stopped])
+  }, [reduce,tempo,stopped,timing,margin])
   return { phase, reduce }
 }
 
@@ -35,29 +39,32 @@ function phaseText(hit: boolean, defense: boolean, early: boolean) {
 }
 
 export function KeeperRead({ moment, id, awake, submit, punch }: Props) {
-  const { phase, reduce } = useWindup(26)
-  const {time:t, controls,real,blind} = useReadClock(phase,reduce,moment.id.includes(':craft:'),moment.id.includes(':readback:'),moment.id.includes(':cinema:'))
+  const [stopped,stop]=useState(false)
+  const { phase, reduce } = useWindup(26,stopped,defendClock(moment,id))
+  const {time:t, controls,real,hide,stopped:fixed} = useReadClock(phase,reduce,moment.id.includes(':craft:'),moment.id.includes(':readback:'),{study:moment.id.includes(':cinema:'),stop})
   const { timing, radius } = controlWindow(moment, id)
+  const scene=saveScene(moment) !== 'close' && !moment.sequence?.length
+  const cover=useCover({moment,id,awake,submit},{beat:t,timing,paused:fixed})
   const direction = touchTarget(moment, id).x < 50 ? -1 : 1
   const hit = Math.abs(t - timing) <= radius + 3
   function dive(x: number) {
     submit(id + '@' + x + ',57,65,' + t + (real?',51':',50') + (awake ? '!' : ''))
   }
-  if (saveScene(moment) !== 'close' && !moment.sequence?.length) {
-    return <KeeperScenarios punch={punch} moment={moment} id={id} awake={awake} submit={submit} phase={phase} reduce={reduce} />
+  if (scene) {
+    return <KeeperScenarios stop={stop} punch={punch} moment={moment} id={id} awake={awake} submit={submit} phase={phase} reduce={reduce} />
   }
-  const hide=real||blind
   const defense = backLine(moment)
   const turn = Math.min(1, t / timing)
   return <section className="my-2" aria-label="门线预判">
     <p className="mb-2 text-sm font-bold">{defense ? '看带球人重心，变向时横划封堵。' : '看支撑脚和肩膀，横划选边，摆腿时松手。'}</p>
     <PitchGesture commit={right=>dive(right?70:30)}>
       <KickCloseup delta={hide?undefined:t-timing} blind={hide} margin={radius+3} defense={defense} turn={turn} direction={showSide(moment,turn,direction)} hit={hit} />
+      <CoverTrace side={cover.shift}/>
     </PitchGesture>
-    {!blind && <Timing beat={t} timing={timing} margin={radius+3} verb={defense?'出脚':'扑救'}/>}
-    {controls}
+    <Timing beat={t} timing={timing} margin={radius+3} verb={defense?'出脚':'扑救'}/>
+    <div className="flex items-center justify-between">{!cover.active && controls}{cover.controls}</div>
     {!hide && <p className={'my-2 text-center text-sm font-bold ' + (hit ? 'text-accent' : 'text-muted')}>{phaseText(hit, defense, t < timing)}</p>}
-    <DiveButtons dive={dive} defense={defense}/>
+    {!cover.active && <DiveButtons dive={dive} defense={defense}/>}
   </section>
 }
 

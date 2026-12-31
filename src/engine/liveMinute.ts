@@ -1,3 +1,4 @@
+import {lastTouch,finishTouch} from './lastTouch'
 import { interceptShot, settleShot } from './goalLine'
 import { displayName, userEntryMinuteOf, onPitchAt } from '../domain'
 import type {
@@ -94,12 +95,12 @@ interface ScoredGoal {
   carrierId?: Id
 }
 
-function scoreGoal(
+function projectGoal(
   world: WorldState,
   report: MatchReport,
   context: MatchContext,
   scored: ScoredGoal,
-): void {
+) {
   const { side, minute, carrierId } = scored
   const entry = userEntryMinuteOf(report)
   const rng = createRng(world.seed, 'goal', report.fixtureId, minute, side)
@@ -135,7 +136,7 @@ function scoreGoal(
     isUser: scorer.id === world.playerId,
     isUserAssist: assist?.id === world.playerId,
   }
-  recordGoal(report, context.fixture, goal)
+  return goal
 }
 
 function simulateMinute(
@@ -164,16 +165,16 @@ function simulateMinute(
       away: userHome ? momentum.opponent : momentum.user,
     },
   })
-  const shot = interceptShot(world, report, minute, beats, context.userSide)
+  const side=beats.goalSide
+  const goal=side && projectGoal(world,report,context,{side,minute,carrierId:beats.carrierId})
+  const shot = (goal && lastTouch(world,report,goal)) ?? interceptShot(world, report, minute, beats, context.userSide)
   if (shot) {
     addBeatStats(report, possessionStats(shot.possession))
     return pausedResult(report, minute, shot.possession, shot.ballX, shot.carrierId)
   }
   for (const event of beats.events) appendEvent(report, event)
   addBeatStats(report, beats.stats)
-  if (beats.goalSide) {
-    scoreGoal(world, report, context, { side: beats.goalSide, minute, carrierId: beats.carrierId })
-  }
+  if(goal) recordGoal(report,context.fixture,goal)
 
   report.currentMinute = minute
   report.liveState = beats.liveState
@@ -255,9 +256,10 @@ function pauseForMoment(
 }
 
 export function finishShot(world: WorldState, report: MatchReport, m: KeyMoment) {
+  finishTouch(report,m)
   settleShot(world, report, m, side => {
     const context = contextFor(world, report)!
-    scoreGoal(world, report, context, { side, minute: m.minute, carrierId: report.liveState?.carrierId })
+    recordGoal(report,context.fixture,projectGoal(world, report, context, { side, minute: m.minute, carrierId: report.liveState?.carrierId }))
   })
 }
 

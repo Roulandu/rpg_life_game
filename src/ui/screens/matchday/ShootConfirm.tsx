@@ -32,3 +32,10 @@ export function useShotAim(m:KeyMoment,shoot:(p:Point)=>void,reset:()=>void,powe
   </div>
   return {aim,controls,point,staged}
 }
+
+
+// 短点保留滑杆，长划以球场宽度为参照，适配不同像素密度。
+export function swipePower(distance:number,width:number,current:number) {
+  if (width<=0 || distance/width<.09)return current
+  return Math.min(100,Math.round(30+distance/width*82))
+}

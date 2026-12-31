@@ -6,7 +6,8 @@ import { useDeepMatch } from './DuelModes'
 import { saveScene, strikeFamily } from '../../../domain'
 import { useGameStore } from '../../../store'
 import { useState } from 'react'
-import { ChevronDown, FastForward, Sparkles } from 'lucide-react'
+import { SkipRemainder } from './SkipRemainder'
+import { ChevronDown, Sparkles } from 'lucide-react'
 import { effectsSummary, successBasisText, type KeyMoment, type KeyMomentOption } from '../../../domain'
 import { basisTermsOf } from '../../labels'
 import { SequenceChoices } from './SequenceChoices'
@@ -65,6 +66,8 @@ function previewPitch(moment: KeyMoment, manual: boolean, shot?: KeyMomentOption
   return manual && !moment.sequence && !shot && <ReadPlay moment={moment} />
 }
 
+function stepKey(active:KeyMoment) {return active.sequence?.length ?? 0}
+
 export function KeyMomentCard({ active, acting, onChoose, onSkip }: {
   active: KeyMoment
   acting: boolean
@@ -107,9 +110,7 @@ export function KeyMomentCard({ active, acting, onChoose, onSkip }: {
       {opening && (
         <OptionDrawer active={active} acting={acting} shot={!!shot} expanded={expanded} setExpanded={setExpanded} take={take} />
       )}
-      <button type="button" className="btn-ghost mt-2 w-full justify-center text-xs" disabled={acting} onClick={onSkip}>
-        <FastForward size={13} /> 跳过剩余回合（按稳妥选择处理）
-      </button>
+      <SkipRemainder key={stepKey(active)} skip={onSkip} busy={acting}/>
     </div>
   )
 }
