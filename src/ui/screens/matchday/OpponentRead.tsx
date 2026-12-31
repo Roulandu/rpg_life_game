@@ -1,3 +1,4 @@
+import {FilmChallenge} from './FilmChallenge'
 import {useState} from 'react'
 import {baitSide,defenseCredit,saveScene,type KeyMoment,filmRead,positionGroup,type FilmRead,type WorldState} from '../../../domain'
 import {nextFixtureOf,opponentOfClub} from '../../gameHelpers'
@@ -52,6 +53,11 @@ function findOpponent(w:WorldState,role:string,ids:string[]) {
   return ids.map(id=>w.players[id]).find(p=>p && !p.injury && positionGroup(p.position)===role)
 }
 
+function Exercise({w,answer,read}:{w:WorldState;answer:boolean;read:FilmRead}){
+  if(!answer || read.kind!=='bait' || w.players[w.playerId].position==='GK')return null
+  return <FilmChallenge key={w.lastMatch!.fixtureId} world={w} read={read}/>
+}
+
 export function OpponentRead({world:w}:{world:WorldState}) {
   const [answer,show]=useState(false)
   const read=filmRead(w.lastMatch)
@@ -61,7 +67,7 @@ export function OpponentRead({world:w}:{world:WorldState}) {
   if(!opponent)return null
   const plan=study(read,w)
   const player=findOpponent(w,plan.role,opponent.squadIds)
-  return <section className="film-scene" aria-label="对手的录像室">
+  return <><section className="film-scene" aria-label="对手的录像室">
     <div><StudyPanel frame={answer?3:plan.frame}/>
       <span>{answer?'返程途中':opponent.nameZh+' · 录像室'}</span>
     </div>
@@ -69,4 +75,6 @@ export function OpponentRead({world:w}:{world:WorldState}) {
       {answer?plan.answer:plan.voice}</p>
     <button type="button" aria-expanded={answer} onClick={()=>show(!answer)}>{answer?'再看一遍对手的部署':'我该怎么破？　→'}</button>
   </section>
+    <Exercise w={w} answer={answer} read={read}/>
+  </>
 }

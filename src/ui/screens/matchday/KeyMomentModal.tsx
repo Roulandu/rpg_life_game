@@ -1,3 +1,4 @@
+import {FilmPayoff} from './FilmPayoff'
 import {RetryDefense} from './RetryDefense'
 import type { KeyMoment, MatchReport } from '../../../domain'
 import { defenseCredit,aimedOption, sequenceView } from '../../../domain'
@@ -112,6 +113,7 @@ export function KeyMomentModal({
         <MomentScore match={match} minute={moment.minute} />
         <CutIn moment={moment} match={match} />
         <ResultReplay key={moment.id} moment={moment} match={match}/>
+        <FilmPayoff key={'film:'+moment.id} moment={moment}/>
         <RetryDefense key={'practice:'+moment.id} moment={moment}/>
         <ResultBody fixture={match.fixtureId} moment={moment} onContinue={onContinue} />
       </Modal>

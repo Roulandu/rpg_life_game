@@ -1,3 +1,4 @@
+import {TrialContact} from './TrialContact'
 import {FootCue} from './FootCue'
 import { timedDefense,saveScene, controlWindow, parseTouch, sequenceView, type KeyMoment } from '../../../domain'
 import { KeeperImpact } from './KeeperImpact'
@@ -80,6 +81,7 @@ export function ReadTrace({ moment, input }: { moment: KeyMoment; input: string 
       pair={input.startsWith('seq:1:link')} error={a.error}/> : <TraceMap attempt={a} keeper={keeper} />}
     <div className="p-3">
       <FootCue time={a.aim.timing} target={a.timing.timing} margin={a.margin}/>
+      <TrialContact moment={moment} gap={a.error} limit={a.margin}/>
       <p>{lesson(moment,a,keeper)}{value > a.margin && '偏差 ' + value + ' 格。'}</p>
     </div>
   </section>

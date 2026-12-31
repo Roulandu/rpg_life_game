@@ -1,3 +1,4 @@
+import {reserveFilm,prepareBait} from './filmChallenge'
 import {tempoPool} from './tempoPool'
 import {saveSceneIndex,spaceClearances} from './saveVariety'
 import { defenseCredit,applyFilm,type FilmRead,moveById, optionsInPlay, positionGroup } from '../domain'
@@ -109,6 +110,7 @@ export function generateKeyMoments(request: KeyMomentRequest): KeyMoment[] {
   const count = Math.min(rolls,countCap(minutes),player.position==='CB'?3:7)
   if (player.position!=='GK') avoidRepeat(pool,count,request.previousKinds)
   applyRehearsal(pool,request)
+  reserveFilm(pool,count,request)
   spaceClearances(pool)
   const moments: KeyMoment[] = []
   let lastMinute = windowStart - 1
@@ -138,7 +140,8 @@ export function generateKeyMoments(request: KeyMomentRequest): KeyMoment[] {
   if(request.study) markCorner(moments,request.study)
   setCorners(player, moments)
   diversifySaves(moments, request, windowStart, windowEnd)
-  applyFilm(moments,request.film)
+  prepareBait(moments,request)
+  if(!request.international)applyFilm(moments,request.film)
   disguiseShot(moments,request)
   markFootwork(moments,player)
   return moments
