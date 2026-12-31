@@ -4,6 +4,11 @@ import {academyTrial,controlWindow,manualChoice,type KeyMoment} from '../../src/
 import {DuelPitch} from '../../src/ui/screens/matchday/DuelPitch'
 import {MatchPace} from '../../src/ui/screens/matchday/TouchPace'
 
+function selectMode(){
+  fireEvent.click(screen.getByText('定格读球'))
+  fireEvent.click(screen.getByText('触球定格'))
+}
+
 function prepared(scene:string){
   const mid=scene==='chase'
   const defender=mid||scene==='track'
@@ -20,7 +25,7 @@ it.each(['rush','cross','close','track','chase'])('%s 定格后由我选边、�
   const {moment,option}=props
   const submit=vi.fn()
   render(<MatchPace><DuelPitch {...props} submit={submit}/></MatchPace>)
-  fireEvent.click(screen.getByText('触球定格'))
+  selectMode()
   fireEvent.click(screen.getByText('再看一遍'))
   expect(submit).not.toHaveBeenCalled()
   const {timing,run}=controlWindow(moment,option.id)
@@ -38,7 +43,7 @@ it('本场下一次防守保留选择，出球不接管，退出后可回实时'
     return <MatchPace><DuelPitch key={scene} {...props} submit={submit}/></MatchPace>
   }
   const v=render(play('rush'))
-  fireEvent.click(screen.getByText('触球定格'))
+  selectMode()
   v.rerender(play('outlet'))
   expect(screen.queryByText('守左侧')).toBeNull()
   v.rerender(play('cross'))
@@ -51,12 +56,13 @@ it('选错方向不替玩家改对，离开比赛清除偏好',()=>{
   const props=prepared('close')
   const tree=<MatchPace><DuelPitch {...props} submit={submit}/></MatchPace>
   const v=render(tree)
-  fireEvent.click(screen.getByText('触球定格'))
+  selectMode()
   const {run}=controlWindow(props.moment,props.option.id)
   fireEvent.click(screen.getByText(run==='左'?'守右侧':'守左侧'))
   expect(manualChoice(props.moment,props.option,submit.mock.calls[0][0],true)?.successChance).toBe(0)
   v.unmount()
   render(tree)
+  fireEvent.click(screen.getByText('定格读球'))
   expect(screen.getByText('触球定格')).toBeVisible()
 })
 
@@ -66,7 +72,7 @@ it('从第一帧就锁住方向，不能在动画开始前抢答',()=>{
   vi.stubGlobal('requestAnimationFrame',()=>13)
   try{
     render(<DuelPitch {...prepared('close')} submit={vi.fn()}/>)
-    fireEvent.click(screen.getByText('触球定格'))
+    selectMode()
     expect(screen.getByText('守左侧')).toBeDisabled()
   }finally{vi.unstubAllGlobals()}
 })
@@ -75,11 +81,12 @@ it('从第一帧就锁住方向，不能在动画开始前抢答',()=>{
 it('近射定格时球移出中线，中场能看到支撑脚方向',()=>{
   const view=(kind:string)=><DuelPitch key={kind} {...prepared(kind)} submit={vi.fn()}/>
   const v=render(view('close'))
-  fireEvent.click(screen.getByText('触球定格'))
+  selectMode()
   const ball=screen.getByLabelText('射向球门的来球')
   const x=Number(ball.getAttribute('transform')!.split('(')[1].split(' ')[0])
   expect(Math.abs(x-250)).toBeGreaterThan(60)
   v.rerender(view('chase'))
-  fireEvent.click(screen.getByText('触球定格'))
+  selectMode()
+  fireEvent.click(screen.getByText('显示方向提示'))
   expect(screen.getByText(/变向 · (左|右)/)).toBeVisible()
 })

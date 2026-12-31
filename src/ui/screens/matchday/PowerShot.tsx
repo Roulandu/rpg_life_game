@@ -29,9 +29,9 @@ export function shotMotion(m:KeyMoment, id:string, t:number) {
   return {lift:Math.sin(t*Math.PI)*h,bend:curl?Math.sin(t*Math.PI)*89:0}
 }
 
-export function BallWindow({style:s,beat}:{style:{start:number;end:number}|undefined;beat:number}){
+export function BallWindow({style:s,beat,crowded}:{style:{start:number;end:number}|undefined;beat:number;crowded?:boolean}){
   if(!s)return null
-  const cue=beat<s.start?'等一等':beat<=s.end?'现在踢':'等下轮'
+  const cue=beat<s.start?'等一等':beat>s.end?'等下轮':crowded?'门将靠近':'现在踢'
   const color=cue==='现在踢'?'#eaff50':'#fff'
   return <g transform="translate(14 198)" aria-label="场内出脚时机" data-window={s.start+'–'+s.end}>
     <rect width="168" height="70" rx="10" fill="#051428" opacity=".94"/>

@@ -1,3 +1,4 @@
+import {ReadModeMenu} from './ReadModeMenu'
 import {useState,type ReactNode} from 'react'
 
 export function FrameSlider({beat,set,label}:{beat:number;set:(value:number)=>void;label:string}){
@@ -25,12 +26,13 @@ function Scrub({beat,set}:{beat:number;set:(value?:number)=>void}){
   </div>
 }
 
-export function usePracticeClock(paused:boolean|undefined,time:number,controls:ReactNode){
+export function usePracticeClock(paused:boolean|undefined,time:number,controls:ReactNode,showMode=false){
   const [frame,set]=useState<number>()
-  if(!paused)return {time,controls,watch:false,adjusting:false}
+  if(!paused)return {time,controls:showMode?<>{controls}<ReadModeMenu/></>:controls,watch:false,adjusting:false}
   if(frame!=null)return {time:frame,watch:false,adjusting:true,controls:<Scrub beat={frame} set={set}/>}
-  const panel=<div className="flex flex-wrap items-center gap-1">
+  const panel=<div className="practice-panel flex flex-wrap items-center gap-1">
     {controls}
+    <ReadModeMenu/>
     <button className="btn-ghost min-h-11 text-xs" onClick={()=>set(time)}>辅助拖动 · 无实时加分</button>
   </div>
   return {time,watch:true,controls:panel,adjusting:false}

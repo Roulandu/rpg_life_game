@@ -1,3 +1,4 @@
+import {ChanceBreakdown} from './ChanceBreakdown'
 import { DefenseLedger } from './DefenseLedger'
 import { HighlightReel } from './HighlightReel'
 import { NextPlay } from './NextPlay'
@@ -114,6 +115,7 @@ function GrowthReceipt({ world, match }: { world: WorldState; match: MatchReport
   return <section aria-label="本场成长" className="card mb-3 space-y-2 p-4 text-sm">
     <h2 className="text-base font-bold">本场成长 · +{result.exp} 经验</h2>
     <p>{result.role} · 位置评分贡献 +{result.bonus.toFixed(1)} · 综合能力 {result.before} → {result.after}</p>
+    <ChanceBreakdown match={match} role={result.role}/>
     {key && <p>{key.minute}′ {key.outcome?.textZh}</p>}
     {result.changes.map(line => <p key={line}>{line}</p>)}
     <p className="font-semibold text-teal">{result.starred ? '实战高光 +1 · ' : ''}后天觉醒 {g.stars} / 3</p>

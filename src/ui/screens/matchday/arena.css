@@ -76,3 +76,21 @@
 
 .waiting-keys {display:flex;gap:8px}
 .waiting-keys > button:disabled {flex:1;min-height:24px;padding:2px 4px;font-size:12px;opacity:.55}
+
+
+.practice-panel:has(.read-choice) {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  width:100%;
+}
+.keeper-deck > div > .practice-panel:has(.read-choice) > button:first-child,
+.practice-panel:has(.read-choice) > button {
+  width:100%;
+  min-width:0;
+  height:48px;
+  margin:0;
+  padding:3px;
+  line-height:1.4;
+  font-size:12px;
+}
+.practice-panel:has(.read-choice) > button:last-child {grid-column:1/-1}

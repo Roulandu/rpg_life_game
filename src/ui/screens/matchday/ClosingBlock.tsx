@@ -34,9 +34,10 @@ export function ClosingBlock({tx,ty,t}:Props){
   </g>
 }
 
-export function MissTag({early}:{early:boolean}){
+export function MissTag({early,loose}:{early:boolean;loose?:boolean}){
+  const rushed=loose?'抢早 · 扑出脱手':'没踢准 · 球擦偏'
   return <g transform="translate(154 7)">
     <path d="M8 0H212L204 36H0Z" fill="#ffac6c" stroke="#07192b" strokeWidth="3"/>
-    <text x="106" y="26" textAnchor="middle" fill="#07192b" fontSize="22" fontWeight="900">{early?'没踢准 · 球擦偏':'封堵 · 球被挡回'}</text>
+    <text x="106" y="26" textAnchor="middle" fill="#07192b" fontSize="22" fontWeight="900">{early?rushed:'封堵 · 球被挡回'}</text>
   </g>
 }

@@ -84,8 +84,9 @@ function useTrapClock(moment:KeyMoment,id:string) {
       {paused!=null && !scrub && <button className="btn-ghost min-h-11" onClick={()=>enable(true)}>辅助调时</button>}
       {adjustable(reduce,scrub,paused) && <input type="range" aria-label="回看跑动" className="min-w-0 flex-1" value={beat} onChange={e=>set(+e.target.value)}/>}
     </div>
-  const clock=usePracticeClock(watch,beat,controls)
-  return {...clock,focus,beat:clock.time,stopped:paused!=null||reduce,live:!guided && !reduce && !clock.adjusting}
+  const stopped=paused!=null || reduce
+  const clock=usePracticeClock(watch,beat,controls,stopped)
+  return {...clock,focus,beat:clock.time,stopped,live:!guided && !reduce && !clock.adjusting}
 }
 
 export function PressTrap({moment,id,awake,submit}:Props) {
