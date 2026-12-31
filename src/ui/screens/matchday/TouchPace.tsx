@@ -1,12 +1,18 @@
 import {createContext,useContext,useState,type ReactNode} from 'react'
 
-type Tempo={slow:boolean;speed:(slow:boolean)=>void;open:boolean;toggle:(open:boolean)=>void}
+type Tempo={readMode:readonly [boolean,(v:boolean)=>void];slow:boolean;speed:(slow:boolean)=>void;open:boolean;toggle:(open:boolean)=>void}
 const Pace=createContext<Tempo|null>(null)
 
 export function MatchPace({children}:{children:ReactNode}){
   const [slow,speed]=useState(false)
   const [open,toggle]=useState(false)
-  return <Pace.Provider value={{slow,speed,open,toggle}}>{children}</Pace.Provider>
+  const readMode=useState(false)
+  return <Pace.Provider value={{readMode,slow,speed,open,toggle}}>{children}</Pace.Provider>
+}
+
+export function useReadMode(){
+  const local=useState(false)
+  return useContext(Pace)?.readMode??local
 }
 
 export function usePace(){

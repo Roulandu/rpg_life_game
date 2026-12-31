@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
-export function useFlight() {
-  const [time, setTime] = useState(1)
+export function useFlight(fromStart=false) {
+  const [time, setTime] = useState(() => fromStart && window.matchMedia && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && typeof requestAnimationFrame==='function' ? 0 : 1)
   useEffect(() => {
     if (!window.requestAnimationFrame || !window.matchMedia || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     let frame = 0

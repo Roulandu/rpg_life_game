@@ -1,3 +1,4 @@
+import {ReadStop} from './ReadStop'
 import {timedDefense} from '../../../domain'
 import {GloveSave} from './GloveSave'
 import {Backpedal} from './Backpedal'
@@ -88,7 +89,7 @@ export function DuelPitch(props: Props) {
   if (clearanceAction(moment,option.id)==='sideline') return <Touchline moment={moment} id={option.id} awake={awake} submit={submit}/>
   const outlet=keeperOutlet(moment,option.id)
   if (outlet==='throw') return <KeeperThrow {...props} id={option.id}/>
-  if (trapMode(moment,option.id)) return <PressTrap key={option.id} {...props} id={option.id}/>
+  if (trapMode(moment,option.id)) return <ReadStop key={option.id} {...props} id={option.id}><PressTrap {...props} id={option.id}/></ReadStop>
   if (outlet==='punt' || clearanceAction(moment,option.id) === 'long') return <EscapeRead id={option.id} awake={awake} submit={submit}/>
   if (lanePass(moment, option.id)) return <PassRead key={option.id} moment={moment} id={option.id} awake={awake} submit={submit} />
   if (liveShot(moment, option.id)) return <ShotRead key={option.id} moment={moment} id={option.id} awake={awake} submit={submit} />
@@ -99,7 +100,9 @@ function DefensePlay(props:Props) {
   const {moment,option,submit,awake}=props
   if (moment.id.includes(':glove:'))return <GloveSave moment={moment} id={option.id} submit={submit}/>
   if (needsRead(moment, option.id)) {
-    return <KeeperRead punch={option.labelZh === '双拳击出'} key={option.id} moment={moment} id={option.id} awake={awake} submit={submit} />
+    return <ReadStop key={option.id} {...props} id={option.id}>
+      <KeeperRead punch={option.labelZh === '双拳击出'} moment={moment} id={option.id} awake={awake} submit={submit} />
+    </ReadStop>
   }
   return <AimPitch {...props} />
 }
