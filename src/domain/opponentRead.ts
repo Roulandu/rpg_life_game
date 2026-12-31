@@ -1,8 +1,10 @@
+import {openPlay} from './scouting'
+import {protectsGoal} from './situations'
 import type {KeyMoment,MatchReport} from './matchTypes'
 import {lastCorner} from './keeperScout'
 
 type Side='L'|'R'
-export type FilmRead={kind:'bait'|'screen'|'study';side:Side;minute:number}
+export type FilmRead={kind:'bait'|'screen'|'study'|'rebound';side:Side;minute:number}
 
 function readInput(input:string) {
   const [key,raw]=input.split('@')
@@ -25,6 +27,11 @@ function action(m:KeyMoment):FilmRead|undefined {
 export function filmRead(r?:MatchReport|null):FilmRead|undefined {
   if (!r?.userPlayed || r.status!=='final')return
   const candidates=[...(r.keyMoments??[])].reverse()
+  const follow=candidates.find(m=>m.directed && m.outcome?.goal && m.outcome.optionId.includes(':rebound@'))
+  if(follow){
+    const aim=readInput(follow.outcome!.optionId)
+    if(aim)return {kind:'rebound',side:aim.x<50?'L':'R',minute:follow.minute}
+  }
   const corner=lastCorner(r)
   if (corner) {
     const shot=candidates.find(m=>lastCorner({...r,keyMoments:[m]})===corner)
@@ -47,6 +54,11 @@ export function showSide(m:KeyMoment,phase:number,final:number) {
 
 export function applyFilm(ms:KeyMoment[],read?:FilmRead) {
   if (!read || read.kind==='study')return
+  if(read.kind==='rebound'){
+    const attack=ms.filter(openPlay).slice(0,2).find(m=>m.id.startsWith('km:read:') && !protectsGoal(m))
+    if(attack)attack.id+=':rebound'+read.side+':'
+    return
+  }
   const first=ms.find(m=>read.kind==='bait'
     ? m.kind==='duel' || (m.kind==='save' && !m.id.includes(':cross:'))
     : m.id.startsWith('km:read:') && !['penalty','freeKick','duel'].includes(m.kind))

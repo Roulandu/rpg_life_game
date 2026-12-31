@@ -41,6 +41,7 @@ export function SequenceChoices({ moment, acting, choose, practice = false, fitn
     <section className="mt-3 rounded-xl border border-teal/30 bg-teal/5 p-2.5" aria-label="连续攻防">
       <SequenceHeader moment={moment} manual={manual} view={view}
         toggle={canSwitch(moment, practice) ? () => { setManual(!manual); setAim(''); void act({ type: 'controlMode', mode: manual ? 'assist' : 'manual' }) } : undefined} />
+      <FollowUp moment={moment} view={view}/>
       <PlanCue manual={manual} start={setAim} moment={moment} view={view} selected={selected}/>
       {moment.pressureRead && <p className="text-sm font-bold">两人封射门，留意侧翼空当。</p>}
       {manual && !selected && <Overview moment={moment} view={view} aim={setAim} />}
@@ -122,6 +123,12 @@ function SpiritBar({ moment, view }: { moment: KeyMoment; view: View }) {
         <span>{view.spirit === 4 ? '觉醒已用' : view.active ? '觉醒 · 剩余 1 次' : '斗志 ' + view.spirit + ' / 2'}</span>
         <span>{awakening[field.role][0]} · 开球体能 {Math.round(field.fitness)}</span>
       </div>
+}
+
+function FollowUp({moment,view}:{moment:KeyMoment;view:View}) {
+  if(!/:rebound[LR]:/.test(moment.id))return null
+  const corner=moment.id.includes(':reboundL:')?'左':'右'
+  return <p className="text-xs font-bold text-gold">{view.stage==='loose'?'中卫正赶来封'+corner+'路，抢射或回做！':'录像预警 · 中卫会跟你抢第二点。'}</p>
 }
 
 function PlanCue({moment,view,selected,start,manual}:{manual:boolean;start:(id:string)=>void;moment:KeyMoment;view:View;selected?:View['options'][number]}) {

@@ -76,9 +76,20 @@ function strike(m:KeyMoment, o:KeyMomentOption, a:Aim) {
   return o.id.endsWith(':lob') ? lob(m,a) : decision(m,o.id.endsWith(':panenka'),a)
 }
 
+export function reboundGuard(m:KeyMoment,id:string) {
+  if(!id.split('@')[0].endsWith(':rebound'))return 0
+  return m.id.includes(':reboundL:')?-1:m.id.includes(':reboundR:')?1:0
+}
+
+export function coveredFinish(m:KeyMoment,id:string,a:Aim) {
+  const side=reboundGuard(m,id)
+  return side!==0 && a.timing>=55 && (a.x-50)*side>=4 && !outsideFrame(a)
+}
+
 export function shotResult(m: KeyMoment, o: KeyMomentOption, id: string, aim: Aim) {
   const style = m.id.includes(':craft:') && strikeStyle(m,o.id)
   const error = style && techniqueMiss(style,aim)
+  if(!error && coveredFinish(m,id,aim))return {...o,id,labelZh:o.labelZh+' · 中卫回追封堵',successChance:0}
   const [scored, line] = error ? [false,error] : strike(m,o,aim)
   const trick=commitment(m,aim.timing,aim.curve??50)?.fooled
   const labelZh = o.labelZh + (trick?' · 假射变线 · ':' · ') + line

@@ -1,3 +1,6 @@
+import {reboundGuard} from '../../../domain'
+import {Athlete} from './PlayerFigure'
+import {useKit} from './ReadPlay'
 import {Keeper} from './DiveKeeper'
 import {impact,ShotImpact} from './ShotImpact'
 import {useRef} from 'react'
@@ -9,6 +12,17 @@ import { strikeStyle, keeperPose, parseTouch, type KeyMoment } from '../../../do
 import { useWindup } from './KeeperRead'
 import { useFlight } from './useFlight'
 import stands from './grandstand.webp'
+
+function Sweep({m,id,beat}:{m:KeyMoment;id:string;beat:number}) {
+  const kit=useKit()
+  const side=reboundGuard(m,id)
+  if(!side)return null
+  const t=Math.min(1,beat/55)
+  return <g aria-label="中卫封第二点">
+    <Athlete pose={{x:250+side*(250-92*t),y:174-t*18,angle:-side*18,stride:Math.sin(t*14),kick:0,shirt:5,color:kit.opponent,rival:true}}/>
+    <path d={'M'+(250+side*202)+' 170h'+(-side*85*t)} fill="none" stroke="#ff784f" strokeWidth="5"/>
+  </g>
+}
 
 function Goal() {
   return <>
@@ -51,6 +65,7 @@ export function StrikeReplay({ moment, id, success }: {moment: KeyMoment; id: st
     <Keeper m={moment} time={t} catchAt={contact.catchAt} beat={aim.timing} fake={aim.curve} lob={id.includes(":lob@")} />
     <path d={'M250 236Q' + (250+x)/2 + ' ' + ((236+y)/2 - (chip ? 134 : 33) * t) + ' ' + x + ' ' + y}
       stroke={success ? '#edff58' : '#ffae67'} strokeWidth="4" strokeDasharray="8 7" fill="none"/>
+    <Sweep m={moment} id={id} beat={aim.timing}/>
     <ShotImpact result={contact} t={t}/>
     <Ball x={x} y={y} r={1 - contact.flight * .52} />
   </svg></figure>
@@ -122,6 +137,7 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
       <Goal />
       <FlightZones style={style}/>
       <Keeper m={moment} beat={beat} fake={fake} lob={lob} chip={id.endsWith(':panenka')}/>
+      <Sweep m={moment} id={id} beat={beat}/>
       {target && <path d={'M250 236L' + xPos(target.x) + ' ' + yPos(target.y)} stroke="#ecff59" strokeDasharray="9 5" strokeWidth="4"/>}
       <Ball x={250} y={236} r={1}/>
     </svg>

@@ -1,3 +1,4 @@
+export {curveOffset,passBend} from './bentPass'
 export {filmRead,showSide,baitSide,applyFilm,type FilmRead} from './opponentRead'
 export {lastCorner,studied} from './keeperScout'
 export {goalPlane} from './goalPlane'
@@ -5,8 +6,7 @@ export {switchLane,channelStep,markLine,gradeLine} from './marking'
 export { matchImpact } from './matchImpact'
 export {
   ARCHETYPE_LABELS,
-  ATTR_KEYS,
-  ATTR_LABELS,
+  ATTR_KEYS, ATTR_LABELS,
   BACKGROUND_LABELS,
   NATIONALITIES,
   POSITION_GROUPS,
@@ -291,7 +291,7 @@ export { markerAt, carriesBall } from './footwork'
 export { defenseCredit } from './defenseCredit'
 export { keeperOutlet } from './keeperOutlet'
 export { strikeStyle } from './strikeStyle'
-export { overBar, liveShot, keeperPose, outsideFrame, saveScene } from './shotRead'
+export { reboundGuard, coveredFinish, overBar, liveShot, keeperPose, outsideFrame, saveScene } from './shotRead'
 export { timedDefense, controlWindow, parseTouch, awakening, actionFamily, gifts, talentChoices, touchTarget, manualChoice, duelProfile, type Gift } from './duel'
 export { academyTrial, awaitingDebut } from './academy'
 export { gameLine, stageLabel, matchStakes, clubIdentity, seasonTurns, type GameRecord } from './chronicle'

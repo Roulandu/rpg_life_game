@@ -1,3 +1,4 @@
+import {passBend} from './bentPass'
 import { finalBall, teammateShot } from './passFinish'
 import { clearanceAction } from './clearance'
 import { createRng } from '../lib'
@@ -31,16 +32,21 @@ export function passLane(m: KeyMoment, id: string, beat: number) {
   return { switchAt, pair, closes, move, side, blocked: side < 0 ? '左' : '右', open: side < 0 ? '右' : '左' }
 }
 
-type Aim = { x:number; y:number; timing:number; power:number }
+type Aim = { curve?:number; x:number; y:number; timing:number; power:number }
+
+function completed(m:KeyMoment,o:KeyMomentOption,id:string,beat:number,success:boolean){
+  return success && o.assistOnSuccess && finalBall(m,id) ? teammateShot(m,o,beat) : o
+}
 
 export function readPass(m: KeyMoment, o: KeyMomentOption, id: string, aim: Aim) {
   const d = passLane(m,id,aim.timing)
   if (d.closes) return {...o,id,labelZh:o.labelZh+' · 第二名后卫补位封堵',successChance:0}
   const gap = d.side < 0 ? 76 : 24
-  const success = Math.abs(aim.x-gap) <= 18 && Math.abs(aim.y-42) <= 29
+  const bend=passBend(m,aim,d.side)
+  const success = (bend?.success ?? Math.abs(aim.x-gap) <= 18) && Math.abs(aim.y-42) <= 29
   const hint = success ? '传入' + d.open + '路空当' : '后卫封住' + d.blocked + '路，空当在' + d.open + '路'
-  const pass=success && o.assistOnSuccess && finalBall(m,id) ? teammateShot(m,o,aim.timing) : o
-  return { ...pass, id, labelZh:o.labelZh + ' · ' + hint, successChance: success ? 1 : 0 }
+  const pass=completed(m,o,id,aim.timing,success)
+  return { ...pass, id, labelZh:o.labelZh + ' · ' + (bend?.hint??hint), successChance: success ? 1 : 0 }
 }
 
 export function fieldTouch(m: KeyMoment, id: string) {

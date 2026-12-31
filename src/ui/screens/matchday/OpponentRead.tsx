@@ -17,6 +17,9 @@ function saveVoice(moment:KeyMoment,side:string) {
 
 function study(read:FilmRead,w:WorldState) {
   const side=read.side==='L'?'左':'右'
+  if(read.kind==='rebound')return {frame:2,role:'DEF',verb:side+'侧补射破门',
+    voice:'“扑出去还不算完。第二点我跟他一起跑，封住'+side+'边！”',
+    answer:'迎球就打，别等中卫站稳。也可以回做，让身后的人来。'}
   if(read.kind==='study')return {frame:0,role:'GK',verb:'射向'+side+'角',
     voice:'“他起脚的时候，我先往'+side+'边压一步。”',
     answer:'等他先扑，或向'+side+'假射再改打另一角。'}
