@@ -1,3 +1,4 @@
+import {FinishedFixture} from './FinishedFixture'
 import { MatchBrief } from './MatchBrief'
 import { useEffect } from 'react'
 import { STYLE_TRAINING_BONUS, TRAINING_LABELS } from '../../../domain'
@@ -150,5 +151,5 @@ export function AdvanceAction(props: Props) {
       <PendingMatchButton resolvedMoments={props.resolvedMoments} totalMoments={props.totalMoments} />
     </section>
   }
-  return <DayAdvanceControls {...props} />
+  return <><FinishedFixture world={props.world}/><DayAdvanceControls {...props} /></>
 }

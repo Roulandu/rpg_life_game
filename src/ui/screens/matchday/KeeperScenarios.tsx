@@ -1,6 +1,6 @@
 import {FilmCue} from './StandReaction'
-import {ConfirmCover,useCover,CoverTrace} from './HoldLine'
-import {disguised,readBody,ReadTiming} from './KeeperRead'
+import {ConfirmCover,useCover,CoverTrace,ManualMark,releaseHint} from './HoldLine'
+import {disguised,ReadTiming} from './KeeperRead'
 import { PitchGesture } from './PitchGesture'
 import {showSide} from '../../../domain'
 import { ContactRing, useReadClock } from './ContactRing'
@@ -22,6 +22,10 @@ function Arena() {
   </>
 }
 
+function focusPoint(cross:boolean,side:number,x:number,y:number){
+  return cross?'translate('+(250+side*76)+' 159)':'translate('+x+' '+y+')'
+}
+
 export function Play({ cross, side, advance, lean, clock }: { clock?: {delta:number; margin:number}; cross: boolean; side: number; advance: number; lean: number }) {
   const kit = useKit()
   const t = advance>1 ? 1+.26*(1-Math.exp(-(advance-1)*3)) : advance
@@ -40,7 +44,7 @@ export function Play({ cross, side, advance, lean, clock }: { clock?: {delta:num
       kick: 0, rival: false, color: kit.color, shirt: kit.number }}/>
     {cross && <path d={'M'+x+' 163V'+y} stroke="#f7ffaf" strokeDasharray="3 5" strokeWidth="2"/>}
     <ellipse cx={x} cy={cross ? 163 : y+8} rx="13" ry="4" fill="#092d35" opacity=".5"/>
-    {clock && <g transform={'translate('+x+' '+y+')'}><ContactRing {...clock}/></g>}
+    {clock && <g transform={focusPoint(cross,side,x,y)}><ContactRing {...clock}/></g>}
     <FieldBall label={cross?'传中来球':'单刀来球'} x={x} y={y} spin={side*t*456} r={10+t*3}/>
   </svg>
 }
@@ -51,6 +55,10 @@ function claimLabel(punch:boolean|undefined,cross:boolean){
 
 function focusClock(focus:Scenario['focus'],fixed:boolean|undefined,delta:number,margin:number,info:{verb:string;late:boolean}){
   return fixed || !focus?undefined:{focus,delta,margin,...info}
+}
+
+function chosenSide(lean:number,active:boolean,watch?:boolean){
+  return active || watch ? 0 : lean
 }
 
 export function KeeperScenarios({ focus, moment, id, phase, reduce, awake, submit, punch, stop }: Scenario) {
@@ -71,18 +79,19 @@ export function KeeperScenarios({ focus, moment, id, phase, reduce, awake, submi
     <p className="mb-2 text-sm font-bold">{cross ? '先移向落点，等球落进黄圈时起跳。' : '先选站位，等对手把球趟离脚下再出击。'}</p>
     <FilmCue m={moment} turn={time/timing}/>
     <PitchGesture clock={focusClock(focus,fixed,time-timing,radius+3,{verb:action,late})} commit={right=>go(right?1:-1)} track={set}>
-      <Play clock={hide?undefined:{delta:time-timing,margin:radius+3}} cross={cross} side={showSide(moment,time/timing,side)} advance={time/timing} lean={cover.shift || lean} />
+      <Play clock={late?undefined:{delta:time-timing,margin:radius+3}} cross={cross} side={showSide(moment,time/timing,side)} advance={time/timing} lean={cover.shift || lean} />
       <CoverTrace side={cover.shift}/>
     </PitchGesture>
-    <ReadTiming hidden={readBody(moment,hide)} t={time} timing={timing} margin={radius+3} verb="出击"/>
+    <ReadTiming hidden={late} t={time} timing={timing} margin={radius+3} verb="出击"/>
     <div className="flex items-center justify-between">{!cover.active && controls}{cover.controls}</div>
     {!cover.active && <div className="mt-2 grid grid-cols-[1fr_1.4fr_1fr] gap-1">
       <button aria-pressed={lean < 0} className="btn-secondary min-h-12 aria-pressed:bg-teal/20" onClick={() => set(-1)}>左移</button>
       <button className="min-h-12 rounded-lg bg-slate-800 text-sm font-bold text-white disabled:opacity-50"
-        disabled={!lean || watch} style={!hide && ready ? {background:'#dcff52', color:'#0a2035'} : undefined} onClick={()=>go()}>{action}</button>
+        disabled={!lean || watch} style={!late && ready ? {background:'#dcff52', color:'#0a2035'} : undefined} onClick={()=>go()}>{action}</button>
       <button aria-pressed={lean > 0} className="btn-secondary min-h-12 aria-pressed:bg-teal/20" onClick={() => set(1)}>右移</button>
     </div>}
+    <ManualMark side={chosenSide(lean,cover.active,watch)} action={action} signal={releaseHint(late,time-timing,ready,action)}/>
     <ConfirmCover side={watch?lean:0} arm={side=>{cover.mark(side);toggle()}}/>
-    <p className="mt-1 text-center text-xs">{hide?'按来球选边，接近落点时出击。':'可随时换边，按钮亮起时出击。'}</p>
+    <p className="mt-1 text-center text-xs">{late?'按来球选边，接近落点时出击。':'可随时换边，按钮亮起时出击。'}</p>
   </section>
 }

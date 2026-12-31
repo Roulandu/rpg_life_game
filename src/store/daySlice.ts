@@ -65,9 +65,19 @@ function matchPreview(world: WorldState): string {
   return `${WEEKDAY_LABELS[day - 1]} ${formatDateShort(world.season, world.week, day)} 有比赛 vs ${opponent.nameZh}`
 }
 
+function finalNotice(world:WorldState,fast:FastForwardResult) {
+  const r=fast.days.at(-1)?.match
+  if(fast.stopReason!=='matchday' || r?.status!=='final')return
+  const player=world.players[world.playerId]
+  const role=r.userPlayed?'登场 '+r.userMinutes+' 分钟':player.injury?'因伤未登场':'未登场'
+  return `第 ${r.week} 周 · ${r.homeName} ${r.homeGoals} – ${r.awayGoals} ${r.awayName} · ${role}`
+}
+
 function fastForwardNotice(world: WorldState, fast: FastForwardResult): string {
   const person = dueAppointment(world)
-  const reason = person ? `与${person.nameZh}的约定 · 周日结束前赴约` : matchPreview(world)
+  const finished=finalNotice(world,fast)
+  const visit=person && `与${person.nameZh}的约定 · 周日结束前赴约`
+  const reason = [finished,visit].filter(Boolean).join(' · ') || matchPreview(world)
   return `推进 ${fast.days.length} 天 · ${fast.quietDays} 个平静日 · ${reason}`
 }
 

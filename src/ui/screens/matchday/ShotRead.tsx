@@ -1,3 +1,4 @@
+import {ShotTrigger,Practice} from './ShotPractice'
 import {LiveInterval} from './LiveInterval'
 import {reboundGuard} from '../../../domain'
 import {Athlete} from './PlayerFigure'
@@ -52,7 +53,12 @@ function Ball({ x, y, r }: Target & {r: number}) {
 function xPos(x: number) { return 40 + (x - 36) * 15 }
 function yPos(y: number) { return 38 + (y - 8) * 7 }
 
-export function StrikeReplay({ moment, id, success }: {moment: KeyMoment; id: string; success: boolean}) {
+type Clip={moment: KeyMoment; id: string; success: boolean}
+export function StrikeReplay(props:Clip) {
+  return <Practice {...props} key={props.id} play={ShotRead} film={Footage}/>
+}
+
+function Footage({moment,id,success}:Clip) {
   const play=useFlight()
   const [frame,seek]=useState<number>()
   const t=frame==null?play:frame/100
@@ -60,7 +66,7 @@ export function StrikeReplay({ moment, id, success }: {moment: KeyMoment; id: st
   const contact=impact(moment,id,success,t)
   const {x,y}=contact
   const side = aim.x < 46 ? '左角' : aim.x > 54 ? '右角' : '中路'
-  return <figure className="overflow-hidden rounded-xl bg-slate-950">
+  return <figure className="overflow-hidden rounded-xl bg-slate-950 text-white">
     <figcaption className="px-2 py-2 text-xs font-bold text-lime-200">出脚瞬间 · 门将{keeperPose(moment,aim.timing,aim.curve).hint} · {side} · 力度 {aim.power}</figcaption>
     <StrikeTime replay style={strikeStyle(moment,id)} beat={aim.timing}/>
     <svg viewBox="0 0 500 280" role="img" aria-label="触球回放 · 门将移动和射门落点" className="w-full rounded-xl">
@@ -152,7 +158,7 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
   const hint=aimLabel(locked.staged)
   return <section aria-label="射门对决" className="my-2 quick-shot">
     <Watch keeper={keeper} id={id} beat={beat} style={style} live={isLive(moment,reduce,paused,assist)}/>
-    <svg viewBox="0 0 500 280" className="w-full touch-none rounded-xl" aria-label={hint}
+    <div className="relative"><svg viewBox="0 0 500 280" className="w-full touch-none rounded-xl" aria-label={hint}
       {...events}>
       <Goal />
       <FlightZones style={style}/>
@@ -163,6 +169,7 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
       <Crosshair enabled={quick} drag={drag}/>
       <Ball x={250} y={236} r={1}/>
     </svg>
+    <ShotTrigger point={duel?locked.point:undefined} focus={focus} shoot={shoot}/></div>
     {quick && <p className="strike-tip">按球慢放，划向球门松手射门。收回取消。</p>}
     {lob && <LobDepth advance={keeper.advance}/>}
     <FeintShot moment={moment} id={id} choice={fake} set={bluff}/>
