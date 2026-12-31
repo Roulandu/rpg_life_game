@@ -1,3 +1,4 @@
+import { CutIn } from './CutIn'
 import { ReadPlay } from './ReadPlay'
 import { DuelPitch } from './DuelPitch'
 import { useDeepMatch } from './DuelModes'
@@ -75,8 +76,9 @@ export function KeyMomentCard({ active, acting, onChoose, onSkip }: {
   const opening = !active.sequence?.length
   return (
     <div>
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-base font-bold text-text">{active.titleZh}</p>
+      <CutIn moment={active} />
+      <div className="arena-tools">
+        {opening && <p className="text-text">{active.promptZh}</p>}
         {opening && (
           <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
             className="flex min-h-11 shrink-0 items-center gap-1 text-xs font-medium text-muted">
@@ -85,7 +87,6 @@ export function KeyMomentCard({ active, acting, onChoose, onSkip }: {
           </button>
         )}
       </div>
-      {opening && <p className="text-sm leading-relaxed text-text">{active.promptZh}</p>}
       {opening && active.triggerZh && (
         <p hidden={!expanded} className="mt-1 text-xs text-muted">触发条件：{active.triggerZh}</p>
       )}

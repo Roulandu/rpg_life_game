@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { controlWindow, touchTarget, type KeyMoment } from '../../../domain'
+import { KeeperScenarios } from './KeeperScenarios'
+import { saveScene, controlWindow, touchTarget, type KeyMoment } from '../../../domain'
 import { KickCloseup } from './KickCloseup'
 import { backLine } from './ReadPlay'
 
@@ -23,6 +24,11 @@ export function useWindup() {
 
 type Props = { moment: KeyMoment; id: string; awake: boolean; submit: (id: string) => void }
 
+function phaseText(hit: boolean, defense: boolean, early: boolean) {
+  if (hit) return defense ? '变向！' : '起脚！'
+  return early ? '助跑中' : '看下一次摆腿'
+}
+
 export function KeeperRead({ moment, id, awake, submit }: Props) {
   const { phase, reduce } = useWindup()
   const [manual, setTiming] = useState(50)
@@ -32,6 +38,9 @@ export function KeeperRead({ moment, id, awake, submit }: Props) {
   const hit = Math.abs(t - timing) <= radius + 3
   function dive(x: number) {
     submit(id + '@' + x + ',57,65,' + t + ',50' + (awake ? '!' : ''))
+  }
+  if (saveScene(moment) !== 'close' && !moment.sequence?.length) {
+    return <KeeperScenarios moment={moment} id={id} awake={awake} submit={submit} phase={phase} reduce={reduce} />
   }
   const defense = backLine(moment)
   const turn = Math.min(1, t / timing)
@@ -45,7 +54,7 @@ export function KeeperRead({ moment, id, awake, submit }: Props) {
     </div>
     {reduce && <input aria-label="出击时机" type="range" className="w-full" value={manual}
       onChange={e => setTiming(+e.target.value)} />}
-    <p className={'my-2 text-center text-sm font-bold ' + (hit ? 'text-accent' : 'text-muted')}>{hit ? (defense ? '变向！' : '起脚！') : t < timing ? '助跑中' : '看下一次摆腿'} · 绿区内出击</p>
+    <p className={'my-2 text-center text-sm font-bold ' + (hit ? 'text-accent' : 'text-muted')}>{phaseText(hit, defense, t < timing)} · 绿区内出击</p>
     <div className="grid grid-cols-2 gap-2">
       <button className="btn-secondary min-h-12" onClick={() => dive(30)}>{defense ? '封住左路' : '扑向左侧'}</button>
       <button className="btn-secondary min-h-12" onClick={() => dive(70)}>{defense ? '封住右路' : '扑向右侧'}</button>

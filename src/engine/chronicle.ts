@@ -10,7 +10,8 @@ function actionOf(m: MatchReport, role: string) {
 }
 
 function description(action: NonNullable<MatchReport['keyMoments']>[number]) {
-  return (action.minute + '′ ' + action.titleZh + ' · ' + action.outcome!.textZh).slice(0, 180)
+  const tag = action.kind === 'save' && action.titleZh !== '门前的考验' ? '门前的考验 · ' : ''
+  return (action.minute + '′ ' + tag + action.titleZh + ' · ' + action.outcome!.textZh).slice(0, 180)
 }
 
 function attackingAction(m: MatchReport, good: NonNullable<MatchReport['keyMoments']>) {

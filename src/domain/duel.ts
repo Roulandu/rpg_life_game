@@ -1,3 +1,4 @@
+import { liveShot, shotResult } from './shotRead'
 import { masteryBonus, type Style } from './mastery'
 import { positionGroup } from './attributes'
 import { createRng } from '../lib'
@@ -44,7 +45,7 @@ export type DuelProfile = Omit<ReturnType<typeof duelProfile>, 'field'> & { fiel
 export function actionFamily(id: string) {
   const key = id.split(':')[2]
   if (key === 'master') return 'vision'
-  if (['shoot', 'rebound', 'long', 'arc', 'masterShot'].includes(key)) return 'ice'
+  if (['shoot', 'rebound', 'long', 'arc', 'masterShot', 'panenka'].includes(key)) return 'ice'
   if (['link', 'safe', 'combine', 'split', 'square', 'launch', 'layoff', 'reset'].includes(key)) return 'vision'
   if (['solo', 'dribble', 'press', 'masterRun'].includes(key)) return 'burst'
   return 'shield'
@@ -186,6 +187,7 @@ function aimedResult(m: KeyMoment, base: KeyMomentOption, id: string, aim: Touch
   const { quality, touch } = precision(m, base, aim)
   const extra = aim.advanced ? execution(m, base.id, aim) : { delta: aim.awake ? 0.22 : 0, text: '' }
   const o = awakened(m, base, active > 0 || (aim.advanced && aim.awake))
+  if (aim.advanced && liveShot(m, base.id)) return shotResult(m, o, id, aim)
   if (aim.advanced && timedDefense(m, base.id)) return defend(m, o, id, aim)
   const prefix = !aim.advanced && aim.awake ? '觉醒 · ' : ''
   const grade = directionLabel(m, touch)

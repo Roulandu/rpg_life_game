@@ -1,10 +1,12 @@
+import { ShotRead } from './ShotRead'
+import stadium from './grandstand.webp'
 import { AerialRead } from './AerialRead'
 import { KeeperRead } from './KeeperRead'
 import { isDistribution } from './DuelReplay'
 import { GoalLine, BackLine, backLine } from './ReadPlay'
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { Players, type Motion } from './DuelPlayers'
-import { controlWindow, actionFamily, touchTarget, type KeyMoment, type KeyMomentOption } from '../../../domain'
+import { liveShot, controlWindow, actionFamily, touchTarget, type KeyMoment, type KeyMomentOption } from '../../../domain'
 
 type Point = { x: number; y: number }
 type Props = { moment: KeyMoment; option: KeyMomentOption; awake: boolean; submit: (id: string) => void }
@@ -22,6 +24,7 @@ export function Ground({ motion, keeper, press, defense, penalty, solo }: { solo
     <rect width="500" height="310" fill="#102738" />
     <path d="M0 14L250 32L500 14V77H0Z" fill="#204258" />
     <path d="M0 30L250 46L500 30M0 43L250 56L500 43" stroke="#a5dcf0" strokeDasharray="2 5 7 4" strokeWidth="4" opacity=".6" />
+    <image href={stadium} width="500" height="67" preserveAspectRatio="xMidYMid slice"/>
     <rect y="65" width="500" height="245" fill="#147057" />
     {[0, 1, 2, 3].map(i => <path key={i} d={'M' + (95 + i * 90) + ' 65h45l' + (i - 1) * 72 + ' 245h-117Z'} fill="#208363" />)}
     <g fill="none" stroke="#dcfff8" strokeWidth="2" opacity=".8">
@@ -70,6 +73,7 @@ export function DuelPitch(props: Props) {
   if (moment.kind === 'headerDuel' && !moment.sequence?.length) {
     return <AerialRead key={option.id} moment={moment} id={option.id} awake={awake} submit={submit} />
   }
+  if (liveShot(moment, option.id)) return <ShotRead key={option.id} moment={moment} id={option.id} awake={awake} submit={submit} />
   if (needsRead(moment, option.id)) {
     return <KeeperRead key={option.id} moment={moment} id={option.id} awake={awake} submit={submit} />
   }

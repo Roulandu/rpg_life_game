@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { strikeFamily, parseTouch, sequenceView, actionFamily, type KeyMoment } from '../../../domain'
+import { StrikeReplay } from './ShotRead'
+import { liveShot, strikeFamily, parseTouch, sequenceView, actionFamily, type KeyMoment } from '../../../domain'
 import { useFlight } from './useFlight'
 import { ReadTrace, readAttempt } from './ReadTrace'
 import { CrossFlight } from './AerialRead'
@@ -76,14 +77,24 @@ export function DuelReplay({ moment }: { moment: KeyMoment }) {
   const id = moment.sequence?.at(-1) ?? strikeInput(moment)
   const success = last?.success ?? moment.outcome?.success
   if (success === undefined) return null
+  const shot = shotInput(moment, id)
+  if (shot) return <StrikeReplay moment={moment} id={shot} success={success} />
   if (isAerial(moment, id)) {
     return <HeaderReplay id={id} minute={moment.minute} success={success} />
   }
   if (firstRead(moment, id)) return <ReadTrace moment={moment} input={id} />
   return <>
     <ReadTrace moment={moment} input={id} />
-    <RecordedTouch solo={moment.kind === 'oneOnOne'} penalty={moment.kind === 'penalty'} defense={backLine(moment)} id={id} success={success} keeper={moment.duel?.field?.role === 'GK'} />
+    <RecordedTouch solo={moment.kind === 'oneOnOne'} penalty={moment.kind === 'penalty'} defense={backLine(moment)} id={id} success={success} keeper={keeperView(moment)} />
   </>
+}
+
+function keeperView(moment: KeyMoment) {
+  return moment.duel?.field?.role === 'GK'
+}
+
+function shotInput(moment: KeyMoment, id: string) {
+  if (parseTouch(id)?.advanced && liveShot(moment, id.split('@')[0])) return moment.outcome?.optionId ?? id
 }
 
 function firstRead(moment: KeyMoment, id: string) {

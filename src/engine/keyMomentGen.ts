@@ -52,6 +52,7 @@ function momentId(p: Player, kind: KeyMomentKind, index: number, minute: number)
   if (kind === 'save' || (kind === 'duel' && positionGroup(p.position) === 'DEF')) {
     return 'km:defense:' + id + ':' + minute
   }
+  if (['FWD','MID'].includes(positionGroup(p.position))) return 'km:read:' + id + ':' + minute
   return 'km:' + id
 }
 
@@ -107,7 +108,25 @@ export function generateKeyMoments(request: KeyMomentRequest): KeyMoment[] {
       roll: Math.round(rng.next() * 10000) / 10000,
     })
   }
+  diversifySaves(moments)
   return moments
+}
+
+const saves = [
+  ['close', '六码区 · 贴地快射', '射手在眼前摆腿。看支撑脚，封住射门方向。'],
+  ['cross', '弧线传中 · 高空拦截', '传中越过了中卫。在球落到前锋头上之前出击。'],
+  ['rush', '单刀 · 压缩角度', '对手单刀突入禁区。等他趟大，再封住去路。'],
+]
+
+function diversifySaves(moments: KeyMoment[]) {
+  const chances = moments.filter(m => m.kind === 'save')
+  chances.forEach((m, i) => {
+    const [scene, title, prompt] = saves[(i + chances[0].minute) % saves.length]
+    m.id = m.id.replace('km:defense:', 'km:defense:' + scene + ':')
+    m.titleZh = title
+    m.promptZh = prompt
+    m.triggerZh = title
+  })
 }
 
 export function pendingKeyMoments(world: WorldState): KeyMoment[] {

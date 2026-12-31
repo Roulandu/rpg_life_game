@@ -1,5 +1,6 @@
 import { positionGroup, type MatchMemory, type Route, type WorldState } from '../../../domain'
 import { useGameStore } from '../../../store'
+import { RetryOutlet, outletFork } from './RetryOutlet'
 import { RotationDrill } from './RotationDrill'
 import { DuelReplay } from './DuelReplay'
 
@@ -13,6 +14,11 @@ const titles = {
   regular: '如果明天再踢一场，你想试什么？',
 }
 
+function canManage(w: WorldState, memory: MatchMemory) {
+  const p = w.office?.pitch
+  return p?.trial && p.club === w.clubId && !w.retired && memory === p.memories[0]
+}
+
 function replay(w: WorldState, memory: MatchMemory) {
   return w.lastMatch?.keyMoments?.find(k => k.minute === memory.minute && k.outcome?.optionId === memory.input)
 }
@@ -21,7 +27,7 @@ export function NextPlay({ world: w, memory }: { world: WorldState; memory: Matc
   const p = w.office!.pitch!
   const act = useGameStore(s => s.actOnCareer)
   const busy = useGameStore(s => s.busy)
-  if (!p.trial || p.club !== w.clubId || w.retired || memory !== p.memories[0]) return null
+  if (!canManage(w, memory)) return null
   const role = positionGroup(w.players[w.playerId].position)
   const mate = w.players[p.partner ?? '']
   const defense = role === 'GK' || role === 'DEF'
@@ -29,13 +35,15 @@ export function NextPlay({ world: w, memory }: { world: WorldState; memory: Matc
     { link: '斜插接应', solo: '虚晃变向', safe: '稳住节奏' }
   const selected = p.route
   const clip = replay(w, memory)
+  const retry = clip && outletFork(clip)
   return <section className="mb-4 rounded-xl border-2 border-teal/40 bg-card p-4 text-sm">
     {clip && <details><summary className="min-h-11 cursor-pointer font-bold text-accent">
       重看 {memory.minute}′ · {memory.success ? '这次处理' : '失手的瞬间'}</summary>
       <DuelReplay moment={clip} /><p className="mb-3">{memory.line}</p>
     </details>}
+    {clip && <RetryOutlet key={memory.match} moment={clip} />}
     {selected ? <p className="font-bold">{memory.next ? '下场约定' : '原约定顺延'} · {choices[selected]}。等到合适的回合再执行。</p> :
-      <><h3 className="font-bold">{titles[memory.reaction]}</h3>
+      <><h3 className="font-bold">{retry ? '下场先怎么防？' : titles[memory.reaction]}</h3>
       <div className="mt-2 grid grid-cols-3 gap-1">
         {(Object.keys(choices) as Route[]).map(route =>
           <button type="button" key={route} className="btn-secondary min-h-12 px-1 text-xs"

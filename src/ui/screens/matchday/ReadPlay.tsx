@@ -46,7 +46,6 @@ export function GoalLine({ motion, windup }: { motion?: Motion; windup?: number 
       <Striker windup={windup} t={t} />}
     <Athlete pose={{ x, y: 268 - t * 49, angle: dir * t * 62, stride: t, kick: 0,
       shirt: kit.number, color: kit.color, rival: false }} />
-    <circle cx={x + dir * (24 + t * 25)} cy={239 - t * 55} r="7" fill="white" stroke="#062337" strokeWidth="2" />
     {!motion && <circle cx="266" cy="117" r="8" fill="white" />}
   </g>
 }
@@ -76,6 +75,10 @@ function usePartner() {
   return useGameStore(s => s.world?.players[s.world.office?.pitch?.partner ?? '']?.nameZh)
 }
 
+function passSide(target?: { x: number }) {
+  return target && target.x > 50 ? { left: '82%', top: '60%' } : { left: '28%', top: '34%' }
+}
+
 export function ReadPlay({ moment, options, aim }: {
   moment: KeyMoment; options?: KeyMomentOption[]; aim?: (id: string) => void
 }) {
@@ -96,7 +99,8 @@ export function ReadPlay({ moment, options, aim }: {
         stroke="#c4ff51" strokeWidth="4" strokeDasharray="7 6" fill="none" />}
     </svg>
     {pass && aim && !keeper && <button type="button" onClick={() => aim(pass.id)}
-      className="absolute left-[27%] top-[36%] size-12 -translate-1/2 rounded-full border-2 border-lime-200 bg-lime-300/10"
+      style={passSide(target)}
+      className="absolute size-12 -translate-1/2 rounded-full border-2 border-lime-200 bg-lime-300/10"
       aria-label="点选接应队友" />}</div>
   </div>
 }

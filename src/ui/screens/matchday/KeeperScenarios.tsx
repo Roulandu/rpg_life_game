@@ -1,0 +1,65 @@
+import { useState } from 'react'
+import { controlWindow, saveScene, type KeyMoment } from '../../../domain'
+import { Athlete } from './DuelPlayers'
+import { useKit } from './ReadPlay'
+import grandstand from './grandstand.webp'
+
+type Scenario = { moment: KeyMoment; id: string; awake: boolean; submit: (id: string) => void; phase: number; reduce?: boolean }
+
+function Arena() {
+  return <>
+    <rect width="500" height="260" fill="#105945" />
+    <image href={grandstand} width="500" height="72" preserveAspectRatio="xMidYMid slice" />
+    <path d="M25 260L126 72H374L475 260ZM74 166H426M0 81H500" stroke="#dcfff1" strokeWidth="3" fill="none"/>
+    <path d="M0 118H500M0 225H500" stroke="#47bc73" strokeWidth="45" opacity=".25"/>
+    <path d="M120 260V236H380V260" fill="none" stroke="white" strokeWidth="6"/>
+  </>
+}
+
+function Play({ cross, side, advance, lean }: { cross: boolean; side: number; advance: number; lean: number }) {
+  const kit = useKit()
+  const t = Math.min(1.35, advance)
+  const x = cross ? 250 + side * (208 - t * 132) : 250 + side * 76 * t * t
+  const y = cross ? 105 + 49 * t - Math.sin(Math.PI * t) * 93 : 91 + t * 70
+  const chase = Math.min(1, t)
+  return <svg viewBox="0 0 500 260" className="w-full rounded-xl" role="img" aria-label={cross ? '传中落点' : '单刀趟球'}>
+    <Arena />
+    {cross && <>
+      <path d={'M' + (250 + side * 208) + ' 105q' + -side * 66 + ' -160 ' + -side * 132 + ' 49'} fill="none" stroke="#fffa" strokeWidth="3" strokeDasharray="8 5"/>
+      <ellipse cx={250+side*76} cy="159" rx="37" ry="12" fill="#eaff5944" stroke="#eaff59" strokeWidth="3"/>
+    </>}
+    <Athlete pose={{ x: 250 + side * 70 * chase * chase, y: cross ? 175 + chase * 22 : 91 + chase * 57,
+      angle: side * chase * 16, stride: Math.sin(chase * 11), kick: chase * .48, rival: true, shirt: 9 }}/>
+    <Athlete pose={{ x: 250 + lean * 48, y: 234, angle: lean * 22, stride: .8,
+      kick: 0, rival: false, color: kit.color, shirt: kit.number }}/>
+    <ellipse cx={x} cy={cross ? 163 : y+8} rx="13" ry="4" fill="#092d35" opacity=".5"/>
+    <circle cx={x} cy={y} r="11" fill="white" stroke="#0d2035" strokeWidth="3"/>
+    <circle cx={x} cy={y} r="4" fill="#0d2035"/>
+  </svg>
+}
+
+export function KeeperScenarios({ moment, id, phase, reduce, awake, submit }: Scenario) {
+  const [lean, set] = useState(0)
+  const [manual, adjust] = useState(50)
+  const { run, radius, timing } = controlWindow(moment, id)
+  const cross = saveScene(moment) === 'cross'
+  const time = reduce ? manual : phase
+  const side = run === '左' ? -1 : 1
+  const ready = Math.abs(time - timing) <= radius + 3
+  const action = cross ? '起跳摘球' : '倒地封堵'
+  function go() {
+    submit(id + '@' + [50 + 20 * lean,57,65,time,50].join(',') + (awake ? '!' : ''))
+  }
+  return <section className="my-2">
+    <p className="mb-2 text-sm font-bold">{cross ? '先移向落点，等球落进黄圈时起跳。' : '先选站位，等对手把球趟离脚下再出击。'}</p>
+    <Play cross={cross} side={side} advance={time/timing} lean={lean} />
+    {reduce && <input aria-label="出击时机" type="range" value={manual} className="w-full" onChange={e => adjust(+e.target.value)} />}
+    <div className="mt-2 grid grid-cols-[1fr_1.4fr_1fr] gap-1">
+      <button aria-pressed={lean < 0} className="btn-secondary min-h-12 aria-pressed:bg-teal/20" onClick={() => set(-1)}>左移</button>
+      <button className="min-h-12 rounded-lg bg-slate-800 text-sm font-bold text-white disabled:opacity-50"
+        disabled={!lean} style={ready ? {background:'#dcff52', color:'#0a2035'} : undefined} onClick={go}>{action}</button>
+      <button aria-pressed={lean > 0} className="btn-secondary min-h-12 aria-pressed:bg-teal/20" onClick={() => set(1)}>右移</button>
+    </div>
+    <p className="mt-1 text-center text-xs">可随时换边，按钮亮起时出击。</p>
+  </section>
+}
