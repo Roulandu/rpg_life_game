@@ -1,3 +1,5 @@
+import { styleFamily } from './mastery'
+import { moveById } from './moveQueries'
 import { controlWindow, manualChoice, parseTouch } from './duel'
 import { counterChoice, openPlay } from './scouting'
 import { createRng } from '../lib'
@@ -40,10 +42,34 @@ const routes: Move[] = [
   ['arc', '绝技 · 旋风弧线', 0.35, 'done', 'press', '弧线绕过门将', '弧线被看穿', 'goal'],
 ]
 
+function special(m: KeyMoment, stage: Stage): Move[] {
+  const style = m.duel?.field?.style
+  if (!style || !style.move || (!style.evolved && style.rank < 2 && !style.signature)) return []
+  const family = styleFamily(style)
+  const name = style.signature ?? moveById(style.move)?.nameZh
+  const label = (style.evolved ? '觉醒技 · ' : '绝技 · ') + name
+  const chance = style.rank * 0.025 + (style.evolved ? 0.08 : 0)
+  return techniqueRoute(stage, family, label, chance)
+}
+
+function techniqueRoute(stage: Stage, family: string, label: string, chance: number): Move[] {
+  if (stage === 'defend' && family === 'shield') {
+    return [['masterBlock', label, 0.69 + chance, 'counter', 'press', '预判断球', '被假动作骗过']]
+  }
+  if (stage !== 'attack') return []
+  if (family === 'ice') return [['masterShot', label, 0.35 + chance, 'done', 'loose', '绝技破门', '被扑出', 'goal']]
+  if (family === 'burst') return [['masterRun', label, 0.68 + chance, 'finish', 'press', '二次变向摆脱', '被预判']]
+  if (family === 'vision') return [['master', label, 0.41 + chance, 'done', 'press', '穿透防线助攻', '传球被断', 'assist']]
+  return []
+}
+
 function available(m: KeyMoment, stage: Stage) {
   const field = m.duel?.field
-  if (stage !== 'attack' || !field) return moves[stage]
-  return [...moves.attack, ...routes.slice(0, field.technique && field.fitness >= 35 ? 3 : 2)]
+  if (!field) return moves[stage]
+  const extra = field.fitness >= 35 ? special(m, stage) : []
+  if (stage !== 'attack') return [...moves[stage], ...extra]
+  const arc = field.technique && field.fitness >= 35 && !field.style
+  return [...moves.attack, ...routes.slice(0, arc ? 3 : 2), ...extra]
 }
 
 const prompts: Record<Stage, string> = {
@@ -102,6 +128,7 @@ function optionFor(m: KeyMoment, move: Move, step: number): KeyMomentOption {
     coachOnSuccess: 1, coachOnFail: -1,
     goalOnSuccess: reward === 'goal', assistOnSuccess: reward === 'assist',
   }
+  if (key.startsWith('master') && m.duel?.field?.style?.signature) option.signature = true
   readSpace(m, option, key)
   counterChoice(option, m.scout)
   return option

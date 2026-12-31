@@ -1,3 +1,4 @@
+import { roleCredit, growthBefore, recordGrowth } from './growthReport'
 import { rewardControl } from './breakthrough'
 import { finishTrial } from './retraining'
 import { observe } from './scouting'
@@ -113,7 +114,7 @@ function settleUser(ctx: FinalizeContext): boolean {
     minutes: report.userMinutes,
     played: report.userPlayed,
     rng,
-    keyMomentDelta: momentRatingDelta(report),
+    keyMomentDelta: momentRatingDelta(report) + roleCredit(user, report).bonus,
   })
   const extras = report.userPlayed
     ? rollUserMatchEvents(world, user, report, rng)
@@ -201,6 +202,7 @@ export function finalizeLiveMatch(world: WorldState): MatchReport | null {
   }
   const separate = fixture.competitionId.startsWith('cup:') || world.international?.live?.fixtureId === fixture.id
   const available = !user.injury && user.fitness >= 38
+  const before = growthBefore(user)
   const injured = separate ? settleCupUser(ctx) : settleUser(ctx)
   closeReport(ctx, injured)
   const game = matchSnapshot(world, report)
@@ -215,5 +217,6 @@ export function finalizeLiveMatch(world: WorldState): MatchReport | null {
   settleLeagueContract(ctx, available)
   finishTrial(world, report)
   rewardControl(world, report)
+  recordGrowth(world, report, before)
   return report
 }

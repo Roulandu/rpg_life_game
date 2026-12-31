@@ -1,4 +1,4 @@
-import { moveFitsPosition, movesTargeting } from '../domain'
+import { allMoves, actionFamily, moveFitsPosition, movesTargeting } from '../domain'
 import type { MatchReport, WorldState } from '../domain'
 import { createRng } from '../lib'
 import { trainMove } from './moveProgress'
@@ -11,10 +11,17 @@ import { trainMove } from './moveProgress'
 export const MOVE_DROP_MIN_RATING = 7.8
 export const MOVE_DROP_PROGRESS = 1
 
+function sequenceMoves(id: string) {
+  const family = actionFamily(id.split('@')[0])
+  const pool = { ice: ['shooting', 'aerial'], vision: ['passing', 'tempo'], burst: ['dribbling'], shield: ['defending', 'goalkeeping'] }
+  return allMoves().filter(m => pool[family].includes(m.family))
+}
+
 function candidatesOf(world: WorldState, kind: string, optionId: string) {
   const user = world.players[world.playerId]
   if (!user) return []
-  return movesTargeting(kind, optionId).filter(
+  const matches = optionId.startsWith('seq:') ? sequenceMoves(optionId) : movesTargeting(kind, optionId)
+  return matches.filter(
     (move) => move.unlock.via.includes('matchDrop') && moveFitsPosition(move, user.position),
   )
 }

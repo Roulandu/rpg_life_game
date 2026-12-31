@@ -1,4 +1,4 @@
-import { initialShirts, chooseRival, newBehavior, openSequences } from '../domain'
+import { initialShirts, newGrowth, chooseRival, newBehavior, openSequences } from '../domain'
 import { migrateContacts } from './migrateContacts'
 import { migrateCashFlow } from './migrateFinance'
 import type { MigrationStep } from './migrateSteps'
@@ -45,4 +45,5 @@ export const careerSteps: MigrationStep[] = [
     const fixture = w.lastMatch && w.fixtures[w.lastMatch.fixtureId]
     if (fixture?.report?.status === 'live') fixture.report = w.lastMatch!
   } },
+  { from: 64, run: w => { if (w.office) w.office.growth ??= newGrowth() } },
 ]

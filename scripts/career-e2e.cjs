@@ -60,9 +60,13 @@ async function walk(browser, width, base) {
   const saveOnly = page.getByText('只保存本周安排', { exact: true })
   const saveBox = await saveOnly.boundingBox()
   assert.ok(saveBox.y + saveBox.height <= page.viewportSize().height, '周计划保存必须直接可见')
-  const dialogBox = await page.getByRole('dialog').boundingBox()
-  const footerBox = await saveOnly.locator('xpath=ancestor::footer').boundingBox()
-  assert.ok(Math.abs(dialogBox.y + dialogBox.height - footerBox.y - footerBox.height) <= 2, '保存栏底部不得透出其他选项')
+  // 弹窗进入时整体平移，必须读取同一帧的两条底边。
+  const gap = await saveOnly.evaluate(button => {
+    const dialog = button.closest('[role="dialog"]').getBoundingClientRect()
+    const footer = button.closest('footer').getBoundingClientRect()
+    return Math.abs(dialog.bottom - footer.bottom)
+  })
+  assert.ok(gap <= 2, '保存栏底部不得透出其他选项')
   await saveOnly.click()
   await page.getByText('推进到下一件事', { exact: true }).waitFor()
   await page.getByText('推进一天', { exact: true }).click()
