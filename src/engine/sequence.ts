@@ -1,4 +1,4 @@
-import { saveScene, aimedOption, manualChoice, sequenceView, type KeyMoment, type KeyMomentOption, type MatchReport, type MatchSide } from '../domain'
+import { finalBall, saveScene, aimedOption, manualChoice, sequenceView, type KeyMoment, type KeyMomentOption, type MatchReport, type MatchSide } from '../domain'
 
 export function findAction(m: KeyMoment, id: string) {
   if (id.startsWith('seq:')) {
@@ -30,6 +30,11 @@ export function countShot(report: MatchReport, m: KeyMoment, own: MatchSide, suc
   if (success) stats.shotsOnTarget++
 }
 
+function coverNext(report:MatchReport,m:KeyMoment) {
+  const next=report.keyMoments?.find(k=>k.minute>m.minute && k.sequence && !k.outcome)
+  if(next) next.pressureRead=true
+}
+
 export function advanceSequence(report: MatchReport, m: KeyMoment, action: KeyMomentOption, side: MatchSide) {
   if (!action.id.startsWith('seq:')) return { roll: m.roll, text: '' }
   m.sequence!.push(action.id)
@@ -42,9 +47,19 @@ export function advanceSequence(report: MatchReport, m: KeyMoment, action: KeyMo
     stats.shots += 1
     if (view.stage === 'loose') stats.shotsOnTarget += 1
   }
+  const saved=finishPass(report,m,side,action,success)
   const loose = view.stage === 'loose'
-  const own = loose || (success && !action.id.split('@')[0].endsWith(':recover'))
+  const own = loose || (!saved && success && !action.id.split('@')[0].endsWith(':recover'))
   setPossession(report, side, own, loose)
   if (view.stage !== 'done') return null
   return { roll, text: view.history.join('，') + '。' }
+}
+
+function finishPass(report:MatchReport,m:KeyMoment,side:MatchSide,action:KeyMomentOption,success:boolean) {
+  const stats=report.stats?.[side]
+  const delivered=success && finalBall(m,action.id)
+  if(delivered) coverNext(report,m)
+  const saved=delivered && !action.assistOnSuccess
+  if (saved && stats) {stats.shots++;stats.shotsOnTarget++}
+  return saved
 }

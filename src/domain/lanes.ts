@@ -1,3 +1,4 @@
+import { finalBall, teammateShot } from './passFinish'
 import { clearanceAction } from './clearance'
 import { createRng } from '../lib'
 import type { KeyMoment, KeyMomentOption } from './matchTypes'
@@ -29,7 +30,8 @@ export function readPass(m: KeyMoment, o: KeyMomentOption, id: string, aim: Aim)
   const gap = d.side < 0 ? 76 : 24
   const success = Math.abs(aim.x-gap) <= 18 && Math.abs(aim.y-42) <= 29
   const hint = success ? '传入' + d.open + '路空当' : '后卫封住' + d.blocked + '路，空当在' + d.open + '路'
-  return { ...o, id, labelZh:o.labelZh + ' · ' + hint, successChance: success ? 1 : 0 }
+  const pass=success && o.assistOnSuccess && finalBall(m,id) ? teammateShot(m,o,aim.timing) : o
+  return { ...pass, id, labelZh:o.labelZh + ' · ' + hint, successChance: success ? 1 : 0 }
 }
 
 export function fieldTouch(m: KeyMoment, id: string) {

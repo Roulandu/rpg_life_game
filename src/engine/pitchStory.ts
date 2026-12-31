@@ -1,4 +1,4 @@
-import { followsPlan, parseTouch, sequenceView, matchImpact, protectsGoal, passAudition, positionGroup, plans, type CareerAction, type KeyMoment, type MatchMemory, type MatchReport, type WorldState } from '../domain'
+import { finalBall, followsPlan, parseTouch, sequenceView, matchImpact, protectsGoal, passAudition, positionGroup, plans, type CareerAction, type KeyMoment, type MatchMemory, type MatchReport, type WorldState } from '../domain'
 
 type Command = Extract<CareerAction, { type: 'controlMode' | 'gamePlan' | 'nextPlay' | 'earnMinutes' }>
 
@@ -179,10 +179,16 @@ export function recordPitchStory(w: WorldState, r: MatchReport) {
   const memory = makeMemory(w, r, m)
   const impact = matchImpact(r)
   const opener = impact ? impact.minute+'′ '+impact.label+'，'+impact.score+'。' : ''
-  memory.response = opener + followThrough(m,memory) + response(w, r, memory)
+  memory.response = opener + delivery(m) + followThrough(m,memory) + response(w, r, memory)
   if (memory.kept !== undefined && story.club === w.clubId) delete story.route
   story.memories.unshift(memory)
   story.memories.splice(120)
+}
+
+function delivery(m?:KeyMoment) {
+  const o=m?.outcome
+  if (!m || !o?.success || o.assist || !finalBall(m,o.optionId)) return ''
+  return '你传到了，队友的射门被扑出。'
 }
 
 function followThrough(m:KeyMoment|undefined,memory:MatchMemory) {

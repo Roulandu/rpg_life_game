@@ -106,16 +106,18 @@ function aerialChoices(m: KeyMoment, stage: Stage): Move[] | undefined {
 }
 
 function exitChoices(m: KeyMoment): Move[] {
+  const after=m.id.includes(':finish:')?'done':'counter'
   const plan = planMove(m,'defend')
   if (m.id.includes(':craft:') && m.plan) {
     const labels = {link:'队友接应',solo:'越线长传',safe:'短传脱压'}
     plan[0][1]='约定 · '+labels[m.plan]
+    plan[0][3]=after
     plan[0][5]='摆脱前场逼抢'
     plan[0][6]='解围没有送到队友脚下'
   }
   return [
-    ['anticipate','长传找边锋',.66,'counter','done','边锋拿到第二点','落点被对手控制'],
-    ['block','短传出压',.78,'counter','done','接应队友拿稳了球','对手截下短传'],
+    ['anticipate','长传找边锋',.66,after,'done','边锋拿到第二点','落点被对手控制'],
+    ['block','短传出压',.78,after,'done','接应队友拿稳了球','对手截下短传'],
     ...plan,
   ]
 }
@@ -211,7 +213,7 @@ function optionFor(m: KeyMoment, move: Move, step: number): KeyMomentOption {
 
 function stepRoll(m: KeyMoment, index: number) {
   if (!index) return m.roll
-  const id = m.id.replace(':tempo:',':').replace(':rushline:',':').replace(':carry:',':').replace(':craft:',':').replace(':lanes:', ':').replace(':exit:', ':')
+  const id = m.id.replace(':finish:',':').replace(':tempo:',':').replace(':rushline:',':').replace(':carry:',':').replace(':craft:',':').replace(':lanes:', ':').replace(':exit:', ':')
   const seedId = id.startsWith('km:read:') ? id.replace('km:read:', 'km:').replace(/:\d+$/, '') : id
   return createRng(Math.round(m.roll * 10000), 'sequence', seedId, m.minute, index).next()
 }
@@ -226,6 +228,9 @@ function spiritAfter(state: number, o: KeyMomentOption, success: boolean, modern
 }
 
 function shotStep(m: KeyMoment, o: KeyMomentOption, move: Move, success: boolean) {
+  if (success && move[7]==='assist' && !o.assistOnSuccess) {
+    return {line:o.labelZh+'，队友接球起脚，门将扑出',stage:'done' as const}
+  }
   const [base] = o.id.split('@')
   const a = parseTouch(o.id)
   if (!a?.advanced || !liveShot(m, base)) return

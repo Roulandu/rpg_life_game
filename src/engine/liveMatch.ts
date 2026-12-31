@@ -3,7 +3,7 @@ import { startTrial } from './retraining'
 import { prepareDefense } from './scouting'
 import { duoScorer, offerCombination, relayPartner } from './partnership'
 import { applyBehavior } from './behavior'
-import { playStyle, duelProfile, talentChoices, displayName, openSequences, userEntryMinuteOf } from '../domain'
+import { finalBall, passReceiver, playStyle, duelProfile, talentChoices, displayName, openSequences, userEntryMinuteOf } from '../domain'
 import type { Fixture, KeyMomentOutcome, MatchReport, MatchSide, WorldState } from '../domain'
 import { createRng } from '../lib'
 import { generateKeyMoments } from './keyMomentGen'
@@ -101,6 +101,13 @@ export function advanceLiveMatch(world: WorldState): MatchReport | null {
   return report
 }
 
+function recipient(w:WorldState,r:MatchReport,side:MatchSide,minute:number) {
+  const m=r.keyMoments?.find(k=>k.minute===minute && k.outcome?.assist)
+  if (!m || !finalBall(m,m.outcome!.optionId)) return
+  const target=passReceiver(r,side,w.office?.pitch?.partner)
+  return target && w.players[target.id]
+}
+
 export function applyLiveKeyMomentOutcome(
   world: WorldState,
   report: MatchReport,
@@ -131,7 +138,7 @@ export function applyLiveKeyMomentOutcome(
   const club = side === 'home' ? world.clubs[report.homeId] : world.clubs[report.awayId]
   if (!club) return
   const rng = createRng(world.seed, 'moment-assist', report.fixtureId, momentMinute)
-  const scorer = duoScorer(world, report, outcome.optionId) ?? pickScorer({
+  const scorer = recipient(world,report,side,momentMinute) ?? duoScorer(world, report, outcome.optionId) ?? pickScorer({
     world,
     club,
     rng,

@@ -45,7 +45,15 @@
 .match-alternates > button:hover,.match-alternates > button:focus-visible {border-color:#0bb487;}
 [role=dialog]:has(.action-strip) :is(.match-alternates button,.play-choice):active {transform:translateY(2px);box-shadow:none;}
 [role=dialog]:has(.action-strip) [aria-label="本回合影响"] {margin-top:7px;}
-[role=dialog]:has(.action-strip) .btn-primary {position:sticky;bottom:0;z-index:2;}
+[role=dialog]:has(.action-strip) .result-actions {
+  position:sticky; bottom:0; z-index:2; padding:6px 0 max(6px,env(safe-area-inset-bottom));
+  background:#081b2e; border-top:1px solid #3b5971;
+}
+.result-actions > div {margin:0;min-height:122px;display:flex;align-items:center;}
+.result-actions .card-soft {padding:4px;width:100%;border:0;background:transparent;}
+.result-actions .btn-secondary {padding:5px 3px;min-height:44px;gap:1px;}
+.result-actions > button {margin-top:4px;}
+@media(max-height:680px){[role=dialog]:has(.action-strip) .result-actions{position:static;}}
 [role=dialog]:has(.action-strip) [aria-label="连续攻防"]:has(.play-choice[aria-pressed=true]) ~ .match-alternates {display:none;}
 @media(max-width:420px) {
   .match-alternates > button > span:nth-child(2){font-size:11px;line-height:1.5;}

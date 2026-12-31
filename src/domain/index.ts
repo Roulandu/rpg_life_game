@@ -284,6 +284,7 @@ export { positionGoal, positionLocked, keeperCommitment, type Retraining } from 
 export { newGrowth, playStyle, styleFamily } from './mastery'
 export { optionsInPlay, aerialEnd, protectsGoal, supportArrives } from './situations'
 export { groundExit, clearanceAction, sidelinePress } from './clearance'
+export { finalBall, passReceiver } from './passFinish'
 export { lanePass, passLane } from './lanes'
 export { markerAt, carriesBall } from './footwork'
 export { keeperOutlet } from './keeperOutlet'

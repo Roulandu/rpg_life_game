@@ -17,3 +17,13 @@ it('实战不直接显示时机答案，开辅助后可手动调节且不记实�
   fireEvent.click(screen.getByRole('button',{name:'扑向右侧'}))
   expect(submit.mock.calls[1][0]).toMatch(/,50$/)
 })
+
+import {KickCloseup} from '../../src/ui/screens/matchday/KickCloseup'
+it('实战中脚背击球有接触闪光，保持不提示方向',()=>{
+  const p={blind:true,defense:false,turn:1,direction:1}
+  const view=render(<KickCloseup {...p} hit={false}/>)
+  expect(screen.queryByLabelText('脚背触球')).toBeNull()
+  view.rerender(<KickCloseup {...p} hit/>)
+  expect(screen.getByLabelText('脚背触球')).toBeVisible()
+  expect(screen.queryByLabelText('触球时机环')).toBeNull()
+})

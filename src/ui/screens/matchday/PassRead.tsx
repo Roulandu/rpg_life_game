@@ -1,5 +1,6 @@
 import { useState, type PointerEvent } from 'react'
-import { passLane, parseTouch, type KeyMoment } from '../../../domain'
+import { ShotFinish } from './ShotFinish'
+import { sequenceView, finalBall, passLane, parseTouch, type KeyMoment } from '../../../domain'
 import { useKit } from './ReadPlay'
 import { useWindup } from './KeeperRead'
 import { useFlight } from './useFlight'
@@ -83,11 +84,14 @@ export function PassRead({ moment, id, awake, submit }: Props) {
 
 export function PassReplay({ moment, id }: Action) {
   const t = useFlight()
+  const last=sequenceView(moment)?.last
+  const finished=last?.success && finalBall(moment,id)
+  if (finished && t>=.48) return <ShotFinish id={id} goal={!!last.option.assistOnSuccess} time={(t-.48)/.52}/>
   const beat = parseTouch(id)!.timing
   const d = passLane(moment,id,beat)
   return <figure className="my-2 overflow-hidden rounded-xl bg-slate-950">
     <svg role="img" aria-label="传球复盘 · 封堵与空当" viewBox="0 0 500 310" className="w-full">
-      <Scene moment={moment} id={id} beat={beat} t={t}/>
+      <Scene moment={moment} id={id} beat={beat} t={finished?t/.48:t}/>
     </svg>
     <figcaption className="p-2 text-center text-sm font-bold text-lime-200">{d.closes?'第二名后卫赶到，两侧都封住了':'中卫封住'+d.blocked+'路，'+d.open+'路有空当'}</figcaption>
   </figure>
