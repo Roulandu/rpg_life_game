@@ -2,7 +2,7 @@ import { finishShot } from './liveMinute'
 import { recordSignature } from './signature'
 import { duoScorer, relayPartner } from './partnership'
 import { settleSpirit } from './spirit'
-import { advanceSequence, automaticAction, findAction } from './sequence'
+import { countShot, advanceSequence, automaticAction, findAction } from './sequence'
 import { clamp, displayName, round1 } from '../domain'
 import type { KeyMoment, KeyMomentOption, MatchReport, MatchSide, Player, WorldState } from '../domain'
 import { buildMediaReaction, outcomeText, refreshMatchNews, refreshScoreTimeline } from './keyMomentNarrative'
@@ -185,6 +185,9 @@ function settleLiveMoment(settlement: MomentSettlement, options: ResolveKeyMomen
   const { world, report, moment, user, outcome } = settlement
   if (outcome.goal || outcome.assist) {
     applyLiveKeyMomentOutcome(world, report, moment.minute, moment.outcome!)
+  }
+  if (!moment.sequence?.length && moment.id.includes(':lanes:')) {
+    countShot(report, moment, userSideOf(report,world), outcome.success)
   }
   finishShot(world, report, moment)
   applyLivePlayerEffects(user, outcome)

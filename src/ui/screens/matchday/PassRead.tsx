@@ -1,0 +1,90 @@
+import { useState, type PointerEvent } from 'react'
+import { passLane, parseTouch, type KeyMoment } from '../../../domain'
+import { useKit } from './ReadPlay'
+import { useWindup } from './KeeperRead'
+import { useFlight } from './useFlight'
+import { Athlete } from './PlayerFigure'
+import { PitchGrass } from './PitchGrass'
+
+type Action = { moment: KeyMoment; id: string }
+type Scene = Action & { beat: number; t?: number; aim?: number }
+const green = '#e1ff5b'
+const red = '#ff624f'
+
+function Runner({ side, blocked, progress }: { side: number; blocked: boolean; progress: number }) {
+  const kit = useKit()
+  const x = 250 + side * (96 + 34 * progress)
+  const y = 150 - 37 * progress
+  const color = blocked ? red : green
+  return <>
+    <path d={'M250 265L' + x + ' ' + y} stroke={color} strokeDasharray="8 6" strokeWidth="5" opacity=".95"/>
+    <ellipse cx={x} cy={y} rx="35" ry="11" fill={color} fillOpacity=".26" stroke={color} strokeWidth="3"/>
+    <Athlete pose={{x,y,angle:side*7,stride:Math.sin(progress*17),kick:0,shirt:side<0 ? kit.mate ?? 11 : 8,color:kit.color,rival:false}}/>
+    <g transform={'translate(' + (x + side * 38) + ' ' + (y - 24) + ')'}>
+      <rect x="-28" y="-14" width="56" height="27" rx="4" fill="#071c31" stroke={color} strokeWidth="2"/>
+      <text y="6" textAnchor="middle" fontSize="17" fontWeight="bold" fill={color}>{blocked ? '封锁' : '空当'}</text>
+    </g>
+  </>
+}
+
+function Scene({ moment, id, beat, t, aim }: Scene) {
+  const kit = useKit()
+  const read = passLane(moment,id,beat)
+  const progress = beat / 100
+  const time = t ?? 0
+  const input = parseTouch(id)
+  const x = input ? input.x * 5 : aim
+  const caught = x && (x < 250 ? -1 : 1) === read.side
+  const end = caught ? 250 + read.side * 79 : x ?? 250
+  const reach = caught ? 186 : 150 - 37 * progress
+  const marker = 250 + 79 * (read.move * (1-time) + read.side * time)
+  return <>
+    <PitchGrass/>
+    <path d="M0 70H500M58 70L0 143H500L442 70M196 143Q250 185 304 143" fill="none" stroke="white" strokeWidth="2"/>
+    {[-1,1].map(side => <Runner key={side} side={side} blocked={side === read.side} progress={progress}/>)}
+    <path d={'M250 158Q' + marker + ' 157 ' + marker + ' 186'} stroke={red} strokeWidth="6" fill="none"/>
+    <Athlete pose={{x:marker,y:186,angle:read.side*14,stride:Math.cos(progress*18),kick:caught ? time : 0,shirt:5,color:kit.opponent,rival:true}}/>
+    <Athlete pose={{x:250,y:283,angle:-6,stride:.45,kick:Math.sin(time*Math.PI),shirt:kit.number,color:kit.color,rival:false}}/>
+    {x && <path d={'M250 265L'+end+' '+reach} stroke="white" strokeWidth="3" strokeDasharray="4 7" fill="none"/>}
+    <circle cx={250+(end-250)*time} cy={265+(reach-265)*time-22*Math.sin(time*Math.PI)} r={10-3*time} fill="white" stroke="#13243a" strokeWidth="3"/>
+  </>
+}
+
+function aimAt(e: PointerEvent<SVGSVGElement>) {
+  const box = e.currentTarget.getBoundingClientRect()
+  return (e.clientX - box.left) / box.width < .5 ? 24 : 76
+}
+
+type Props = Action & { awake: boolean; submit: (id:string) => void }
+export function PassRead({ moment, id, awake, submit }: Props) {
+  const { phase, reduce } = useWindup(35)
+  const [manual, set] = useState(65)
+  const [held, hold] = useState<{ beat: number; x: number }>()
+  const beat = held?.beat ?? (reduce ? manual : phase)
+  function send(x:number) { submit(id+'@'+[x,42,58,beat,50].join(',')+(awake?'!':'')) }
+  return <section className="my-2">
+    <p className="mb-2 text-sm font-bold">看中卫往哪边扑。点接应人，或按住球场定格，拖向空当松手。</p>
+    <svg viewBox="0 0 500 310" role="img" aria-label="观察封堵与接应" className="w-full touch-none rounded-xl"
+      onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);hold({beat,x:aimAt(e)})}}
+      onPointerMove={e=>{if(e.buttons)hold({beat,x:aimAt(e)})}}
+      onPointerCancel={()=>hold(undefined)}
+      onPointerUp={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))send(aimAt(e));hold(undefined)}}>
+      <Scene moment={moment} id={id} beat={beat} aim={held && held.x*5}/>
+    </svg>
+    {reduce && <input type="range" aria-label="观察跑位" value={manual} className="w-full" onChange={e=>set(+e.target.value)}/>}
+    <div className="mt-2 grid grid-cols-2 gap-2">{[24,76].map(x=>
+      <button className="btn-secondary min-h-12" key={x} onClick={()=>send(x)}>送向{x===24?'左':'右'}路</button>)}</div>
+  </section>
+}
+
+export function PassReplay({ moment, id }: Action) {
+  const t = useFlight()
+  const beat = parseTouch(id)!.timing
+  const d = passLane(moment,id,beat)
+  return <figure className="my-2 overflow-hidden rounded-xl bg-slate-950">
+    <svg role="img" aria-label="传球复盘 · 封堵与空当" viewBox="0 0 500 310" className="w-full">
+      <Scene moment={moment} id={id} beat={beat} t={t}/>
+    </svg>
+    <figcaption className="p-2 text-center text-sm font-bold text-lime-200">中卫封住{d.blocked}路，{d.open}路有空当</figcaption>
+  </figure>
+}

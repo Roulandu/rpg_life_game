@@ -1,3 +1,4 @@
+import { fieldTouch, lanePass, readPass } from './lanes'
 import { liveShot, shotResult } from './shotRead'
 import { masteryBonus, type Style } from './mastery'
 import { positionGroup } from './attributes'
@@ -185,14 +186,32 @@ function defend(m: KeyMoment, o: KeyMomentOption, id: string, aim: Touch) {
   return { ...o, id, labelZh: choice + ' · ' + o.labelZh + ' · ' + when, successChance: correct && timed ? 1 : 0 }
 }
 
+function fieldResult(m: KeyMoment, base: KeyMomentOption, id: string, aim: Touch, quality: number) {
+  const target = touchTarget(m,base.id)
+  const aerial = m.kind === 'headerDuel'
+  const correct = aerial ? (aim.x < 50) === (target.x < 50) : quality > 0
+  const w = controlWindow(m,base.id)
+  const timely = !aerial || Math.abs(aim.timing - w.timing) <= w.radius + 3
+  const contact = !correct ? '方向偏离' : timely ? '精准触球' : '错过起跳窗口'
+  return { ...base, id, labelZh: contact + ' · ' + base.labelZh, successChance:Number(correct && timely) }
+}
+
+function fieldAction(m: KeyMoment, o: KeyMomentOption, id: string, aim: Touch, quality: number) {
+  if (lanePass(m, o.id)) return readPass(m, o, id, aim)
+  if (liveShot(m, o.id)) return shotResult(m, o, id, aim)
+  if (timedDefense(m, o.id)) return defend(m, o, id, aim)
+  if (fieldTouch(m,o.id)) return fieldResult(m, o, id, aim, quality)
+}
+
 function aimedResult(m: KeyMoment, base: KeyMomentOption, id: string, aim: Touch, active: number) {
   const { quality, touch } = precision(m, base, aim)
   const extra = aim.advanced ? execution(m, base.id, aim) : { delta: aim.awake ? 0.22 : 0, text: '' }
   const o = awakened(m, base, active > 0 || (aim.advanced && aim.awake))
-  if (aim.advanced && liveShot(m, base.id)) return shotResult(m, o, id, aim)
-  if (aim.advanced && timedDefense(m, base.id)) return defend(m, o, id, aim)
+  const action = aim.advanced && fieldAction(m,o,id,aim,quality)
+  if (action) return action
   const prefix = !aim.advanced && aim.awake ? '觉醒 · ' : ''
   const grade = directionLabel(m, touch)
   const labelZh = prefix + grade + ' · ' + o.labelZh + extra.text
-  return { ...o, id, labelZh, successChance: bounded(o.successChance + quality + extra.delta) }
+  const chance = bounded(o.successChance + quality + extra.delta)
+  return { ...o, id, labelZh, successChance: chance }
 }

@@ -2,42 +2,8 @@ import { useKit } from './ReadPlay'
 import { actionFamily } from '../../../domain'
 
 export type Motion = { t: number; x: number; y: number; id: string; success: boolean }
-type Pose = { color?: string;  x: number; y: number; shirt: number; angle: number; stride: number; kick: number; rival: boolean }
-
-function leg(side: number, pose: Pose) {
-  const swing = pose.stride * side
-  const knee = swing * 7 + 2 + (side > 0 ? pose.kick * 8 : 0)
-  const foot = swing * 13 - 3 + (side > 0 ? pose.kick * 15 : 0)
-  const lift = Math.abs(swing) * 5 + (side > 0 ? pose.kick * 14 : 0)
-  return <g strokeLinecap="round" fill="none">
-    <path d={'M' + side * 5 + ' -23L' + knee + ' -13L' + foot + ' ' + (-2 - lift)} stroke="#142239" strokeWidth="8" />
-    <path d={'M' + knee + ' -12L' + foot + ' ' + (-2 - lift)} stroke="#d7eff3" strokeWidth="5" />
-    <path d={'M' + foot + ' ' + (-2 - lift) + 'l6 1'} stroke="#fff464" strokeWidth="5" />
-  </g>
-}
-
-export function Athlete({ pose: p }: { pose: Pose }) {
-  const kit = p.rival ? '#ff5959' : p.color ?? '#33ddeb'
-  const stretch = Math.abs(p.angle) / 3
-  const scale = 0.38 + p.y / 260
-  return <g transform={'translate(' + p.x + ' ' + p.y + ') scale(' + scale + ')'}>
-    <ellipse rx="17" ry="4" fill="#062425" opacity=".54" />
-    <g transform={'rotate(' + p.angle + ' 0 -10)'}>
-      {leg(-1, p)}{leg(1, p)}
-      <g transform={'rotate(' + (p.stride * 6 + p.kick * 12) + ' 0 -22)'}>
-        {[-1, 1].map(side => <path key={side}
-          d={'M' + side * 9 + ' -39l' + (side * 9 - p.stride * 6) + ' 9l' + side * 7 + ' ' + (-4 - stretch)}
-          fill="none" stroke="#f2b080" strokeWidth="6" strokeLinecap="round" />)}
-        <path d="M-12-22L-10-35L-18-31L-22-38L-9-46L6-46L18-39L15-31L10-33L9-22Z"
-          fill={kit} stroke="#102938" strokeWidth="1.6" />
-        <path d="M-8-45L3-24H9L-2-45Z" fill="white" opacity=".32" />
-        <circle cx="-2" cy="-52" r="8" fill="#e6a47a" />
-        <path d="M-12-54L-9-63L-6-61L-1-66L0-62L10-63L6-51L1-48L-8-50Z" fill="#12263a" />
-        <text x="0" y="-28" fill="#06213a" fontSize="14" fontWeight="900" textAnchor="middle">{p.shirt}</text>
-      </g>
-    </g>
-  </g>
-}
+import { Athlete } from './PlayerFigure'
+export { Athlete } from './PlayerFigure'
 
 function run(m: Motion, shirt: number) {
   const family = actionFamily(m.id.split('@')[0])
@@ -68,10 +34,16 @@ export function Players({ motion, press, penalty }: { motion?: Motion; press?: b
     const kick = shirt === 10 ? Math.sin(Math.min(1, t * 2.2) * Math.PI) : 0
     const number = shirtNumber(kit, shirt)
     const shift = press && shirt === 4 ? -55 : 0
-    return { x: x + dx + shift, y: y + dy, angle, stride, kick, shirt: number, slot: shirt, color: kit.color, rival: shirt === 1 || shirt === 4 || shirt === 5 }
+    return { x: x + dx + shift, y: y + dy, angle, stride, kick, shirt: number, slot: shirt, color: uniform(kit, shirt), keeper: shirt === 1, rival: shirt === 1 || shirt === 4 || shirt === 5 }
   })
   return players.sort((a, b) => a.y - b.y).map(pose =>
     <g key={pose.slot} className={motion ? '' : runClass(pose.slot)}><Athlete pose={pose} /></g>)
+}
+
+function uniform(kit: ReturnType<typeof useKit>, slot: number) {
+  if (slot === 1) return '#ff7d16'
+  if (slot === 4 || slot === 5) return kit.opponent
+  return kit.color
 }
 
 function shirtNumber(kit: ReturnType<typeof useKit>, slot: number) {

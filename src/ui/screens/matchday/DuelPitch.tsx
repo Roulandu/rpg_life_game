@@ -1,12 +1,13 @@
+import { PassRead } from './PassRead'
 import { ShotRead } from './ShotRead'
-import stadium from './grandstand.webp'
+import { PitchGrass } from './PitchGrass'
 import { AerialRead } from './AerialRead'
 import { KeeperRead } from './KeeperRead'
 import { isDistribution } from './DuelReplay'
 import { GoalLine, BackLine, backLine } from './ReadPlay'
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { Players, type Motion } from './DuelPlayers'
-import { supportArrives, liveShot, controlWindow, actionFamily, touchTarget, type KeyMoment, type KeyMomentOption } from '../../../domain'
+import { lanePass, supportArrives, liveShot, controlWindow, actionFamily, touchTarget, type KeyMoment, type KeyMomentOption } from '../../../domain'
 
 type Point = { x: number; y: number }
 type Props = { moment: KeyMoment; option: KeyMomentOption; awake: boolean; submit: (id: string) => void }
@@ -16,17 +17,13 @@ function encounter(penalty?: boolean, solo?: boolean) {
   if (penalty) return '点球对决'
 }
 
-export function Ground({ motion, keeper, press, defense, penalty, solo, support }: { support?: boolean;  solo?: boolean; penalty?: boolean; defense?: boolean; motion?: Motion; keeper?: boolean; press?: boolean }) {
+export function Ground({ motion, outlet, keeper, press, defense, penalty, solo, support }: { outlet?: number; support?: boolean; solo?: boolean; penalty?: boolean; defense?: boolean; motion?: Motion; keeper?: boolean; press?: boolean }) {
+  if (keeper && (outlet || isDistribution(motion?.id ?? ''))) return <GoalLine motion={motion} outletX={outlet} />
   if (defense) return <BackLine motion={motion} />
   if (keeper) return <GoalLine motion={motion} />
   const duel = encounter(penalty, solo)
   return <>
-    <rect width="500" height="310" fill="#102738" />
-    <path d="M0 14L250 32L500 14V77H0Z" fill="#204258" />
-    <path d="M0 30L250 46L500 30M0 43L250 56L500 43" stroke="#a5dcf0" strokeDasharray="2 5 7 4" strokeWidth="4" opacity=".6" />
-    <image href={stadium} width="500" height="67" preserveAspectRatio="xMidYMid slice"/>
-    <rect y="65" width="500" height="245" fill="#147057" />
-    {[0, 1, 2, 3].map(i => <path key={i} d={'M' + (95 + i * 90) + ' 65h45l' + (i - 1) * 72 + ' 245h-117Z'} fill="#208363" />)}
+    <PitchGrass />
     <g fill="none" stroke="#dcfff8" strokeWidth="2" opacity=".8">
       <path d="M0 67H500M94 67L15 178H485L406 67M162 67L135 105H365L338 67M186 178Q250 219 314 178" />
       <path d="M180 67V27H320V67" strokeWidth="5" />
@@ -35,7 +32,7 @@ export function Ground({ motion, keeper, press, defense, penalty, solo, support 
     <g aria-label={support ? '横传接应与回追防守' : duel}>
       <Players motion={motion} press={press} penalty={!!duel && !support} />
     </g>
-    {!motion && <path d="M236 197H262L249 208Z" fill="#dbff50" />}
+    {!motion && <path d="M236 156H262L249 167Z" fill="#dbff50" />}
     {!motion && <circle cx="270" cy="269" r="8" fill="white" stroke="#183748" strokeWidth="2" />}
   </>
 }
@@ -73,6 +70,7 @@ export function DuelPitch(props: Props) {
   if (moment.kind === 'headerDuel' && !moment.sequence?.length) {
     return <AerialRead key={option.id} moment={moment} id={option.id} awake={awake} submit={submit} />
   }
+  if (lanePass(moment, option.id)) return <PassRead key={option.id} moment={moment} id={option.id} awake={awake} submit={submit} />
   if (liveShot(moment, option.id)) return <ShotRead key={option.id} moment={moment} id={option.id} awake={awake} submit={submit} />
   if (needsRead(moment, option.id)) {
     return <KeeperRead punch={option.labelZh === '双拳击出'} key={option.id} moment={moment} id={option.id} awake={awake} submit={submit} />
@@ -80,9 +78,15 @@ export function DuelPitch(props: Props) {
   return <AimPitch {...props} />
 }
 
+function passGuide(keeper: boolean, id: string, x: number) {
+  const pass = isDistribution(id)
+  return { outlet: pass ? x * 5 : undefined, show: !keeper || pass }
+}
+
 function AimPitch({ moment, option, awake, submit }: Props) {
   const keeper = moment.duel?.field?.role === 'GK'
   const t = touchTarget(moment, option.id)
+  const guide = passGuide(keeper,option.id,t.x)
   const [cursor, move] = useState({ x: 50, y: 86 })
   const w = controlWindow(moment, option.id)
   const [advanced, expand] = useState(false)
@@ -115,8 +119,8 @@ function AimPitch({ moment, option, awake, submit }: Props) {
         hold(undefined)
       }}
       onClick={release} onTouchEnd={release}>
-      <Ground support={supportArrives(moment, option.id)} solo={moment.kind === 'oneOnOne'} penalty={moment.kind === 'penalty'} defense={backLine(moment)} keeper={keeper} press={moment.pressureRead} />
-      {!keeper && <Lanes target={t} id={option.id} bend={advanced ? settings[2] - 50 : 0} />}
+      <Ground outlet={guide.outlet} support={supportArrives(moment, option.id)} solo={moment.kind === 'oneOnOne'} penalty={moment.kind === 'penalty'} defense={backLine(moment)} keeper={keeper} press={moment.pressureRead} />
+      {guide.show && <Lanes target={t} id={option.id} bend={advanced ? settings[2] - 50 : 0} />}
       <g stroke={color} fill={color}>
         <circle cx={t.x * 5} cy={t.y * 3.1} r={t.radius * 5} fillOpacity=".22" strokeWidth="3" />
         <circle cx={t.x * 5} cy={t.y * 3.1} r="5" />

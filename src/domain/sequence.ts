@@ -172,7 +172,8 @@ function optionFor(m: KeyMoment, move: Move, step: number): KeyMomentOption {
 
 function stepRoll(m: KeyMoment, index: number) {
   if (!index) return m.roll
-  const seedId = m.id.startsWith('km:read:') ? m.id.replace('km:read:', 'km:').replace(/:\d+$/, '') : m.id
+  const id = m.id.replace(':lanes:', ':')
+  const seedId = id.startsWith('km:read:') ? id.replace('km:read:', 'km:').replace(/:\d+$/, '') : id
   return createRng(Math.round(m.roll * 10000), 'sequence', seedId, m.minute, index).next()
 }
 

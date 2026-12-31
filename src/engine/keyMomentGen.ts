@@ -48,7 +48,7 @@ function kindPool(player: Player): KeyMomentKind[] {
 }
 
 function momentId(p: Player, kind: KeyMomentKind, index: number, minute: number) {
-  const id = p.id + ':' + index
+  const id = 'lanes:' + p.id + ':' + index
   if (kind === 'save' || (kind === 'duel' && positionGroup(p.position) === 'DEF')) {
     return 'km:defense:retry:' + id + ':' + minute
   }
