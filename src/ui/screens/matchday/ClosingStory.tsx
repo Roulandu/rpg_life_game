@@ -1,3 +1,4 @@
+import {actionTitle} from './ActionTitle'
 import {twoSteps} from './ReadWindow'
 import { useState } from 'react'
 import type { KeyMoment, MatchReport } from '../../../domain'
@@ -38,7 +39,7 @@ export function ClosingStory({ match }: {match:MatchReport}) {
     <div className="px-3 pb-3">
       <p className="text-sm font-bold leading-6" aria-live="polite">{selected.outcome!.textZh}</p>
       <details key={selected.id}><summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold text-lime-200">
-        ▶　回看 {selected.minute}′ · {selected.titleZh}</summary>
+        ▶　回看 {selected.minute}′ · {actionTitle(selected)}</summary>
         <div className="reel-frame"><DuelReplay moment={selected}/></div>
       </details>
       <Rehearse key={'practice'+selected.id} moment={selected}/>

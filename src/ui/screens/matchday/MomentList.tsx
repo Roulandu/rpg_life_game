@@ -1,3 +1,4 @@
+import {actionTitle} from './ActionTitle'
 import { CheckCircle2, XCircle } from 'lucide-react'
 import type { KeyMoment } from '../../../domain'
 import clsx from 'clsx'
@@ -27,7 +28,7 @@ function MomentRow({ moment }: { moment: KeyMoment }) {
       )}
       <div className="min-w-0">
         <p className="text-[10px] text-dim">
-          {moment.minute}&apos; · {moment.titleZh}
+          {moment.minute}&apos; · {actionTitle(moment)}
         </p>
         <p className="mt-0.5 text-[11px] leading-relaxed text-text">{moment.outcome?.textZh}</p>
       </div>
