@@ -1,3 +1,4 @@
+import { PitchTargets } from './PitchTargets'
 import { PitchGrass } from './PitchGrass'
 import { Play } from './KeeperScenarios'
 import { CrossFlight } from './AerialRead'
@@ -88,14 +89,6 @@ function crossSide(moment: KeyMoment) {
   return moment.minute % 2 ? 1 : -1
 }
 
-function usePartner() {
-  return useGameStore(s => s.world?.players[s.world.office?.pitch?.partner ?? '']?.nameZh)
-}
-
-function passSide(target?: { x: number }) {
-  return target && target.x > 50 ? { left: '82%', top: '60%' } : { left: '28%', top: '34%' }
-}
-
 function FieldPreview({ moment, children }: { moment: KeyMoment; children: import('react').ReactNode }) {
   const scene = saveScene(moment)
   if (scene === 'close') return children
@@ -107,25 +100,18 @@ export function ReadPlay({ moment, options, aim }: {
   moment: KeyMoment; options?: KeyMomentOption[]; aim?: (id: string) => void
 }) {
   const route = options?.find(o => o.id === 'seq:1:' + moment.plan)
-  const mate = usePartner()
   if (moment.kind === 'headerDuel') return <CrossFlight end={aerialEnd(moment)} stage={0.3} side={crossSide(moment)} />
   const pass = preferredPass(moment, options, route)
   const keeper = isKeeper(moment)
   const target = pass && touchTarget(moment, pass.id)
   return <div className="ink-pitch">
-    {route && <button type="button" onClick={() => aim?.(route.id)}
-      className="block min-h-11 w-full bg-lime-300 px-2 text-sm font-black text-slate-950">
-      {route.labelZh}　{moment.plan === 'link' && mate} ↗</button>}
     <div className="relative">
     <FieldPreview moment={moment}><svg role="img" aria-label={keeper ? '门线视角 · 观察跑位' : '观察跑位与防守空当'} viewBox="0 0 500 310">
       <Ground solo={moment.kind === 'oneOnOne'} penalty={moment.kind === 'penalty'} defense={backLine(moment)} keeper={keeper} press={moment.pressureRead} />
       {target && !keeper && <path d={'M270 265 Q235 192 ' + target.x * 5 + ' ' + target.y * 3.1}
         stroke="#c4ff51" strokeWidth="4" strokeDasharray="7 6" fill="none" />}
     </svg></FieldPreview>
-    {pass && aim && !keeper && <button type="button" onClick={() => aim(pass.id)}
-      style={passSide(target)}
-      className="absolute size-12 -translate-1/2 rounded-full border-2 border-lime-200 bg-lime-300/10"
-      aria-label="点选接应队友" />}</div>
+    {aim && options && <PitchTargets moment={moment} options={options} aim={aim} pass={pass} right={(target?.x??0)>50}/>}</div>
   </div>
 }
 

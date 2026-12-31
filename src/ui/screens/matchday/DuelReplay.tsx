@@ -1,3 +1,4 @@
+import {MarkReplay} from './Backpedal'
 import { jumpWindow } from './AerialRead'
 import { controlWindow } from '../../../domain'
 import { SidelineReplay } from './Touchline'
@@ -93,6 +94,7 @@ export function DuelReplay({ moment }: { moment: KeyMoment }) {
 function StepReplay({ moment }: { moment: KeyMoment }) {
   const last = moment.sequence?.at(-1) ?? strikeInput(moment)
   if (parseTouch(last)?.advanced) {
+    if (last.includes(':jockey@')) return <MarkReplay moment={moment} id={last}/>
     const scene=animatedStep(moment,last)
     if (scene) return scene
   }

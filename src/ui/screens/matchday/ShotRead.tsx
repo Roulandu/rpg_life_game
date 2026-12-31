@@ -107,13 +107,14 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
   const [power, change] = useState(/:(panenka|lob)$/.test(id) ? 52 : 77)
   const [released, freeze] = useState<number>()
   const [paused,pause] = useState(false)
+  const [assist,guide]=useState(false)
   const beat = released ?? (reduce || paused ? manual : phase)
   const keeper = keeperPose(moment, beat)
   function shoot({ x, y }: Target) {
     submit(id + '@' + [x,y,power,beat,50].join(',') + (awake ? '!' : ''))
   }
   return <section aria-label="射门对决" className="my-2">
-    <Watch keeper={keeper} id={id} beat={beat} style={style} live={isLive(moment,reduce,paused)}/>
+    <Watch keeper={keeper} id={id} beat={beat} style={style} live={isLive(moment,reduce,paused,assist)}/>
     <svg viewBox="0 0 500 280" className="w-full touch-none rounded-xl" aria-label="拖动射门，松手出脚"
       onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); freeze(beat); move(locate(e)) }}
       onPointerMove={e => { if (e.buttons) move(locate(e)) }} onPointerCancel={() => {freeze(undefined);move(undefined)}}
@@ -132,11 +133,21 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
       {reduce || paused ? <input type="range" aria-label="出脚时机" value={manual} className="min-w-0 flex-1" onChange={e=>adjust(+e.target.value)}/>
         : <span className="text-xs">按住球，拖向球门后松手。也能直接选方向。</span>}
     </div>
+    <Help moment={moment} paused={paused} reduce={reduce} assist={assist} guide={guide}/>
     <FinishButtons id={id} style={style} beat={beat} freeze={freeze} shoot={shoot}/>
   </section>
 }
 
-function isLive(m:KeyMoment,reduce:boolean|undefined,paused:boolean) {
+function Help({moment,paused,reduce,assist,guide}:{
+  moment:KeyMoment;paused:boolean;reduce?:boolean;assist:boolean;guide:(value:boolean)=>void
+}) {
+  if(!moment.id.includes(':wing:') || !(paused||reduce)) return null
+  return <button aria-pressed={assist} className="btn-ghost min-h-11 text-xs"
+    onClick={()=>guide(!assist)}>{assist?'关闭提示':'辅助提示'}</button>
+}
+
+function isLive(m:KeyMoment,reduce:boolean|undefined,paused:boolean,assist:boolean) {
+  if(m.id.includes(':wing:'))return !assist || (!reduce&&!paused)
   return !reduce && !paused && m.id.includes(':rushline:')
 }
 

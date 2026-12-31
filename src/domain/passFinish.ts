@@ -14,8 +14,12 @@ export function teammateShot(m:KeyMoment,o:KeyMomentOption,beat:number) {
     moraleOnSuccess:goal?o.moraleOnSuccess:1}
 }
 
-export function passReceiver(report:MatchReport,side:MatchSide,partner?:string) {
+export function passReceiver(report:MatchReport,side:MatchSide,partner?:string,right=false) {
   const candidates=report.lineups?.[side].filter(p=>!p.isUser && p.position!=='GK') ?? []
-  return candidates.find(p=>p.id===partner) ?? candidates.find(p=>positionGroup(p.position)==='FWD') ??
+  const first=candidates.find(p=>p.id===partner) ?? candidates.find(p=>positionGroup(p.position)==='FWD') ??
     candidates.find(p=>positionGroup(p.position)==='MID') ?? candidates[0]
+  if (!right) return first
+  const other=candidates.filter(p=>p!==first)
+  return other.find(p=>positionGroup(p.position)==='FWD') ??
+    other.find(p=>positionGroup(p.position)==='MID') ?? other[0]
 }

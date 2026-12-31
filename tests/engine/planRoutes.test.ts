@@ -214,3 +214,12 @@ it('落选后队内加试必须亲自读对两次球路，旧题、重复、伤�
   expect(careerAction(w, action)).toBeNull()
   expect(audition(w)).toBeUndefined()
 })
+
+
+it('只剩解围时合围约定顺延到可亲自迎击的回合',()=>{
+  const {w,r,m}=setup('CB','link')
+  r.keyMoments=[{...m,id:'km:lanes:exit:craft:rushline:tempo:finish:wing:2',kind:'clearance',plan:undefined,sequence:[]}]
+  preparePlan(w,r)
+  expect(r.keyMoments[0].plan).toBeUndefined()
+  expect(w.office!.pitch!.route).toBe('link')
+})

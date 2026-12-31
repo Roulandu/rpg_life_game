@@ -18,3 +18,14 @@ it('只有新回合手操传入空当才分开计算队友射门，历史回合�
   expect(run(fresh,false).line).toContain('门将扑出')
   expect(run(fresh,true).line).not.toContain('门将扑出')
 })
+import {passReceiver} from '../../src/domain/passFinish'
+import {playToKeyMoments} from '../fixtures/matchday'
+
+it('两个接应点使用不同在场球员，只有一名候选时不让他同时在两翼跑动',()=>{
+  const {world:w,report:r}=playToKeyMoments()
+  const side=w.clubId===r.homeId?'home':'away'
+  const first=passReceiver(r,side)!
+  expect(passReceiver(r,side,first.id,true)?.id).not.toBe(first.id)
+  r.lineups![side]=r.lineups![side].filter(p=>p.id===first.id || p.position==='GK' || p.isUser)
+  expect(passReceiver(r,side,first.id,true)).toBeUndefined()
+})

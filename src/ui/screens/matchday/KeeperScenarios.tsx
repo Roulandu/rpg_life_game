@@ -1,3 +1,4 @@
+import { Timing } from './AerialRead'
 import { PitchGesture } from './PitchGesture'
 import { ContactRing, useReadClock } from './ContactRing'
 import { useState } from 'react'
@@ -20,9 +21,9 @@ function Arena() {
 
 export function Play({ cross, side, advance, lean, clock }: { clock?: {delta:number; margin:number}; cross: boolean; side: number; advance: number; lean: number }) {
   const kit = useKit()
-  const t = Math.min(1.35, advance)
+  const t = advance>1 ? 1+.26*(1-Math.exp(-(advance-1)*3)) : advance
   const x = cross ? 250 + side * (208 - t * 132) : 250 + side * 76 * t * t
-  const y = cross ? 105 + 49 * t - Math.sin(Math.PI * t) * 93 : 91 + t * 70
+  const y = cross ? Math.round(105 + 49 * t - Math.sin(Math.PI * t) * 93) : 91 + t * 70
   const chase = Math.min(1, t)
   return <svg viewBox="0 0 500 260" className="w-full rounded-xl" role="img" aria-label={cross ? '传中落点' : '单刀趟球'}>
     <Arena />
@@ -34,9 +35,10 @@ export function Play({ cross, side, advance, lean, clock }: { clock?: {delta:num
       angle: side * chase * 16, stride: Math.sin(chase * 11), kick: chase * .48, rival: true, shirt: 9 }}/>
     <Athlete pose={{ x: 250 + lean * 48, y: 234, angle: lean * 22, stride: .8,
       kick: 0, rival: false, color: kit.color, shirt: kit.number }}/>
+    {cross && <path d={'M'+x+' 163V'+y} stroke="#f7ffaf" strokeDasharray="3 5" strokeWidth="2"/>}
     <ellipse cx={x} cy={cross ? 163 : y+8} rx="13" ry="4" fill="#092d35" opacity=".5"/>
     {clock && <g transform={'translate('+x+' '+y+')'}><ContactRing {...clock}/></g>}
-    <circle cx={x} cy={y} r="11" fill="white" stroke="#0d2035" strokeWidth="3"/>
+    <circle aria-label={cross?'传中来球':'单刀来球'} cx={x} cy={y} r="11" fill="white" stroke="#0d2035" strokeWidth="3"/>
     <circle cx={x} cy={y} r="4" fill="#0d2035"/>
   </svg>
 }
@@ -57,6 +59,7 @@ export function KeeperScenarios({ moment, id, phase, reduce, awake, submit, punc
     <PitchGesture commit={right=>go(right?1:-1)} track={set}>
       <Play clock={real?undefined:{delta:time-timing,margin:radius+3}} cross={cross} side={side} advance={time/timing} lean={lean} />
     </PitchGesture>
+    <Timing beat={time} timing={timing} margin={radius+3} verb="出击"/>
     {controls}
     <div className="mt-2 grid grid-cols-[1fr_1.4fr_1fr] gap-1">
       <button aria-pressed={lean < 0} className="btn-secondary min-h-12 aria-pressed:bg-teal/20" onClick={() => set(-1)}>左移</button>

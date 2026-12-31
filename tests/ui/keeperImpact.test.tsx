@@ -24,3 +24,12 @@ it('普通射门先读重心，辅助才提示角度，挑射可看出击距离'
   expect(screen.getByLabelText('门将出击深度')).toBeVisible()
   expect(screen.getByText(/挑射吊门/)).toBeVisible()
 })
+it('新回合手操定格只看动作，明确开启辅助才提示射门方向',()=>{
+  const m:KeyMoment={...academyTrial(1,'ice',false),id:'km:read:carry:lanes:craft:rushline:tempo:finish:wing:1',kind:'oneOnOne'}
+  render(<ShotRead moment={m} id="kick:1:shoot" awake={false} submit={vi.fn()}/>)
+  fireEvent.click(screen.getByRole('button',{name:'定格瞄准'}))
+  fireEvent.change(screen.getByLabelText('出脚时机'),{target:{value:90}})
+  expect(screen.queryByText(/现在出脚 · 打/)).toBeNull()
+  fireEvent.click(screen.getByRole('button',{name:'辅助提示'}))
+  expect(screen.getByText(/现在出脚 · 打/)).toBeVisible()
+})

@@ -1,3 +1,4 @@
+import { Timing } from './AerialRead'
 import { PitchGesture } from './PitchGesture'
 import { useReadClock } from './ContactRing'
 import { useEffect, useState } from 'react'
@@ -50,6 +51,7 @@ export function KeeperRead({ moment, id, awake, submit, punch }: Props) {
     <PitchGesture commit={right=>dive(right?70:30)}>
       <KickCloseup delta={real?undefined:t-timing} blind={real} margin={radius+3} defense={defense} turn={turn} direction={direction} hit={hit} />
     </PitchGesture>
+    <Timing beat={t} timing={timing} margin={radius+3} verb={defense?'出脚':'扑救'}/>
     {controls}
     {!real && <p className={'my-2 text-center text-sm font-bold ' + (hit ? 'text-accent' : 'text-muted')}>{phaseText(hit, defense, t < timing)}</p>}
     <div className="grid grid-cols-2 gap-2">

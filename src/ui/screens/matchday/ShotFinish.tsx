@@ -4,12 +4,12 @@ import { useKit } from './ReadPlay'
 import { PitchGrass } from './PitchGrass'
 import { Athlete } from './PlayerFigure'
 
-export function useReceiver() {
+export function useReceiver(right=false) {
   return useGameStore(s=>{
     const w=s.world
     const r=w?.lastMatch
     if(!w || !r) return
-    return passReceiver(r,r.homeId===w.clubId?'home':'away',w.office?.pitch?.partner)
+    return passReceiver(r,r.homeId===w.clubId?'home':'away',w.office?.pitch?.partner,right)
   })
 }
 
@@ -22,10 +22,14 @@ function Net({stretch}:{stretch:number}) {
   </g>
 }
 
-export function ShotFinish({id,goal,time}:{id:string;goal:boolean;time:number}) {
+function receiverName(mate:ReturnType<typeof useReceiver>) {
+  return mate && (mate.nameZh??mate.name)+' · '+mate.number+' 号　'
+}
+
+export function ShotFinish({id,goal,time,wing}:{id:string;goal:boolean;time:number;wing:boolean}) {
   const kit=useKit()
-  const mate=useReceiver()
   const side=parseTouch(id)!.x<50?-1:1
+  const mate=useReceiver(wing && side>0)
   const shooter=250+side*117
   const t=Math.min(1,Math.max(0,(time-.12)*1.26))
   const dive=Math.min(1,t*(goal?.52:1.35))
@@ -43,7 +47,7 @@ export function ShotFinish({id,goal,time}:{id:string;goal:boolean;time:number}) 
       <circle cx={x} cy={y} r={12-5*t} fill="white" stroke="#091729" strokeWidth="3"/>
     </svg>
     <figcaption className="text-sm text-lime-200 font-bold p-2 text-center">
-      {mate && (mate.nameZh??mate.name)+' · '+mate.number+' 号　'}{goal?'队友破门 · 记助攻':'门将扑出 · 传球成功'}
+      {receiverName(mate)}{goal?'队友破门 · 记助攻':'门将扑出 · 传球成功'}
     </figcaption>
   </figure>
 }

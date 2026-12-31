@@ -1,3 +1,4 @@
+export {markLine,gradeLine} from './marking'
 export { matchImpact } from './matchImpact'
 export {
   ARCHETYPE_LABELS,

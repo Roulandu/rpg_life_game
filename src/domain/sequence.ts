@@ -134,6 +134,11 @@ function specialStage(m: KeyMoment, stage: Stage) {
   return aerialChoices(m,stage)
 }
 
+function duelActions(m:KeyMoment,extra:Move[]) {
+  if(m.id.includes(':track:'))extra.push(['jockey','侧身卡位',.68,'counter','press','将对手挤到边路','被对手内切'])
+  extra.push(['slide','滑铲截球',.56,'counter','press','铲下脚边球','被对手扣过'])
+}
+
 function available(m: KeyMoment, stage: Stage) {
   const situational=specialStage(m,stage)
   if (situational) return situational
@@ -141,7 +146,7 @@ function available(m: KeyMoment, stage: Stage) {
   if (!field) return moves[stage]
   const extra = [...planMove(m, stage), ...(field.fitness >= 35 ? special(m, stage) : [])]
   if (stage==='defend' && m.kind==='duel' && m.id.includes(':craft:')) {
-    extra.push(['slide','滑铲截球',.56,'counter','press','铲下脚边球','被对手扣过'])
+    duelActions(m,extra)
   }
   if (stage !== 'attack') return [...moves[stage], ...extra]
   const arc = field.technique && field.fitness >= 35 && !field.style
@@ -213,7 +218,7 @@ function optionFor(m: KeyMoment, move: Move, step: number): KeyMomentOption {
 
 function stepRoll(m: KeyMoment, index: number) {
   if (!index) return m.roll
-  const id = m.id.replace(':finish:',':').replace(':tempo:',':').replace(':rushline:',':').replace(':carry:',':').replace(':craft:',':').replace(':lanes:', ':').replace(':exit:', ':')
+  const id = m.id.replace(':track:',':').replace(':wing:',':').replace(':finish:',':').replace(':tempo:',':').replace(':rushline:',':').replace(':carry:',':').replace(':craft:',':').replace(':lanes:', ':').replace(':exit:', ':')
   const seedId = id.startsWith('km:read:') ? id.replace('km:read:', 'km:').replace(/:\d+$/, '') : id
   return createRng(Math.round(m.roll * 10000), 'sequence', seedId, m.minute, index).next()
 }

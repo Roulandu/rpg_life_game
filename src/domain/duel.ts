@@ -1,3 +1,4 @@
+import {jockeyResult} from './marking'
 import { carriesBall, dribbleResult } from './footwork'
 import { distribute, keeperOutlet } from './keeperOutlet'
 import { sidelineResult, clearanceAction, longClearance } from './clearance'
@@ -206,6 +207,7 @@ function fieldResult(m: KeyMoment, base: KeyMomentOption, id: string, aim: Touch
 }
 
 function fieldAction(m: KeyMoment, o: KeyMomentOption, id: string, aim: Touch, quality: number) {
+  if (o.id.endsWith(':jockey')) return jockeyResult(m,o,id)
   if (aim.curve!==50 && carriesBall(m,o.id)) return dribbleResult(m,o,id,aim)
   if (keeperOutlet(m,o.id)) return distribute(m,o,id,aim)
   if (clearanceAction(m,o.id)==='sideline') return sidelineResult(m,o,id,aim)

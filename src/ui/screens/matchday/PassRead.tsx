@@ -1,5 +1,5 @@
 import { useState, type PointerEvent } from 'react'
-import { ShotFinish } from './ShotFinish'
+import { ShotFinish,useReceiver } from './ShotFinish'
 import { sequenceView, finalBall, passLane, parseTouch, type KeyMoment } from '../../../domain'
 import { useKit } from './ReadPlay'
 import { useWindup } from './KeeperRead'
@@ -13,19 +13,20 @@ const green = '#e1ff5b'
 const red = '#ff624f'
 
 function Runner({ side, blocked, progress }: { side: number; blocked: boolean; progress: number }) {
+  const player=useReceiver(side>0)
   const kit = useKit()
   const x = 250 + side * (96 + 34 * progress)
   const y = 150 - 37 * progress
   const color = blocked ? red : green
-  return <>
+  return <g aria-label={side<0?'左路接应':'右路接应'}>
     <path d={'M250 265L' + x + ' ' + y} stroke={color} strokeDasharray="8 6" strokeWidth="5" opacity=".95"/>
     <ellipse cx={x} cy={y} rx="35" ry="11" fill={color} fillOpacity=".26" stroke={color} strokeWidth="3"/>
-    <Athlete pose={{x,y,angle:side*7,stride:Math.sin(progress*17),kick:0,shirt:side<0 ? kit.mate ?? 11 : 8,color:kit.color,rival:false}}/>
+    <Athlete pose={{x,y,angle:side*7,stride:Math.sin(progress*17),kick:0,shirt:player?.number??(side<0 ? kit.mate ?? 11 : 8),color:kit.color,rival:false}}/>
     <g transform={'translate(' + (x + side * 38) + ' ' + (y - 24) + ')'}>
       <rect x="-28" y="-14" width="56" height="27" rx="4" fill="#071c31" stroke={color} strokeWidth="2"/>
       <text y="6" textAnchor="middle" fontSize="17" fontWeight="bold" fill={color}>{blocked ? '封锁' : '空当'}</text>
     </g>
-  </>
+  </g>
 }
 
 function Scene({ moment, id, beat, t, aim }: Scene) {
@@ -86,7 +87,7 @@ export function PassReplay({ moment, id }: Action) {
   const t = useFlight()
   const last=sequenceView(moment)?.last
   const finished=last?.success && finalBall(moment,id)
-  if (finished && t>=.48) return <ShotFinish id={id} goal={!!last.option.assistOnSuccess} time={(t-.48)/.52}/>
+  if (finished && t>=.48) return <ShotFinish wing={moment.id.includes(':wing:')} id={id} goal={!!last.option.assistOnSuccess} time={(t-.48)/.52}/>
   const beat = parseTouch(id)!.timing
   const d = passLane(moment,id,beat)
   return <figure className="my-2 overflow-hidden rounded-xl bg-slate-950">

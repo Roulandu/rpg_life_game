@@ -1,3 +1,4 @@
+import { Timing } from './AerialRead'
 import { PitchGesture } from './PitchGesture'
 import { useState } from 'react'
 import { controlWindow, type KeyMoment } from '../../../domain'
@@ -55,7 +56,7 @@ export function PressTrap({moment,id,awake,submit}:Props) {
   const {phase,reduce}=useWindup(31)
   const [paused,set]=useState<number>()
   const [guided,assist]=useState(false)
-  const {timing,run}=controlWindow(moment,id)
+  const {timing,run,radius}=controlWindow(moment,id)
   const beat=paused??(reduce?50:phase)
   const pair=trapMode(moment,id)==='pair'
   function take(side:number) {
@@ -66,6 +67,7 @@ export function PressTrap({moment,id,awake,submit}:Props) {
     <PitchGesture commit={right=>take(right?70:30)}>
       <Chase phase={Math.min(1.6,beat/timing)} pair={pair} side={run==='左'?-1:1}/>
     </PitchGesture>
+    <Timing beat={beat} timing={timing} margin={radius+3} verb="出脚"/>
     <div className="flex items-center gap-2">
       {!reduce && <button className="btn-ghost min-h-11 shrink-0" onClick={()=>{assist(true);set(paused==null?beat:undefined)}}>{paused==null?'定格读球':'恢复跑动'}</button>}
       {(reduce || paused!=null) && <input type="range" aria-label="回看跑动" className="min-w-0 flex-1" value={beat} onChange={e=>set(+e.target.value)}/>}

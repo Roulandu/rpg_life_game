@@ -1,3 +1,4 @@
+import {saveSceneIndex,spaceClearances} from './saveVariety'
 import { moveById, optionsInPlay, positionGroup } from '../domain'
 import type { KeyMoment, KeyMomentKind, KeyMomentOption, Player, WorldState } from '../domain'
 import type { Rng } from '../lib'
@@ -48,10 +49,11 @@ function kindPool(player: Player): KeyMomentKind[] {
 }
 
 function momentId(p: Player, kind: KeyMomentKind, index: number, minute: number) {
-  const id = 'lanes:craft:rushline:tempo:finish:' + p.id + ':' + index
-  if (kind === 'clearance') return 'km:lanes:exit:craft:rushline:tempo:finish:' + p.id + ':' + index
+  const id = 'lanes:craft:rushline:tempo:finish:wing:' + p.id + ':' + index
+  if (kind === 'clearance') return 'km:lanes:exit:craft:rushline:tempo:finish:wing:' + p.id + ':' + index
   if (kind === 'save' || (kind === 'duel' && positionGroup(p.position) === 'DEF')) {
-    return 'km:defense:retry:' + id + ':' + minute
+    const defense=kind==='duel'?'track:':''
+    return 'km:defense:retry:' + defense + id + ':' + minute
   }
   if (['FWD','MID'].includes(positionGroup(p.position))) return 'km:read:carry:' + id + ':' + minute
   return 'km:' + id
@@ -69,7 +71,9 @@ export interface KeyMomentRequest {
   rng: Rng
   minutes: number
   isHome: boolean
+  defendPlan?: boolean
   previousKinds?: KeyMomentKind[]
+  previousSaves?: KeyMoment[]
   previousSave?: KeyMoment
   startMinute?: number
   opponents?: OpponentPair | null
@@ -83,6 +87,12 @@ function avoidRepeat(pool:KeyMomentKind[],count:number,previous?:KeyMomentKind[]
   if (swap>0) [pool[0],pool[swap]]=[pool[swap],pool[0]]
 }
 
+function applyRehearsal(pool:KeyMomentKind[],request:KeyMomentRequest) {
+  if (!request.defendPlan || positionGroup(request.player.position)!=='DEF') return
+  const i=pool.indexOf('duel')
+  if (i>=2) [pool[1],pool[i]]=[pool[i],pool[1]]
+}
+
 export function generateKeyMoments(request: KeyMomentRequest): KeyMoment[] {
   const { player, rng, minutes, isHome, startMinute = 0, opponents = null, psychBonus = 0 } = request
   if (minutes <= 0) return []
@@ -93,6 +103,8 @@ export function generateKeyMoments(request: KeyMomentRequest): KeyMoment[] {
   const count = Math.min(rng.int(5, 7), countCap(minutes))
   const pool = rng.shuffle(kindPool(player))
   if (player.position!=='GK') avoidRepeat(pool,count,request.previousKinds)
+  applyRehearsal(pool,request)
+  spaceClearances(pool)
   const moments: KeyMoment[] = []
   let lastMinute = windowStart - 1
 
@@ -119,7 +131,7 @@ export function generateKeyMoments(request: KeyMomentRequest): KeyMoment[] {
     })
   }
   setCorners(player, moments)
-  diversifySaves(moments, request.previousSave, windowStart, windowEnd)
+  diversifySaves(moments, request, windowStart, windowEnd)
   return moments
 }
 
@@ -143,7 +155,8 @@ const saves = [
   ['rush', '单刀 · 压缩角度', '对手单刀突入禁区。等他趟大，再封住去路。'],
 ]
 
-function diversifySaves(moments: KeyMoment[], previous: KeyMoment | undefined, start:number, end:number) {
+function diversifySaves(moments: KeyMoment[], request:KeyMomentRequest, start:number, end:number) {
+  const previous=request.previousSave
   const chances = moments.filter(m => m.kind === 'save')
   if (!chances.length) return
   const first = chances[0]
@@ -157,7 +170,9 @@ function diversifySaves(moments: KeyMoment[], previous: KeyMoment | undefined, s
     first.id = first.id.replace(/:\d+$/, ':' + first.minute)
   }
   chances.forEach((m, i) => {
-    const [scene, title, prompt] = saves[(i + offset) % saves.length]
+    const prior=i?chances[i-1].titleZh:previous?.titleZh
+    const ix=saveSceneIndex(request.previousSaves??[],m.minute,saves.map(row=>row[1]),i+offset,prior)
+    const [scene, title, prompt] = saves[ix]
     m.id = m.id.replace('km:defense:', 'km:defense:' + scene + ':')
     m.titleZh = title
     m.promptZh = prompt

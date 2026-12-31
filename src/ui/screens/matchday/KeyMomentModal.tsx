@@ -45,7 +45,7 @@ function ResultBody({
         </p>
       </details>
       <Rehearse key={moment.id} moment={moment}/>
-      <div role="group" aria-label={outcome.goal?'进球庆祝与继续':'回合操作'} className="result-actions">
+      <div role="group" aria-label={outcome.goal?'进球庆祝与继续':'回合操作'} data-flow={outcome.goal?'inline':'dock'} className="result-actions">
       {outcome.goal && <Celebration fixture={fixture} minute={moment.minute} />}
       <button type="button" className="btn-primary mt-2 w-full justify-center" onClick={onContinue}>
         继续比赛
