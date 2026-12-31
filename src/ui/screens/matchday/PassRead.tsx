@@ -1,3 +1,4 @@
+import {LinkCall} from './LinkCall'
 import {movePass,PassWindow,laneHint,targetHint,type Held} from './PassWindow'
 import {FieldBall} from './FieldBall'
 import {ReceiverLabel,ArcPath,route,useBend} from './CurvePass'
@@ -94,6 +95,7 @@ export function PassRead({ moment, id, awake, submit }: Props) {
       onPointerCancel={()=>hold(undefined)}
       onPointerUp={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))send(aimAt(e));hold(undefined)}}>
       <Scene moment={moment} id={id} beat={beat} guide={guide || !!held} arc={bend.arc} aim={held && held.x*5}/>
+      <LinkCall moment={moment} lane={lane}/>
     </svg>
     {reduce && <input type="range" aria-label="观察跑位" value={manual} className="w-full" onChange={e=>set(+e.target.value)}/>}
     {controls}{bend.controls}

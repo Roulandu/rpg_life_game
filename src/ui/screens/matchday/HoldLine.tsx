@@ -29,9 +29,20 @@ export function useCover({moment,id,awake,submit}:Props,{beat,timing,paused}:Tim
 
 export function ConfirmCover({side,arm}:{side:number;arm?:(side:number)=>void}){
   if(!side || !arm)return null
-  return <button className="btn-secondary min-h-11 w-full mt-1 text-xs" onClick={()=>arm(side)}>
+  return <><p className="mt-2 text-xs text-accent">恢复后亲自出手，或只把时机交给辅助</p><button className="btn-secondary min-h-11 w-full mt-1 text-xs" onClick={()=>arm(side)}>
     自动把握时机 · {side<0?'左':'右'}侧　无实时加分
-  </button>
+  </button></>
+}
+
+export function ManualMark({side,action,signal}:{side:number;action:string;signal?:string}){
+  if(!side)return null
+  return <p className="my-1 text-center text-sm font-bold text-accent">手动 · 已选{side<0?'左':'右'}侧 · {signal??'看准再按「'+action+'」'}</p>
+}
+
+export function releaseHint(hidden:boolean,delta:number,ready:boolean,action:string){
+  if(hidden)return
+  if(ready)return '现在'+action+'！'
+  return delta<0?'等来球':'等下一轮 · 保持选边'
 }
 
 function CoverButtons({side,mark,late}:{side?:number;mark:(n?:number)=>void;late:boolean}) {

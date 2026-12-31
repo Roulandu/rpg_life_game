@@ -1,7 +1,7 @@
 import {LiveInterval} from './LiveInterval'
 import {DirectionLock} from './DirectionLock'
 import {FilmCue} from './StandReaction'
-import {useCover,CoverTrace} from './HoldLine'
+import {useCover,CoverTrace,releaseHint} from './HoldLine'
 import {defendClock,readBeat} from './ReadWindow'
 import { Timing } from './AerialRead'
 import { PitchGesture } from './PitchGesture'
@@ -107,7 +107,7 @@ export function KeeperRead({ moment, id, awake, submit, punch }: Props) {
     <ReadTiming hidden={readBody(moment,hide)} t={t} timing={timing} margin={radius+3} verb={verb(defense)}/>
     <div className="flex items-center justify-between">{!cover.active && controls}{cover.controls}</div>
     {!hide && <p className={'my-2 text-center text-sm font-bold ' + (hit ? 'text-accent' : 'text-muted')}>{phaseText(hit, defense, t < timing)}</p>}
-    {!cover.active && <DirectionLock arm={side=>{cover.mark(side);toggle()}} watch={watch} take={dive} keeper={!defense}
+    {!cover.active && <DirectionLock signal={releaseHint(late,t-timing,hit,verb(defense))} arm={side=>{cover.mark(side);toggle()}} watch={watch} take={dive} keeper={!defense}
       labels={actions(defense)}/>}
   </section>
 }

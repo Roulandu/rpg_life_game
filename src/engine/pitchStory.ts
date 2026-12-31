@@ -1,3 +1,4 @@
+import {linkReply} from './linkReply'
 import { finalBall, followsPlan, parseTouch, sequenceView, matchImpact, protectsGoal, passAudition, positionGroup, plans, type CareerAction, type KeyMoment, type MatchMemory, type MatchReport, type WorldState } from '../domain'
 
 type Command = Extract<CareerAction, { type: 'controlMode' | 'gamePlan' | 'nextPlay' | 'earnMinutes' }>
@@ -98,9 +99,10 @@ function playReaction(r: MatchReport, m?: KeyMoment): MatchMemory['reaction'] {
 
 function firstResult(m?:KeyMoment) {
   const final=m?.outcome?.success
-  if (!m?.plan || !m.sequence?.length) return final
-  if (!parseTouch(m.sequence[0])?.advanced) return final
-  return sequenceView({...m,sequence:m.sequence.slice(0,1)})?.last?.success ?? final
+  if (!m?.plan) return final
+  const sequence=m.sequence ?? []
+  if(sequence.length<2 || !parseTouch(sequence[0])?.advanced)return final
+  return sequenceView({...m,sequence:sequence.slice(0,1)})?.last?.success ?? final
 }
 
 function combined(m?: KeyMoment) {
@@ -187,7 +189,7 @@ export function recordPitchStory(w: WorldState, r: MatchReport) {
 function matchResponse(w:WorldState,r:MatchReport,m:KeyMoment|undefined,memory:MatchMemory) {
   const impact = matchImpact(r)
   const opener = impact ? impact.minute+'′ '+impact.label+'，'+impact.score+'。' : ''
-  const detail=delivery(m) + followThrough(m,memory)
+  const detail=(linkReply(w,r,m) ?? delivery(m)) + followThrough(m,memory)
   const stamp=detail && m && m.minute!==impact?.minute ? m.minute+'′ ' : ''
   return [opener, stamp+detail, response(w, r, memory)].filter(Boolean).join(detail?'\n':' ')
 }
