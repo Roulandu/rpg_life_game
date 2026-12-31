@@ -1,17 +1,30 @@
-import { positionGroup, plans, type CareerAction, type KeyMoment, type MatchMemory, type MatchReport, type WorldState } from '../domain'
+import { passAudition, positionGroup, plans, type CareerAction, type KeyMoment, type MatchMemory, type MatchReport, type WorldState } from '../domain'
 
-type Command = Extract<CareerAction, { type: 'controlMode' | 'gamePlan' | 'nextPlay' }>
+type Command = Extract<CareerAction, { type: 'controlMode' | 'gamePlan' | 'nextPlay' | 'earnMinutes' }>
 
 export function setGamePlan(w: WorldState, action: Command) {
   const p = w.office?.pitch
   if (!p || w.retired) return null
+  if (action.type === 'earnMinutes') return earnMinutes(w, action)
   if (action.type === 'controlMode') return changeMode(w, action.mode)
   if (!p.trial || p.route || !Object.hasOwn(plans, action.route)) return null
   if (action.type === 'nextPlay') return nextPlay(w, action)
+  return initialRoute(w, action.route)
+}
+
+function initialRoute(w: WorldState, route: import('../domain').Route) {
+  const p = w.office!.pitch!
   if (w.lastMatch) return null
-  if (action.route === 'link' && !p.partner) return null
-  p.route = action.route
+  if (route === 'link' && !p.partner) return null
+  p.route = route
   return '首战战术 · ' + plans[p.route][0]
+}
+
+function earnMinutes(w: WorldState, action: Extract<Command, { type: 'earnMinutes' }>) {
+  const latest = w.office!.pitch!.memories[0]
+  if (latest?.match !== action.match || !passAudition(w, action.reads)) return null
+  latest.rotation = true
+  return '通过队内加试 · 下一场健康且体能达到 45，获得轮换机会'
 }
 
 function changeMode(w: WorldState, mode: 'manual' | 'assist' | 'auto') {
@@ -85,7 +98,7 @@ function combined(m?: KeyMoment) {
 
 const feedback = {
   recover: '先养伤。下一堂课留在录像室，我们把这场球再看一遍。',
-  bench: '这次没能登场。下次定名单前，看看你和同位置球员的差距。',
+  bench: '名单已经交了。明天来做三球加试，读对两次，下轮给你时间。',
   break: '从替补席改变比赛，这份表现会计入下次选人。首发还要靠你争。',
   press: '对方会盯紧你的射门。等第二个人扑过来，把球送到空当。',
   return: '你送球的时机我记住了。下次一起出场，我先斜插。',
@@ -113,16 +126,21 @@ function waiting(w: WorldState, state: MatchMemory['reaction']) {
   return prev?.next && prev.reaction === 'return'
 }
 
+function benchReply(w: WorldState) {
+  const p = w.office?.pitch
+  if (!p?.trial || p.club !== w.clubId) return '教练：“今天没上场。下轮名单，我会重新看你和同位置队友的状态。”'
+  if (waiting(w, 'bench')) return '教练：“你上次的配合和新约定我都记着。下轮健康、体能达到 45，就给你轮换时间。”'
+  return '教练：“' + feedback.bench + '”'
+}
+
 function response(w: WorldState, r: MatchReport, memory: MatchMemory) {
   const mate = present(w, r)
   const lead = judgement(memory)
   const state = memory.reaction
-  if (waiting(w, state)) {
-    return '教练：“你上次的配合和新约定我都记着。下轮健康、体能达到 45，就给你轮换时间。”'
-  }
+  if (state === 'bench') return benchReply(w)
   if (state === 'return' && !mate) return '教练说，下一次留意队友的前插。'
   const speaker = state === 'return' && mate ? mate.nameZh : w.clubs[w.clubId].coach.nameZh
-  if (memory.rotation && state === 'break') return speaker + '：“' + lead + '下次体能到 45，就给你轮换时间。首发还要再争。”'
+  if (memory.rotation && state !== 'recover') return speaker + '：“' + lead + '下次体能到 45，就给你轮换时间。首发还要再争。”'
   return speaker + '：“' + lead + (state === 'return' ? partnerReply(w) : feedback[state]) + '”'
 }
 
@@ -148,7 +166,8 @@ export function recordPitchStory(w: WorldState, r: MatchReport) {
 }
 
 function earnedRotation(r: MatchReport) {
-  return r.userPlayed && !r.userStarted && r.userGoals + r.userAssists >= 2 && (r.userRating ?? 0) >= 8
+  if (!r.userPlayed || r.userStarted) return false
+  return r.userGoals > 0 || (r.userAssists > 0 && (r.userRating ?? 0) >= 8)
 }
 
 function makeMemory(w: WorldState, r: MatchReport, m?: KeyMoment): MatchMemory {

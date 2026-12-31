@@ -1,4 +1,4 @@
-import { positionGroup } from '../domain'
+import { moveById, positionGroup } from '../domain'
 import type { KeyMoment, KeyMomentKind, KeyMomentOption, Player, WorldState } from '../domain'
 import type { Rng } from '../lib'
 import {
@@ -9,11 +9,17 @@ import {
 } from './data/keyMomentOptions'
 import type { OpponentPair } from './data/scoreChance'
 
+function deliversSetPieces(player: Player) {
+  if (player.attributes.passing >= 60) return true
+  return player.moves?.some(m => m.level > 0 && moveById(m.moveId)?.targets.some(t => /^(cross|freeKick):/.test(t)))
+}
+
 function kindPool(player: Player): KeyMomentKind[] {
   switch (positionGroup(player.position)) {
     case 'GK':
       return ['save', 'save', 'clearance', 'save']
     case 'DEF':
+      if (player.position === 'CB' && !deliversSetPieces(player)) return ['duel', 'clearance', 'headerDuel', 'duel', 'clearance', 'duel', 'headerDuel']
       return ['duel', 'duel', 'clearance', 'headerDuel', 'clearance', 'cross', 'freeKick']
     case 'MID':
       return [
@@ -39,6 +45,14 @@ function kindPool(player: Player): KeyMomentKind[] {
         'cross',
       ]
   }
+}
+
+function momentId(p: Player, kind: KeyMomentKind, index: number, minute: number) {
+  const id = p.id + ':' + index
+  if (kind === 'save' || (kind === 'duel' && positionGroup(p.position) === 'DEF')) {
+    return 'km:defense:' + id + ':' + minute
+  }
+  return 'km:' + id
 }
 
 function countCap(minutes: number): number {
@@ -82,7 +96,7 @@ export function generateKeyMoments(request: KeyMomentRequest): KeyMoment[] {
     const options = optionsFor(kind, { player, isHome, opponents, psychBonus, signature: request.signature })
     const safest = [...options].sort((a, b) => b.successChance - a.successChance)[0] as KeyMomentOption
     moments.push({
-      id: `km:${player.id}:${index}`,
+      id: momentId(player, kind, index, minute),
       minute,
       kind,
       titleZh: KIND_TITLES[kind],

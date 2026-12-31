@@ -60,3 +60,20 @@ it('防守头球明确解围方向，避免套用进攻描述', () => {
   m.kind = 'headerDuel'
   expect(outcomeText(m, { ...m.options[0], id: 'clearHeader@31,57' }, true, '林远')).toContain('顶出禁区')
 })
+
+it('回归: 扑救失败但没进球时说清结果，不能臆断起跳慢', () => {
+  const m = academyTrial(0, 'shield', true)
+  m.kind = 'save'
+  const line = outcomeText(m, m.options[0], false, '林远')
+  expect(line).not.toContain('慢了')
+  expect(line).toContain('偏出')
+})
+
+it('中后卫以保护禁区为主，门将首轮预判启用新判定', () => {
+  const { w, f } = kickoff('CB')
+  const r = startUserMatch(w, f)
+  expect(r.keyMoments!.every(k => ['duel', 'headerDuel', 'clearance'].includes(k.kind))).toBe(true)
+  const keeper = kickoff('GK')
+  const saves = startUserMatch(keeper.w, keeper.f).keyMoments!.filter(k => k.kind === 'save')
+  expect(saves[0].id).toMatch(/^km:defense:/)
+})

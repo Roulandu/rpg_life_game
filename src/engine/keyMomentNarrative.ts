@@ -37,7 +37,7 @@ const OUTCOME_TEXTS: Record<string, OutcomeVariant> = {
   },
   save: {
     success: '{player} 把对手的射门挡出底线！',
-    fail: '{player} 判断慢了半拍，球从手边飞过。',
+    fail: '球越过了 {player} 的手套，擦着立柱偏出底线。',
   },
   'clearance:calm': {
     success: '{player} 冷静地把球传出危险区域。',

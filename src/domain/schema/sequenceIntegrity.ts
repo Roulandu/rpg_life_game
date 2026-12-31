@@ -53,7 +53,7 @@ function ordinary(m: KeyMoment) {
   if (!id.includes('@')) return true
   const option = aimedOption(m, id)
   if (!option) return false
-  const success = m.roll < option.successChance
+  const success = option.successChance === 1 || m.roll < option.successChance
   return result.success === success && result.goal === (success && !!option.goalOnSuccess) &&
     result.assist === (success && !!option.assistOnSuccess)
 }

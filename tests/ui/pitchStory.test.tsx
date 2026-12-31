@@ -88,3 +88,16 @@ it('单刀面对门将时禁区不再出现盯防后卫', () => {
   const encounter = screen.getByLabelText('单刀对决')
   expect(encounter.querySelectorAll('text')).toHaveLength(2)
 })
+
+import { DuelReplay } from '../../src/ui/screens/matchday/DuelReplay'
+it('回归: 门将看得到来球、扑向和具体早晚，重新出球之后仍能复看', () => {
+  const m = academyTrial(1, 'shield', true)
+  m.duel!.field!.role = 'GK'
+  m.kind = 'save'
+  m.roll = 0
+  m.sequence = ['seq:1:block@30,57,65,8,50', 'seq:2:launch@31,42,58,55,50']
+  renderWithRouter(<DuelReplay moment={m} />)
+  expect(screen.getByText(/来球.*侧/)).toBeVisible()
+  expect(screen.getByText(/扑向左侧/)).toBeVisible()
+  expect(screen.getByText(/过早/)).toBeVisible()
+})

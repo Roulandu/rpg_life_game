@@ -69,7 +69,7 @@ function planMove(m: KeyMoment, stage: Stage): Move[] {
   const id = m.plan
   const label = plans[id][2]
   if (stage === 'defend') {
-    if (id === 'link') return [[id, '约定 · 协防包夹', 0.72, 'counter', 'press', '和队友合围抢下球', '补位慢了一步']]
+    if (id === 'link') return [[id, '约定 · 协防包夹', 0.72, 'counter', 'press', '和队友合围抢下球', '对手第二次变向，从两人之间带走了球']]
     if (id === 'solo') return [[id, '约定 · 抢先出击', 0.58, 'counter', 'press', '抢先控制来球', '被对手晃过']]
     return [[id, '约定 · 守住位置', 0.86, 'counter', 'press', '守住了角度', '没能封住角度']]
   }
@@ -171,7 +171,7 @@ function resolveStep(m: KeyMoment, stage: Stage, i: number, spirit: number) {
   const option = manualChoice(m, optionFor(m, move, i + 1), id, spirit === 2, Number(spirit === 3))
   if (!option) return
   const roll = stepRoll(m, i)
-  const success = roll < option.successChance
+  const success = option.successChance === 1 || roll < option.successChance
   const touch = id.includes('@') || spirit === 3 ? option.labelZh + '，' : ''
   return { option, roll, success, line: touch + (success ? move[5] : move[6]),
     stage: success ? move[3] : move[4], spirit: spiritAfter(spirit, option, success, !!m.duel?.field) }

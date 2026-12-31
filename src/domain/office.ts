@@ -130,6 +130,7 @@ export function newOffice(): CareerOffice {
 }
 
 export type CareerAction =
+  | { type: 'earnMinutes'; match: string; reads: number[] }
   | { type: 'nextPlay'; match: string; route: Route }
   | { type: 'gamePlan'; route: Route }
   | { type: 'controlMode'; mode: ControlMode }

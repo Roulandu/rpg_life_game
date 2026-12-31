@@ -50,16 +50,34 @@ export function actionFamily(id: string) {
   return 'shield'
 }
 
+export function timedDefense(m: KeyMoment, id: string) {
+  return m.id.startsWith('km:defense:') && /^(seq|kick):1:/.test(id)
+}
+
+function skillBoost(m: KeyMoment, family: string) {
+  const gift = m.duel?.gift
+  return gift === family || (gift === 'late' && m.minute >= 80)
+}
+
 export function touchTarget(m: KeyMoment, id: string) {
   const family = actionFamily(id)
+  if (timedDefense(m, id)) return defenseTarget(m)
   const rng = createRng(m.minute, m.id, id, 'aim')
   const skill = m.duel?.[family] ?? 50
-  const gift = m.duel?.gift
-  const boost = gift === family || (gift === 'late' && m.minute >= 80)
+  const boost = skillBoost(m, family)
   const mastery = masteryBonus(m.duel?.field?.style, family)
   const x = family === 'ice' ? 39 : rng.int(21, 39)
   const y = { ice: id.startsWith('kick:') ? 17 : 23, vision: 42, burst: 53, shield: 57 }[family]
   return { x: rng.chance(0.5) ? x : 100 - x, y, radius: 4 + mastery + Math.round(skill / 15) + (boost ? 4 : 0), boost }
+}
+
+function defenseTarget(m: KeyMoment) {
+  const left = createRng(m.minute, m.id, 'shot', 'aim').chance(0.5)
+  const ability = m.duel?.shield ?? 50
+  const mastery = masteryBonus(m.duel?.field?.style, 'shield')
+  const boost = skillBoost(m, 'shield')
+  const radius = 4 + mastery + Math.round(ability / 15) + (boost ? 4 : 0)
+  return { x: left ? 30 : 70, y: 57, radius, boost }
 }
 
 function idealPower(family: string, id: string) {
@@ -154,10 +172,21 @@ function directionLabel(m: KeyMoment, touch: string) {
   return touch === '擦边' ? '方向稍偏' : '方向偏离'
 }
 
+function defend(m: KeyMoment, o: KeyMomentOption, id: string, aim: Touch) {
+  const w = controlWindow(m, o.id)
+  const correct = (w.run === '左') === (aim.x < 50) && aim.x !== 50
+  const gap = aim.timing - w.timing
+  const timed = Math.abs(gap) <= w.radius + 3
+  const choice = correct ? '精准选边' : '方向偏离'
+  const when = timed ? '时机合适' : gap < 0 ? '出击过早' : '出击过晚'
+  return { ...o, id, labelZh: choice + ' · ' + o.labelZh + ' · ' + when, successChance: correct && timed ? 1 : 0 }
+}
+
 function aimedResult(m: KeyMoment, base: KeyMomentOption, id: string, aim: Touch, active: number) {
   const { quality, touch } = precision(m, base, aim)
   const extra = aim.advanced ? execution(m, base.id, aim) : { delta: aim.awake ? 0.22 : 0, text: '' }
   const o = awakened(m, base, active > 0 || (aim.advanced && aim.awake))
+  if (aim.advanced && timedDefense(m, base.id)) return defend(m, o, id, aim)
   const prefix = !aim.advanced && aim.awake ? '觉醒 · ' : ''
   const grade = directionLabel(m, touch)
   const labelZh = prefix + grade + ' · ' + o.labelZh + extra.text

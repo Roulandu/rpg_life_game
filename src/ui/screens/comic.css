@@ -26,6 +26,8 @@
   .score-reveal { animation:resolve-play .24s 1.15s both; }
   .scout-reveal { animation:resolve-play .24s 1.65s both; }
   @keyframes resolve-play { from { opacity:0; visibility:hidden; transform:translateY(8px) } to { opacity:1; visibility:visible } }
+  @keyframes drill-shift { from { transform: translateY(22px); } to { transform: translateY(0); } }
+  .drill-mark { animation:drill-shift .6s ease-out both; }
   .runner-left { animation:break-left 1.7s cubic-bezier(.2,.88,.23,1) both; }
   .runner-right { animation:break-right 1.7s cubic-bezier(.2,.88,.23,1) both; }
   .read-pressure { animation:close-space 1.7s ease-out both; }
