@@ -151,7 +151,9 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
   function shoot({ x, y }: Target, force=power) {
     submit(id + '@' + [x,y,force,beat,fake].join(',') + (awake ? '!' : ''))
   }
-  const locked=useShotAim(moment,shoot,()=>freeze(undefined),power,style)
+  const ready=duel && <><div className="my-1 text-xs font-bold text-lime-300">只锁方向，时机仍在走 · 确认时才出脚</div>
+    <StrikeTime style={style} beat={beat}/></>
+  const locked=useShotAim(moment,shoot,()=>freeze(undefined),power,{style,ready})
   const quick=direct(duel,paused,locked.staged,locked.point)
   const {drag,events}=useQuickStrike({distance:distanceFor(style,id),power,change,quick,watch,focus,freeze,beat,kick:shoot,aim:locked.aim,staged:locked.staged})
   const target=drag?.point??locked.point
@@ -174,17 +176,16 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
     {lob && <LobDepth advance={keeper.advance}/>}
     <FeintShot moment={moment} id={id} choice={fake} set={bluff}/>
     {watch && <span className="text-xs">恢复后再选角，确认时才出脚</span>}
-    <ShotTiming duel={duel} style={style} beat={beat}/>
+    <ShotTiming duel={duel} style={style} beat={beat} selected={!!locked.point}/>
     <Charge style={style} power={power} change={change}/>
-    {duel && locked.controls && <b className="text-accent">确认时才出脚 · 看门将重心</b>}
     {locked.controls ?? <>{controls(locked.staged)}
     {!watch && <><Help moment={moment} paused={paused} reduce={reduce} assist={assist} guide={guide}/>
     <FinishButtons id={id} style={style} beat={beat} freeze={freeze} shoot={p=>{freeze(beat);locked.aim(p)}}/></>}</>}
   </section>
 }
 
-function ShotTiming({style,duel,beat}:{style:ReturnType<typeof strikeStyle>;duel:boolean;beat:number}){
-  if(!style)return null
+function ShotTiming({style,duel,beat,selected}:{style:ReturnType<typeof strikeStyle>;duel:boolean;beat:number;selected:boolean}){
+  if(!style || (duel && selected))return null
   const bar=<StrikeTime style={style} beat={beat}/>
   return duel?<LiveInterval tip={techniqueCue(style,beat,'')}>{bar}</LiveInterval>:bar
 }

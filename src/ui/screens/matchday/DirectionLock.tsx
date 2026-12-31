@@ -23,13 +23,13 @@ export function DirectionLock({signal,watch,take,labels,keeper,arm}:Props){
   return <>
     <div className="mt-2 grid grid-cols-2 gap-2" aria-label="固定出手区">
       {[30,70].map((x,i)=><button type="button" key={x} className={style(side===x,!watch)}
-        disabled={watch && !keeper} aria-pressed={side===x} onClick={()=>act(x)}>{action(watch && keeper,x,side,labels[i])}</button>)}
+        disabled={watch && !keeper} aria-pressed={side===x} onClick={()=>act(x)}>{action(watch && keeper,x,watch && !keeper?undefined:side,labels[i])}</button>)}
     </div>
     {watch && !keeper && <div className="mt-1 grid grid-cols-2 gap-2">
       {[30,70].map(x=><button type="button" key={x} className={style(side===x,false)}
         aria-pressed={side===x} onClick={()=>act(x)}>{action(true,x,side,'')}</button>)}
     </div>}
     {!watch && side && <ManualMark side={side-50} signal={signal} action={labels[side===30?0:1].replace('扑向','扑')}/>}
-    <ConfirmCover side={side?(side-50)/20:0} arm={watch?arm:undefined}/>
+    <ConfirmCover reserve={watch && !keeper} side={side?(side-50)/20:0} arm={watch?arm:undefined}/>
   </>
 }

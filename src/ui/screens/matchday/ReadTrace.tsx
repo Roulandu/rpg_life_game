@@ -1,3 +1,5 @@
+import {LastTackle} from './LastTackle'
+import {rebound,SecondDive} from './SecondDive'
 import {TrialContact} from './TrialContact'
 import {FootCue} from './FootCue'
 import { blockedForCorner,timedDefense,saveScene, controlWindow, parseTouch, sequenceView, type KeyMoment } from '../../../domain'
@@ -41,7 +43,7 @@ function lesson(m: KeyMoment, a: Attempt, keeper: boolean) {
 }
 
 function review(m:KeyMoment,input:string,a:Attempt,keeper:boolean) {
-  if(blockedForCorner(m,input))return '脚尖挡出 · 对方角球'
+  if(blockedForCorner(m,input))return '脚尖挡出 · 对方角球。'
   return lesson(m,a,keeper)
 }
 
@@ -70,6 +72,17 @@ function TraceMap({ attempt: a, keeper }: { attempt: Attempt; keeper: boolean })
   </svg>
 }
 
+function defensiveFilm(m:KeyMoment,id:string,a:Attempt,keeper:boolean){
+  const shot={left:a.timing.run==='左',diveLeft:a.actual==='左',success:a.success,error:a.error}
+  if(keeper && rebound(m,id))return <SecondDive {...shot} m={m}/>
+  if(keeper){
+    const loose=m.id.includes(':onframe:') && !a.success && m.sequence?.length===1
+    return <KeeperImpact {...shot} loose={loose} pair={id.startsWith('seq:1:link')}/>
+  }
+  if(m.id.startsWith('km:defense:track:line:'))return <LastTackle {...shot} corner={blockedForCorner(m,id)}/>
+  return <TraceMap attempt={a} keeper={keeper}/>
+}
+
 export function ReadTrace({ moment, input }: { moment: KeyMoment; input: string }) {
   const a = readAttempt(moment, input)
   if (!a) return null
@@ -82,8 +95,7 @@ export function ReadTrace({ moment, input }: { moment: KeyMoment; input: string 
       <span className="text-cyan-300">第 {moment.sequence?.length || 1} 步 · {keeper ? '扑向' : '封住'}{a.actual}侧</span>
       <span>出击{timing}</span>
     </div>
-    {keeper ? <KeeperImpact left={a.timing.run==='左'} diveLeft={a.actual==='左'} success={a.success}
-      pair={input.startsWith('seq:1:link')} error={a.error}/> : <TraceMap attempt={a} keeper={keeper} />}
+    {defensiveFilm(moment,input,a,keeper)}
     <div className="p-3">
       <FootCue time={a.aim.timing} target={a.timing.timing} margin={a.margin}/>
       <TrialContact moment={moment} gap={a.error} limit={a.margin}/>

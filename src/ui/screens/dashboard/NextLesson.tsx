@@ -38,16 +38,17 @@ function progress(w: WorldState) {
   }
 }
 
-export function NextLesson({ world }: { world: WorldState }) {
+type LessonProps={world:WorldState;drillInAdvance?:boolean}
+export function NextLesson({ world,drillInAdvance }: LessonProps) {
   const tip = nextLesson(world)
   const story = world.office?.pitch
-  if (story?.trial && !world.retired && !world.pendingDayPlan) return <PitchAdvice world={world} />
+  if (story?.trial && !world.retired && !world.pendingDayPlan) return <PitchAdvice world={world} drill={drillInAdvance?null:<RotationDrill world={world}/>} />
   return tip && <Link className="mb-3 block rounded-xl bg-teal/10 p-3 text-sm font-semibold text-accent" to={tip[0]}>
     {tip[1]} →
   </Link>
 }
 
-function PitchAdvice({ world: w }: { world: WorldState }) {
+function PitchAdvice({ world: w,drill }: {world:WorldState;drill:React.ReactNode}) {
   const p = w.office!.pitch!
   const a = selectionAdvice(w)
   const peer = w.players[a.rivalId ?? '']
@@ -61,7 +62,7 @@ function PitchAdvice({ world: w }: { world: WorldState }) {
       <p className="text-xs leading-5 text-muted">{peer && '同位置竞争 · ' + peer.nameZh + '。'}
         {gap > 0 ? '距竞争首发还差 ' + gap.toFixed(1) + ' 分。' : '已进入首发竞争区间。'}
         {user.fitness < 45 ? '先恢复体能。' : '提升锐度和球队风格契合度。'}下次比赛开球前重新评估。</p>}
-    <RotationDrill world={w} />
+    {drill}
     <Link to="/game?plan=1" className="inline-flex min-h-11 items-center font-bold text-accent">调整训练与恢复 →</Link>
     <ControlSwitch />
   </section>

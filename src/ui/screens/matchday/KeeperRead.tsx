@@ -1,3 +1,4 @@
+import {rebound,ReboundRead} from './SecondDive'
 import {TrialNote} from './TrialContact'
 import {usePace} from './TouchPace'
 import {LiveInterval} from './LiveInterval'
@@ -86,6 +87,11 @@ function actions(defense:boolean){
   return defense?['封住左路','封住右路']:['扑向左侧','扑向右侧']
 }
 
+function hint(defense:boolean,second:boolean){
+  if(second)return '盯住反弹，选边后在圈合拢时扑球。'
+  return defense?'看带球人重心，变向时横划封堵。':'看支撑脚和肩膀，横划选边，摆腿时松手。'
+}
+
 export function KeeperRead({ moment, id, awake, submit, punch }: Props) {
   const [stopped,stop]=useState(false)
   const { phase, reduce, focus } = useWindup(26,stopped,defendClock(moment,id))
@@ -102,16 +108,18 @@ export function KeeperRead({ moment, id, awake, submit, punch }: Props) {
   if (scene) {
     return <KeeperScenarios focus={focus} stop={stop} punch={punch} moment={moment} id={id} awake={awake} submit={submit} phase={phase} reduce={reduce} />
   }
+  const second=rebound(moment,id)
   const defense = pressing(moment)
   const late=disguised(moment,hide)
   const turn = Math.min(1, t / timing)
   const flight=arrival(hide,t-timing,radius)
   return <section className="my-2" aria-label="门线预判">
-    <p className="mb-2 text-sm font-bold">{defense ? '看带球人重心，变向时横划封堵。' : '看支撑脚和肩膀，横划选边，摆腿时松手。'}</p>
+    <p className="mb-2 text-sm font-bold">{hint(defense,second)}</p>
     <TrialNote moment={moment}/>
     <FilmCue m={moment} turn={turn}/>
     <PitchGesture gloves={!defense} clock={fixed?undefined:{focus,late,delta:t-timing,margin:radius+3,verb:verb(defense)}} commit={right=>dive(right?70:30)}>
-      <KickCloseup flight={flight} delta={drawRing(hide,defense,late)?t-timing:undefined} blind={hide} margin={radius+3} defense={defense} turn={turn} direction={showSide(moment,turn,direction)} hit={hit} />
+      {second?<ReboundRead m={moment} turn={turn} direction={direction} delta={t-timing} margin={radius+3}/>:
+        <KickCloseup flight={flight} delta={drawRing(hide,defense,late)?t-timing:undefined} blind={hide} margin={radius+3} defense={defense} turn={turn} direction={showSide(moment,turn,direction)} hit={hit} />}
       <CoverTrace side={cover.shift}/>
     </PitchGesture>
     {!cover.active && <DirectionLock signal={releaseHint(late,t-timing,hit,verb(defense))} arm={side=>{cover.mark(side);toggle()}} watch={watch} take={dive} keeper={!defense}
