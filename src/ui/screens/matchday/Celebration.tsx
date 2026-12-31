@@ -1,10 +1,23 @@
+import {useLayoutEffect,useRef} from 'react'
 import { celebrationGuide, celebrationOptions, ownGoalToCelebrate } from '../../../domain'
 import type { MatchReport, WorldState } from '../../../domain'
 import { useGameStore } from '../../../store'
 
 type Props = { fixture: string; minute?: number; hint?: boolean }
 
+function useContinue(fixture:string,minute?:number){
+  const panel=useRef<HTMLDivElement>(null)
+  const picked=useGameStore(s=>s.world?.lastMatch?.goals.some(g=>g.minute===minute && g.celebration))
+  const previous=useRef(picked)
+  useLayoutEffect(()=>{
+    if(picked && !previous.current)panel.current?.closest('.result-actions')?.scrollIntoView?.({block:'nearest'})
+    previous.current=picked
+  },[picked,fixture])
+  return panel
+}
+
 export function Celebration({ fixture, minute, hint }: Props) {
+  const panel=useContinue(fixture,minute)
   const world = useGameStore(s => s.world)
   const busy = useGameStore(s => s.busy)
   const act = useGameStore(s => s.actOnCareer)
@@ -16,7 +29,7 @@ export function Celebration({ fixture, minute, hint }: Props) {
   if (hint) return goals.some(({ g }) => !g.celebration)
     ? <p className="mb-2 text-xs text-teal">暂停后可选择进球庆祝</p> : null
   return (
-    <div className="my-3 space-y-2 text-xs">
+    <div ref={panel} className="my-3 space-y-2 text-xs">
       {goals.map(({ g, index }) => g.celebration
         ? <p key={index} className="text-teal">{g.minute}′ 已选择 · {celebrationGuide[g.celebration.style][0]}</p>
         : <div key={index} className="card-soft p-3">

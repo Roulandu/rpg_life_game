@@ -1,27 +1,29 @@
 import { Timing } from './AerialRead'
 import { PitchGesture } from './PitchGesture'
 import { useReadClock } from './ContactRing'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { KeeperScenarios } from './KeeperScenarios'
 import { saveScene, controlWindow, touchTarget, type KeyMoment } from '../../../domain'
 import { KickCloseup } from './KickCloseup'
 import { backLine } from './ReadPlay'
 
-export function useWindup(tempo = 18) {
+export function useWindup(tempo = 18,stopped=false) {
   const [phase, set] = useState(0)
+  const offset=useRef(0)
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   useEffect(() => {
-    if (reduce || !window.requestAnimationFrame) return
+    if (stopped || reduce || !window.requestAnimationFrame) return
     let frame = 0
     let start: number | undefined
     function tick(ms: number) {
-      start ??= ms
+      start ??= ms-offset.current
+      offset.current=(ms-start)%(tempo*133)
       set(Math.min(100, Math.round(((ms - start) % (tempo * 133)) / tempo)))
       frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [reduce, tempo])
+  }, [reduce, tempo, stopped])
   return { phase, reduce }
 }
 

@@ -42,3 +42,17 @@ it('已选路线有位置相关的比赛预告，旧赛报不显示推进',()=>{
   view()
   expect(screen.queryByLabelText('下一战')).toBeNull()
 })
+
+import {render} from '@testing-library/react'
+import {MemoryRouter} from 'react-router-dom'
+import {StoryExit} from '../../src/ui/screens/matchday/StoryExit'
+it('赛后刚选好下场战术才把推进按钮带到视野内',()=>{
+  const {w}=review()
+  const view=()=> <MemoryRouter><StoryExit world={w}/></MemoryRouter>
+  const v=render(view())
+  const node=screen.getByLabelText('下一战')
+  node.scrollIntoView=vi.fn()
+  w.office!.pitch!.route='safe'
+  v.rerender(view())
+  expect(node.scrollIntoView).toHaveBeenCalledWith({block:'nearest'})
+})

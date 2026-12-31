@@ -71,3 +71,14 @@ it('首个适用回合提醒守约时点，选其他招式尚可撤回',()=>{
   fireEvent.click(screen.getByRole('button',{name:/带球突破/}))
   expect(prompt()).toHaveTextContent('符合约定')
 })
+
+
+import {AerialRead} from '../../src/ui/screens/matchday/AerialRead'
+it('职业赛争顶手操定格只可向前，主动开辅助再回拨',()=>{
+  const m:KeyMoment={...academyTrial(2,'ice',false),id:'km:air:attack:lanes:craft:tempo:wing:22',kind:'headerDuel'}
+  render(<AerialRead moment={m} id="seq:1:shoot" awake={false} submit={vi.fn()}/>)
+  fireEvent.click(screen.getByRole('button',{name:'定格读球'}))
+  expect(screen.queryByLabelText('调整触球时机')).toBeNull()
+  fireEvent.click(screen.getByRole('button',{name:'辅助回看'}))
+  expect(screen.getByLabelText('调整触球时机')).toBeVisible()
+})

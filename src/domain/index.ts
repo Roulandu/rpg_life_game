@@ -1,3 +1,5 @@
+export {lastCorner,studied} from './keeperScout'
+export {goalPlane} from './goalPlane'
 export {markLine,gradeLine} from './marking'
 export { matchImpact } from './matchImpact'
 export {
@@ -19,9 +21,7 @@ export {
   isGoalkeeper,
   overall,
   positionGroup,
-  round1,
-  round2,
-  roundAttr,
+  round1, round2, roundAttr,
 } from './attributes'
 export {
   ALLOCATION_ACADEMY_BONUS,

@@ -19,7 +19,7 @@ export function passLane(m: KeyMoment, id: string, beat: number) {
   const move = Math.max(-1,Math.min(1,(switchAt-beat)/14))*first
   const pair=!!m.pressureRead && m.id.includes(':rushline:')
   const closes=pair && (beat<switchAt-15 || beat>switchAt+19)
-  return { pair, closes, move, side, blocked: side < 0 ? '左' : '右', open: side < 0 ? '右' : '左' }
+  return { switchAt, pair, closes, move, side, blocked: side < 0 ? '左' : '右', open: side < 0 ? '右' : '左' }
 }
 
 type Aim = { x:number; y:number; timing:number; power:number }

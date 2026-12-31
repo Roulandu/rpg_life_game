@@ -29,7 +29,7 @@ export function validScouting(w: WorldState) {
 }
 
 export function openPlay(m: KeyMoment) {
-  return m.kind !== 'penalty' && m.kind !== 'freeKick'
+  return m.kind !== 'penalty' && m.kind !== 'freeKick' && !m.id.includes(':line:')
 }
 
 function scoutAdjustment(o: KeyMomentOption, shift: number) {

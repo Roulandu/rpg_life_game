@@ -16,3 +16,19 @@ it('门将手抛反击有独立近场视角，选择接球人',()=>{
 it('上一条手抛反击测试退出后没有遗留的门将动画',()=>{
   expect(screen.queryByLabelText('手抛反击')).toBeNull()
 })
+
+
+import {ThrowReplay} from '../../src/ui/screens/matchday/KeeperOutlet'
+import {passLane} from '../../src/domain'
+it('手抛被截时标记前锋的变向和原投掷侧的可用窗口',()=>{
+  const m:KeyMoment={...academyTrial(2,'shield',true),kind:'save',id:'km:defense:cross:retry:lanes:craft:2'}
+  m.duel!.field!.role='GK'
+  const id='seq:2:throw'
+  const d=passLane(m,id,92)
+  render(<ThrowReplay moment={m} id={id+'@'+(d.side<0?24:76)+',42,48,92,50'}/>)
+  const line=screen.getByLabelText('手抛时机复盘')
+  expect(line).toHaveTextContent('第 '+d.switchAt+' 格变向')
+  expect(line).toHaveTextContent('第 92 格')
+  expect(line).toHaveTextContent('被截')
+  expect(line).toHaveTextContent('0–'+(d.switchAt-1))
+})

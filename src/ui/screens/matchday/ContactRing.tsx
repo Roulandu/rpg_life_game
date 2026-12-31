@@ -25,5 +25,5 @@ export function useReadClock(phase:number, reduce:boolean|undefined, challenge=f
       ? <input aria-label="调整触球时机" type="range" className="w-full min-w-0 accent-teal" value={time} onChange={e=>set(+e.target.value)}/>
       : <span className="text-xs text-muted">{real?'实战读球 · 成功评分 +0.1，定格转辅助':'看球上的圈，合拢发亮时行动'}</span>}
   </div>
-  return { time, controls, real }
+  return { time, controls, real, toggle }
 }

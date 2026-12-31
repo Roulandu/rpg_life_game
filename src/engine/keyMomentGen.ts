@@ -73,6 +73,7 @@ export interface KeyMomentRequest {
   isHome: boolean
   defendPlan?: boolean
   previousKinds?: KeyMomentKind[]
+  study?: 'L'|'R'
   previousSaves?: KeyMoment[]
   previousSave?: KeyMoment
   startMinute?: number
@@ -130,9 +131,15 @@ export function generateKeyMoments(request: KeyMomentRequest): KeyMoment[] {
       roll: Math.round(rng.next() * 10000) / 10000,
     })
   }
+  if(request.study) markCorner(moments,request.study)
   setCorners(player, moments)
   diversifySaves(moments, request, windowStart, windowEnd)
   return moments
+}
+
+function markCorner(moments:KeyMoment[],side:string) {
+  const first=moments.find(m=>m.id.startsWith('km:read:') && !['headerDuel','duel','cross'].includes(m.kind))
+  if(first)first.id+=':study'+side+':'
 }
 
 function setCorners(player: Player, moments: KeyMoment[]) {
