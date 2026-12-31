@@ -69,10 +69,19 @@ export function CrossFlight(c:Cross) {
   </svg>
 }
 
+function freshCorner(m:KeyMoment){
+  return m.id.startsWith('km:air:') && m.id.includes(':cinema:')
+}
+
+function freeJump(m:KeyMoment,reduce:boolean|undefined,assisted:boolean){
+  return !m.id.includes(':wing:') || reduce || assisted
+}
+
 function useJumpClock(moment:KeyMoment) {
+  const [waiting,wait]=useState(()=>freshCorner(moment))
   const [paused,stop]=useState(false)
   const [assisted,guide]=useState(false)
-  const {phase,reduce,focus}=useWindup(26,paused)
+  const {phase,reduce,focus}=useWindup(26,paused || waiting)
   const free=useReadClock(phase,reduce)
   const watch=paused && moment.id.includes(':livefoot:')
   const controls=watch?<button className="btn-secondary min-h-11" onClick={()=>stop(false)}>恢复实时 · 看准再起跳</button>:<div className="mt-1 flex items-center justify-between gap-2 text-xs">
@@ -80,7 +89,8 @@ function useJumpClock(moment:KeyMoment) {
     {paused?<button className="btn-ghost min-h-11" onClick={()=>{free.toggle();stop(false);guide(true)}}>辅助回看</button>:'看准落点，定格后从原地继续'}
   </div>
   const clock=usePracticeClock(watch,phase,controls)
-  if(!moment.id.includes(':wing:') || reduce || assisted)return {...free,guided:true,focus:free.stopped?undefined:focus}
+  if(waiting && !reduce)return {time:0,watch:true,guided:false,focus:undefined,controls:<button className="btn-primary w-full min-h-12 mt-2" onClick={()=>wait(false)}>准备好了 · 开角球</button>}
+  if(freeJump(moment,reduce,assisted))return {...free,guided:true,focus:free.stopped?undefined:focus}
   return {...clock,focus:paused?undefined:focus,guided:paused && !moment.id.includes(':cinema:')}
 }
 

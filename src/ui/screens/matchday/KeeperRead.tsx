@@ -1,3 +1,4 @@
+import {LiveInterval} from './LiveInterval'
 import {DirectionLock} from './DirectionLock'
 import {FilmCue} from './StandReaction'
 import {useCover,CoverTrace} from './HoldLine'
@@ -41,8 +42,8 @@ export function useWindup(tempo = 18,stopped=false,windowSpec?:{timing:number;ma
 }
 
 export function ReadTiming({hidden,t,timing,margin,verb}:{hidden:boolean;t:number;timing:number;margin:number;verb:string}){
-  if(hidden)return <p className="mt-1 text-xs font-bold">看对手最后一步 · 定格后可切换辅助拖动</p>
-  return <Timing beat={t} timing={timing} margin={margin} verb={verb}/>
+  const bar=<Timing beat={t} timing={timing} margin={margin} verb={verb}/>
+  return hidden?<LiveInterval tip="看最后一步 · 定格可切换辅助">{bar}</LiveInterval>:bar
 }
 
 type Props = { punch?: boolean; moment: KeyMoment; id: string; awake: boolean; submit: (id: string) => void }
@@ -79,14 +80,14 @@ function actions(defense:boolean){
 export function KeeperRead({ moment, id, awake, submit, punch }: Props) {
   const [stopped,stop]=useState(false)
   const { phase, reduce, focus } = useWindup(26,stopped,defendClock(moment,id))
-  const {time:t, controls,real,watch,hide,stopped:fixed} = useReadClock(phase,reduce,moment.id.includes(':craft:'),moment.id.includes(':readback:'),{study:moment.id.includes(':cinema:'),stop,locked:liveDefense(moment)})
+  const {time:t, controls,real,watch,hide,toggle,stopped:fixed} = useReadClock(phase,reduce,moment.id.includes(':craft:'),moment.id.includes(':readback:'),{study:moment.id.includes(':cinema:'),stop,locked:liveDefense(moment)})
   const { timing, radius } = controlWindow(moment, id)
   const scene=saveScene(moment) !== 'close' && !moment.sequence?.length
   const cover=useCover({moment,id,awake,submit},{beat:t,timing,paused:fixed})
   const direction = touchTarget(moment, id).x < 50 ? -1 : 1
   const hit = Math.abs(t - timing) <= radius + 3
   function dive(x: number) {
-    if(watch)return
+    if(watch || cover.active)return
     submit(id + '@' + x + ',57,65,' + t + (real?',51':',50') + (awake ? '!' : ''))
   }
   if (scene) {
@@ -106,7 +107,7 @@ export function KeeperRead({ moment, id, awake, submit, punch }: Props) {
     <ReadTiming hidden={readBody(moment,hide)} t={t} timing={timing} margin={radius+3} verb={verb(defense)}/>
     <div className="flex items-center justify-between">{!cover.active && controls}{cover.controls}</div>
     {!hide && <p className={'my-2 text-center text-sm font-bold ' + (hit ? 'text-accent' : 'text-muted')}>{phaseText(hit, defense, t < timing)}</p>}
-    {!cover.active && <DirectionLock watch={watch} take={dive} keeper={!defense}
+    {!cover.active && <DirectionLock arm={side=>{cover.mark(side);toggle()}} watch={watch} take={dive} keeper={!defense}
       labels={actions(defense)}/>}
   </section>
 }

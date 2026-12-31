@@ -1,5 +1,5 @@
 import {FilmCue} from './StandReaction'
-import {useCover,CoverTrace} from './HoldLine'
+import {ConfirmCover,useCover,CoverTrace} from './HoldLine'
 import {disguised,readBody,ReadTiming} from './KeeperRead'
 import { PitchGesture } from './PitchGesture'
 import {showSide} from '../../../domain'
@@ -55,7 +55,7 @@ function focusClock(focus:Scenario['focus'],fixed:boolean|undefined,delta:number
 
 export function KeeperScenarios({ focus, moment, id, phase, reduce, awake, submit, punch, stop }: Scenario) {
   const [lean, set] = useState(0)
-  const {watch,time,controls,real,hide,stopped:fixed} = useReadClock(phase,reduce,moment.id.includes(':craft:'),moment.id.includes(':readback:'),{study:moment.id.includes(':cinema:'),stop,locked:moment.id.includes(':livefoot:')})
+  const {watch,time,controls,real,hide,toggle,stopped:fixed} = useReadClock(phase,reduce,moment.id.includes(':craft:'),moment.id.includes(':readback:'),{study:moment.id.includes(':cinema:'),stop,locked:moment.id.includes(':livefoot:')})
   const { run, radius, timing } = controlWindow(moment, id)
   const cover=useCover({moment,id,awake,submit},{beat:time,timing,paused:fixed})
   const cross = saveScene(moment) === 'cross'
@@ -64,7 +64,7 @@ export function KeeperScenarios({ focus, moment, id, phase, reduce, awake, submi
   const action = claimLabel(punch,cross)
   const late=disguised(moment,hide)
   function go(direction=lean) {
-    if(watch)return
+    if(watch || cover.active)return
     submit(id + '@' + [50 + 20 * direction,57,65,time,real?51:50].join(',') + (awake ? '!' : ''))
   }
   return <section className="my-2">
@@ -82,6 +82,7 @@ export function KeeperScenarios({ focus, moment, id, phase, reduce, awake, submi
         disabled={!lean || watch} style={!hide && ready ? {background:'#dcff52', color:'#0a2035'} : undefined} onClick={()=>go()}>{action}</button>
       <button aria-pressed={lean > 0} className="btn-secondary min-h-12 aria-pressed:bg-teal/20" onClick={() => set(1)}>右移</button>
     </div>}
+    <ConfirmCover side={watch?lean:0} arm={side=>{cover.mark(side);toggle()}}/>
     <p className="mt-1 text-center text-xs">{hide?'按来球选边，接近落点时出击。':'可随时换边，按钮亮起时出击。'}</p>
   </section>
 }

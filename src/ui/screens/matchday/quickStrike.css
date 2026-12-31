@@ -1,0 +1,10 @@
+.quick-shot {scroll-margin-top: 64px}
+.quick-shot svg.touch-none { user-select: none; cursor: crosshair; }
+.quick-shot .strike-tip {color: #deff5d; font-size: 13px; line-height: 1.5; font-weight: 750}
+@media(max-width: 600px) {
+  [role=dialog]:has(.quick-shot) .action-strip {height:clamp(56px,8dvh,76px)}
+  .live-moment:has(.quick-shot) .arena-tools {display:none}
+  .live-moment:has(.quick-shot) .field-status {margin:0}
+  .live-moment:has(.quick-shot) .field-status + [aria-live] {display:none}
+  .quick-shot .strike-angles {position:sticky;bottom:0;z-index:3;background:#0c2135;padding-block:4px}
+}

@@ -36,6 +36,7 @@ function PendingMatchButton({
 }) {
   const navigate = useNavigate()
   useEffect(warmPitch, [])
+  useEffect(()=>{window.scrollTo({top:0,behavior:'instant'})},[])
   return (
     <button
       type="button"
