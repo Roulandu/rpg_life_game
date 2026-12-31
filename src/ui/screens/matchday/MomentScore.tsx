@@ -1,3 +1,4 @@
+import {BenchView,EntryBoard,leftField} from './BenchView'
 import { displayName, POSITION_LABELS, userEntryMinuteOf, type MatchReport } from '../../../domain'
 
 function playerLine(match: MatchReport) {
@@ -23,9 +24,17 @@ export function MomentScore({ match, minute }: { match: MatchReport; minute: num
   )
 }
 
+export function LivePerspective({match}:{match:MatchReport}){
+  if(match.userPlayed && match.currentMinute<userEntryMinuteOf(match)) return <BenchView match={match}/>
+  return <LiveIdentity match={match}/>
+}
+
 export function LiveIdentity({ match }: { match: MatchReport }) {
   const entry = userEntryMinuteOf(match)
-  if (!match.userPlayed || match.currentMinute < entry) return null
+  if (!match.userPlayed || match.currentMinute<entry) return null
+  const exit=leftField(match)
+  if(exit)return <p className="mb-2 font-bold text-sm">{exit.minute}′ 伤退 · 场边观战</p>
+  if(!match.userStarted && match.currentMinute<entry+5)return <EntryBoard match={match} entry={entry}/>
   const position = match.userPosition ? POSITION_LABELS[match.userPosition] : ''
   return (
     <p className="mb-2 flex flex-wrap items-center justify-between gap-1 px-1 text-xs">

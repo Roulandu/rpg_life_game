@@ -1,3 +1,4 @@
+import {usePracticeClock} from './PracticeClock'
 import { useState } from 'react'
 
 export function ContactRing({ delta, margin }: { delta:number; margin:number }) {
@@ -35,7 +36,12 @@ export function useReadClock(phase:number, reduce:boolean|undefined, challenge=f
   function toggle() { stop?.(manual==null);assist(!locked);set(manual == null ? time : undefined) }
   const watch=observeOnly(locked,manual,reduce)
   const controls=watch?<button className="btn-secondary min-h-11 my-1" onClick={toggle}>恢复实时 · 看准再行动</button>:clockPanel({locked,manual,toggle,real,reduce,scrub,enable,time,set})
-  return { watch, time, controls, real, toggle,blind,stopped:manual!=null||reduce,hide:real||blind && !reduce }
+  const clock=usePracticeClock(watch,time,controls)
+  return {...clock,real:real && !clock.adjusting,toggle,blind,stopped:manual!=null||reduce,hide:isHidden(real,blind,reduce,clock.adjusting)}
+}
+
+function isHidden(real:boolean,blind:boolean,reduce:boolean|undefined,adjusting:boolean){
+  return !adjusting && (real||blind && !reduce)
 }
 
 interface Clock {

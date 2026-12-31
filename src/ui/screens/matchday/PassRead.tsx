@@ -1,3 +1,4 @@
+import {movePass,PassWindow,laneHint,targetHint,type Held} from './PassWindow'
 import {FieldBall} from './FieldBall'
 import {ReceiverLabel,ArcPath,route,useBend} from './CurvePass'
 import { useState, type PointerEvent } from 'react'
@@ -70,29 +71,36 @@ function useReadLane(moment:KeyMoment,held?:number) {
   const controls=<><button type="button" aria-pressed={locked !== undefined} className="btn-ghost min-h-11 w-full"
       onClick={()=>lock(locked === undefined ? beat : undefined)}>{locked === undefined ? '定格观察' : '已定格 · 继续跑动'}</button>
     {locked!=null && !help && <button className="btn-ghost min-h-11 w-full" onClick={()=>show(true)}>辅助看线</button>}</>
-  return {beat,controls,manual,set,reduce,guide:!!reduce || help && locked!=null}
+  return {beat,controls,manual,set,reduce,fixed:locked!=null,guide:!!reduce || help && locked!=null}
 }
 
 export function PassRead({ moment, id, awake, submit }: Props) {
   const bend=useBend(moment)
-  const [held, hold] = useState<{ beat: number; x: number }>()
-  const {beat,controls,manual,set,reduce,guide}=useReadLane(moment,held?.beat)
+  const [held, hold] = useState<Held>()
+  const {beat,controls,manual,set,reduce,guide,fixed}=useReadLane(moment,held?.beat)
+  const lane=passLane(moment,id,beat)
+  function release(x:number,detail:number){
+    if(!detail)send(x)
+    else if(held && !held.cancel)send(held.x)
+    hold(undefined)
+  }
   function send(x:number) { submit(id+'@'+[x,42,58,beat,bend.curve(x)].join(',')+(awake?'!':'')) }
   return <section className="my-2">
-    <p className="mb-2 text-sm font-bold">{held?'已锁定防线 · '+(held.x<50?'左路':'右路')+'，松手出球':'盯住中卫，他会回追。按下锁定，向另一侧松手。'}</p>
-    {passLane(moment,id,beat).pair && <p className="mb-1 text-xs font-bold text-gold">双人封锁 · 等第二个人离开传球线</p>}
+    <p className="mb-2 text-sm font-bold">{targetHint(held)}</p>
+    <PassWindow lane={lane} beat={beat} fixed={fixed || !!held}/>
     <svg viewBox="0 0 500 310" role="img" aria-label="观察封堵与接应" className="w-full touch-none rounded-xl"
       onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);bend.start(e);hold({beat,x:aimAt(e)})}}
       onPointerMove={e=>{if(e.buttons){bend.move(e);hold({beat,x:aimAt(e)})}}}
       onPointerCancel={()=>hold(undefined)}
       onPointerUp={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))send(aimAt(e));hold(undefined)}}>
-      <Scene moment={moment} id={id} beat={beat} guide={guide} arc={bend.arc} aim={held && held.x*5}/>
+      <Scene moment={moment} id={id} beat={beat} guide={guide || !!held} arc={bend.arc} aim={held && held.x*5}/>
     </svg>
     {reduce && <input type="range" aria-label="观察跑位" value={manual} className="w-full" onChange={e=>set(+e.target.value)}/>}
     {controls}{bend.controls}
     <div className="mt-2 grid grid-cols-2 gap-2">{[24,76].map(x=>
       <button aria-label={x===24?'送向左路':'送向右路'} className="btn-secondary flex-col min-h-12 min-w-0" key={x} onPointerDown={e=>{e.currentTarget.setPointerCapture?.(e.pointerId);hold({beat,x})}}
-        onPointerCancel={()=>hold(undefined)} onClick={()=>{send(x);hold(undefined)}}><span>送向{x===24?'左':'右'}路</span><ReceiverLabel right={x>50}/></button>)}</div>
+        onPointerMove={e=>{if(held && e.buttons)hold(movePass(e,beat))}}
+        onPointerCancel={()=>hold(undefined)} onClick={e=>release(x,e.detail)}><span>送向{x===24?'左':'右'}路</span><ReceiverLabel right={x>50}/><small className="font-bold">{laneHint(lane,x,held,bend.arc)}</small></button>)}</div>
   </section>
 }
 

@@ -1,3 +1,4 @@
+import {usePracticeClock} from './PracticeClock'
 import {DirectionLock} from './DirectionLock'
 import {observeOnly} from './ContactRing'
 import {useCover,CoverTrace} from './HoldLine'
@@ -72,7 +73,7 @@ function TrapPause({onResume}:{onResume:()=>void}){
 
 function useTrapClock(moment:KeyMoment,id:string) {
   const [paused,set]=useState<number>()
-  const {phase,reduce}=useWindup(31,paused!=null,defendClock(moment,id))
+  const {phase,reduce,focus}=useWindup(31,paused!=null,defendClock(moment,id))
   const [guided,assist]=useState(false)
   const [scrub,enable]=useState(!moment.id.includes(':readback:'))
   const beat=paused??(reduce?50:phase)
@@ -83,11 +84,12 @@ function useTrapClock(moment:KeyMoment,id:string) {
       {paused!=null && !scrub && <button className="btn-ghost min-h-11" onClick={()=>enable(true)}>辅助调时</button>}
       {adjustable(reduce,scrub,paused) && <input type="range" aria-label="回看跑动" className="min-w-0 flex-1" value={beat} onChange={e=>set(+e.target.value)}/>}
     </div>
-  return {watch,beat,controls,stopped:paused!=null||reduce,live:!guided && !reduce}
+  const clock=usePracticeClock(watch,beat,controls)
+  return {...clock,focus,beat:clock.time,stopped:paused!=null||reduce,live:!guided && !reduce && !clock.adjusting}
 }
 
 export function PressTrap({moment,id,awake,submit}:Props) {
-  const {watch,beat,controls,live,stopped}=useTrapClock(moment,id)
+  const {focus,watch,beat,controls,live,stopped}=useTrapClock(moment,id)
   const {timing,run,radius}=controlWindow(moment,id)
   const cover=useCover({moment,id,awake,submit},{beat,timing,paused:stopped})
   const pair=trapMode(moment,id)==='pair'
@@ -97,7 +99,7 @@ export function PressTrap({moment,id,awake,submit}:Props) {
   }
   return <section className="my-2">
     <p className="mb-2 text-sm font-bold">{pair?'搭档封住一边。等球进圈，从另一侧合围。':'等球离开对方脚下，进入虚线圈时伸脚铲球。'}</p>
-    <PitchGesture commit={right=>take(right?70:30)}>
+    <PitchGesture clock={stopped?undefined:{focus,delta:beat-timing,margin:radius+3,verb:'出脚'}} commit={right=>take(right?70:30)}>
       <Chase phase={Math.min(1.6,beat/timing)} pair={pair} side={showSide(moment,beat/timing,run==='左'?-1:1)}/>
       <CoverTrace side={cover.shift}/>
     </PitchGesture>

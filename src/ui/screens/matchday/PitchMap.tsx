@@ -1,3 +1,4 @@
+import {leftField} from './BenchView'
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import type { MatchReport, PitchPlayer, PitchPoint, WorldState } from '../../../domain'
@@ -70,7 +71,7 @@ function pitchFrame(world: WorldState, match: MatchReport, playback: LivePlaybac
     possession: playback.possession,
     ballX: playback.ballX,
     carrierId: playback.carrierId,
-    userEntryMinute: userEntryMinuteOf(match),
+    userEntryMinute: leftField(match) ? Infinity : userEntryMinuteOf(match),
     goalSide: goal?.side,
     history: playback.history,
   })
@@ -106,7 +107,7 @@ export function PitchMap({ world, match, playback }: { world: WorldState; match:
   const [tactics, setTactics] = useState(false)
   const assets = usePitchAssets()
   const frame = pitchFrame(world, match, playback)
-  const entered = match.userPlayed && frame.minute >= userEntryMinuteOf(match)
+  const entered = match.userPlayed && !leftField(match) && frame.minute >= userEntryMinuteOf(match)
   const players = stagePlayers([...frame.home, ...frame.away].filter(p => !p.isUser || entered))
   const team = frame.possession === 'home' ? match.homeName : match.awayName
   const flight = flightOf(frame)
