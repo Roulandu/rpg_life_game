@@ -36,7 +36,7 @@ export function useReadClock(phase:number, reduce:boolean|undefined, challenge=f
   function toggle() { stop?.(manual==null);assist(!locked);set(manual == null ? time : undefined) }
   const watch=observeOnly(locked,manual,reduce)
   const controls=watch?<button className="btn-secondary min-h-11 my-1 text-xs" onClick={toggle}>恢复实时 · 看准再行动</button>:clockPanel({locked,manual,toggle,real,reduce,scrub,enable,time,set})
-  const clock=usePracticeClock(watch,time,controls)
+  const clock=usePracticeClock(watch,time,controls,manual!=null || reduce)
   return {...clock,real:real && !clock.adjusting,toggle,blind,stopped:manual!=null||reduce,hide:isHidden(real,blind,reduce,clock.adjusting)}
 }
 

@@ -94,13 +94,13 @@ function Streak({flight}:{flight:number}){
   </g>
 }
 
-type Props = { flight?:number; blind?:boolean; delta?:number; margin?:number; defense: boolean; turn: number; direction: number; hit: boolean }
+type Props = { roll?:number; flight?:number; blind?:boolean; delta?:number; margin?:number; defense: boolean; turn: number; direction: number; hit: boolean }
 
-function Arrival({flight=0,defense,hit,delta,margin=0}:Props){
-  const push = defense ? Number(hit)*27 : 0
+function Arrival({roll=0,flight=0,defense,hit,delta,margin=0}:Props){
+  const push = defense ? roll+Number(hit)*27 : 0
   return <>
       {!defense && <Streak flight={flight}/>}
-      <g aria-label={defense?undefined:'射向球门的来球'} transform={ballMotion(push,defense?0:flight)}>
+      <g aria-label={defense?(roll?'变向触球':undefined):'射向球门的来球'} transform={ballMotion(push,defense?0:flight)}>
         <ContactFlash hit={hit && flight<.26}/>
         {delta != null && <ContactRing delta={delta} margin={margin}/>}
         <circle r="20" fill="white" stroke="#071b31" strokeWidth="3"/>

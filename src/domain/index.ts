@@ -9,8 +9,7 @@ export {
   ATTR_KEYS, ATTR_LABELS,
   BACKGROUND_LABELS,
   NATIONALITIES,
-  POSITION_GROUPS,
-  POSITION_LABELS,
+  POSITION_GROUPS, POSITION_LABELS,
   POSITION_WEIGHTS,
   TRAINING_ATTRS,
   TRAINING_DESCRIPTIONS,
@@ -285,7 +284,8 @@ export {boxRun,boxWindow} from './aerialMark'
 export { newGrowth, playStyle, styleFamily } from './mastery'
 export { optionsInPlay, aerialEnd, protectsGoal, supportArrives } from './situations'
 export { groundExit, clearanceAction, sidelinePress } from './clearance'
-export { finalBall, passReceiver } from './passFinish'
+export { keeperGrade } from './keeperGrade'
+export { createdChance, finalBall, passReceiver } from './passFinish'
 export { lanePass, passLane } from './lanes'
 export { markerAt, carriesBall } from './footwork'
 export { defenseCredit } from './defenseCredit'

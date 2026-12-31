@@ -11,7 +11,7 @@ import { recordNickname } from './nicknames'
 import { recordBehavior } from './behavior'
 import { awardMatchBall } from './matchBalls'
 import { matchSnapshot, offerSwap } from './souvenirs'
-import { defenseCredit, parseTouch, sequenceView, displayName, userEntryMinuteOf } from '../domain'
+import { keeperGrade, defenseCredit, parseTouch, sequenceView, displayName, userEntryMinuteOf } from '../domain'
 import type { Fixture, MatchReport, Player, WorldState } from '../domain'
 import type { Rng } from '../lib'
 import { createRng } from '../lib'
@@ -86,10 +86,12 @@ function liveRead(m:import('../domain').KeyMoment) {
 
 export function momentRatingDelta(report: MatchReport): number {
   const moments=report.keyMoments ?? []
+  const grades=keeperGrade(moments)
   const bonus=Math.min(3,moments.filter(liveRead).length)*.1
   return bonus + moments.reduce((total, m) => {
     const outcome = m.outcome
     if (!outcome) return total
+    if(grades.has(m))return total+grades.get(m)!
     const base = outcome.goal ? .95 : outcome.assist ? .65 : 0
     return total + (defenseCredit(m)?.delta ?? 0) + (base ? Math.max(0, outcome.ratingDelta - base) : outcome.ratingDelta)
   }, 0)

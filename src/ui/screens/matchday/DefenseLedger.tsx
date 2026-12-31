@@ -1,5 +1,5 @@
 import {shotLabel,wonSecond} from './TargetShot'
-import {defenseCredit,type KeyMoment} from '../../../domain'
+import {keeperGrade,defenseCredit,type KeyMoment} from '../../../domain'
 
 function category(kind:string) {
   if(kind==='headerDuel')return '防空'
@@ -19,11 +19,11 @@ function Counts({rows}:{rows:{kind:string;won:boolean;recovered:boolean;tried:bo
   </div>
 }
 
-function summarize(m:KeyMoment){
+function summarize(m:KeyMoment,grades:Map<KeyMoment,number>){
   const credit=defenseCredit(m)
   if(!credit || !m.outcome)return []
   const tried=!credit.won && !!m.sequence?.some(s=>/^seq:2:(recover|press)(@|$)/.test(s))
-  const delta=credit.delta+m.outcome.ratingDelta
+  const delta=grades.get(m)??(credit.delta+m.outcome.ratingDelta)
   const recovered=tried && wonSecond(m)
   const shot=shotLabel(m,credit.won,recovered)
   return [{...credit,tried,recovered,shot,id:m.id,minute:m.minute,kind:m.kind,
@@ -31,7 +31,8 @@ function summarize(m:KeyMoment){
 }
 
 export function DefenseLedger({moments}:{moments:KeyMoment[]}) {
-  const rows=moments.flatMap(summarize)
+  const grades=keeperGrade(moments)
+  const rows=moments.flatMap(m=>summarize(m,grades))
   if (!rows.length) return null
   const passes=rows.filter(r=>r.outlet!=null)
   const label=rows.every(r=>r.kind==='save')?'扑救':'防守'
@@ -41,6 +42,7 @@ export function DefenseLedger({moments}:{moments:KeyMoment[]}) {
       {!!passes.length && <span>出球成功 {passes.filter(r=>r.outlet).length}/{passes.length}</span>}
     </div>
     <Counts rows={rows}/>
+    {grades.size>0 && <p className="mt-2 text-xs">首防成功 +0.3，失位 −0.2，补救成功抵消失位。出球成功 +0.1，丢失 −0.1。</p>}
     <p className="my-1 text-xs text-slate-300">回合评分变化 · 位置贡献与总分上限另计</p>
     {rows.map(r=><div key={r.id} className="mt-1 flex gap-2 text-xs">
       <b className="w-8 tabular-nums">{r.minute}′</b>

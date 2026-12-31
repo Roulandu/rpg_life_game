@@ -23,3 +23,12 @@ export function passReceiver(report:MatchReport,side:MatchSide,partner?:string,r
   return other.find(p=>positionGroup(p.position)==='FWD') ??
     other.find(p=>positionGroup(p.position)==='MID') ?? other[0]
 }
+
+export function createdChance(m:KeyMoment){
+  const o=m.outcome
+  if(!o?.success)return
+  if(o.assist)return '助攻'
+  if(finalBall(m,o.optionId) && m.id.includes(':lanes:') && o.optionId.split('@')[1].split(',').length===5)return '队友射门被扑'
+  if(m.kind==='throughBall')return '直塞成功'
+  if(m.kind==='cross')return '传中成功'
+}

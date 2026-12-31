@@ -1,10 +1,10 @@
 {
-  "engineVersion": "0.118.0",
+  "engineVersion": "0.119.0",
   "seed": 42,
   "plan": {
     "training": "technical",
     "extra": "none"
   },
   "weeks": 38,
-  "hash": "75b78ee9ff7b7f79"
+  "hash": "7f8e2bf89a6d09c8"
 }
