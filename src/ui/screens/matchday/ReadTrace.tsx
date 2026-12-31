@@ -1,4 +1,5 @@
 import { saveScene, controlWindow, parseTouch, sequenceView, type KeyMoment } from '../../../domain'
+import { KeeperImpact } from './KeeperImpact'
 import { useFlight } from './useFlight'
 import { useKit } from './ReadPlay'
 
@@ -21,7 +22,7 @@ type Attempt = NonNullable<ReturnType<typeof readAttempt>>
 function correction(a: Attempt, keeper: boolean) {
   if (a.success) return keeper ? '封住了射门角度。' : '截住了对方的去路。'
   if (a.actual !== a.timing.run) return '下次看支撑脚，先守' + a.timing.run + '侧。'
-  if (a.error < -a.margin) return '方向对了。等白线进绿区再动。'
+  if (a.error < -a.margin) return '方向对了。看球离开对手脚下再动。'
   if (a.error > a.margin) return '方向对了。对手摆腿时就要启动。'
   return '方向和时机都对了，对手又做了一次变向。'
 }
@@ -70,7 +71,8 @@ export function ReadTrace({ moment, input }: { moment: KeyMoment; input: string 
       <span className="text-cyan-300">第 {moment.sequence?.length || 1} 步 · {keeper ? '扑向' : '封住'}{a.actual}侧</span>
       <span>出击{timing}</span>
     </div>
-    <TraceMap attempt={a} keeper={keeper} />
+    {keeper ? <KeeperImpact left={a.timing.run==='左'} diveLeft={a.actual==='左'} success={a.success}
+      pair={input.startsWith('seq:1:link')} error={a.error}/> : <TraceMap attempt={a} keeper={keeper} />}
     <div className="p-3">
       <div className="relative mb-2 h-2 rounded-full bg-slate-700">
         <span className="absolute h-2 bg-lime-400" style={{left: a.timing.timing - a.margin + '%', width: a.margin * 2 + '%'}}/>

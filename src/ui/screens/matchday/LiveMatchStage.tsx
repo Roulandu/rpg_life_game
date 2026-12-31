@@ -1,3 +1,4 @@
+import { ScoreBridge } from './ScoreBridge'
 import { ClosingStory } from './ClosingStory'
 import { stadiumCaption } from '../../../domain'
 import type { Club, MatchReport, WorldState } from '../../../domain'
@@ -37,6 +38,7 @@ export function LiveMatchStage(props: LiveMatchStageProps) {
       <LiveIdentity match={match} />
       {playback.phase === 'ended' && (
         <div className="mb-3 text-center">
+          <ScoreBridge match={match} until={match.currentMinute} />
           <p className="mb-2 text-sm text-muted" role="status">终场哨响，确认后查看评分与赛后报道。</p>
           <button type="button" className="btn-primary w-full justify-center" disabled={acting} onClick={onFinish}>
             完成比赛

@@ -5,7 +5,7 @@ import { DuelReplay } from './DuelReplay'
 
 export function outletFork(m: KeyMoment) {
   if (!m.sequence?.length || !m.duel?.field || !['DEF', 'GK'].includes(m.duel.field.role)) return
-  const index = m.sequence.findIndex(s => /:(launch|reset)(@|$)/.test(s))
+  const index = m.sequence.findIndex(s => /:(launch|reset|punt|throw)(@|$)/.test(s))
   if (index < 1) return
   const fork = { ...m, sequence: m.sequence.slice(0, index), outcome: undefined }
   if (sequenceView(fork)?.stage !== 'counter') return

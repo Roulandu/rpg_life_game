@@ -108,7 +108,7 @@ function ManualControls({ moment, charged, acting, fitness, selected, submit }: 
 function SpiritBar({ moment, view }: { moment: KeyMoment; view: View }) {
   const field = moment.duel?.field
   if (!field) return null
-  return <div className="my-2 flex flex-wrap justify-between gap-2 text-xs font-bold">
+  return <div className="spirit-meter my-2 flex flex-wrap justify-between gap-2 text-xs font-bold">
         <span>{view.spirit === 4 ? '觉醒已用' : view.active ? '觉醒 · 剩余 1 次' : '斗志 ' + view.spirit + ' / 2'}</span>
         <span>{awakening[field.role][0]} · 开球体能 {Math.round(field.fitness)}</span>
       </div>

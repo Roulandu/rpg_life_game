@@ -180,10 +180,12 @@ export function pickManOfTheMatch(
     .sort((a, b) => b[1].count - a[1].count)
     .map(([id, value]) => ({ id, ...value }))[0]
 
-  const userHighlighted =
-    userRating != null && (userRating >= 8.3 || topScorer?.id === user.id)
+  if (userRating!=null && (userRating>=8.3 || topScorer?.id===user.id)) {
+    return {name:displayName(user),rating:userRating}
+  }
   const teamName = report.homeId === user.clubId ? report.homeName : report.awayName
-  const name = userHighlighted ? displayName(user) : (topScorer?.name ?? teamName)
-  const rating = userHighlighted ? (userRating ?? 0) : round1(rng.float(7.2, 8.5))
+  const name = topScorer?.name ?? teamName
+  const rating = round1(rng.float(7.2, 8.5))
+  if (userRating!=null && userRating>rating) return {name:displayName(user),rating:userRating}
   return { name, rating }
 }

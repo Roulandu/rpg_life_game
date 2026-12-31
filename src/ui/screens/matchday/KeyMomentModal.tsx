@@ -1,7 +1,9 @@
 import type { KeyMoment, MatchReport } from '../../../domain'
 import { aimedOption, sequenceView } from '../../../domain'
 import type { LivePlayback } from '../../../store'
+import { ScoreBridge } from './ScoreBridge'
 import { CutIn } from './CutIn'
+import './night.css'
 import { Modal } from '../../components/Modal'
 import { Celebration } from './Celebration'
 import { KeyMomentCard } from './KeyMomentCard'
@@ -78,6 +80,7 @@ export function KeyMomentModal({
         onClose={() => undefined}
       >
         <MomentScore match={match} minute={moment.minute} />
+        <ScoreBridge key={moment.id} match={match} until={moment.minute} />
         <KeyMomentCard key={moment.id} active={moment} acting={acting} onChoose={onChoose} onSkip={onSkip} />
       </Modal>
     )

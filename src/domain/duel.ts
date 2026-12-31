@@ -1,3 +1,5 @@
+import { carriesBall, dribbleResult } from './footwork'
+import { distribute, keeperOutlet } from './keeperOutlet'
 import { clearanceAction, longClearance } from './clearance'
 import { fieldTouch, lanePass, readPass } from './lanes'
 import { liveShot, shotResult } from './shotRead'
@@ -47,7 +49,7 @@ export type DuelProfile = Omit<ReturnType<typeof duelProfile>, 'field'> & { fiel
 export function actionFamily(id: string) {
   const key = id.split(':')[2]
   if (key === 'master') return 'vision'
-  if (['shoot', 'rebound', 'long', 'arc', 'masterShot', 'panenka'].includes(key)) return 'ice'
+  if (['shoot', 'rebound', 'long', 'arc', 'masterShot', 'panenka', 'lob', 'dip', 'curl', 'lowCorner', 'power'].includes(key)) return 'ice'
   if (['link', 'safe', 'combine', 'split', 'square', 'launch', 'layoff', 'reset'].includes(key)) return 'vision'
   if (['solo', 'dribble', 'press', 'masterRun'].includes(key)) return 'burst'
   return 'shield'
@@ -198,6 +200,8 @@ function fieldResult(m: KeyMoment, base: KeyMomentOption, id: string, aim: Touch
 }
 
 function fieldAction(m: KeyMoment, o: KeyMomentOption, id: string, aim: Touch, quality: number) {
+  if (aim.curve!==50 && carriesBall(m,o.id)) return dribbleResult(m,o,id,aim)
+  if (keeperOutlet(m,o.id)) return distribute(m,o,id,aim)
   if (clearanceAction(m,o.id) === 'long') return longClearance(o,id,aim.power)
   if (lanePass(m, o.id)) return readPass(m, o, id, aim)
   if (liveShot(m, o.id)) return shotResult(m, o, id, aim)

@@ -1,0 +1,18 @@
+[data-dashboard-block=advance]:has(.match-brief) {
+  color-scheme:dark; --color-text:#fcfdff; --color-muted:#bcd5e6; --color-card-2:#14334b;
+  --color-accent:#dcff53; --color-accent-ink:#071829; --color-accent-strong:#c3f240;
+  --color-teal:#6cf2dc; --color-line:#42647b;
+  background:#0a1c30;color:#f7fbff;border-color:#061221;padding:12px;
+}
+[data-dashboard-block=advance]:has(.match-brief) > .btn-primary {font-size:16px;font-weight:900}
+.match-brief {margin:10px 0 6px;}
+.brief-fixture {position:relative;isolation:isolate;min-height:92px; padding:12px;overflow:hidden;
+  display:flex;align-items:center; background:linear-gradient(115deg,#174968,#0d253c);border-radius:10px 10px 0 0}
+.brief-fixture svg {position:absolute;top:0;right:0;width:46%;height:100%;z-index:-1;clip-path:polygon(14% 0,100% 0,100% 100%,0 100%);}
+.brief-fixture > div {max-width:58%;text-shadow:0 2px 5px #041524;}
+.brief-fixture small,.brief-voice strong {color:#dcff53;font-weight:850;font-size:12px}
+.brief-fixture h3 {font-weight:950;font-size:clamp(18px,5.1vw,26px);line-height:1.15;border-left:5px solid;margin-top:6px;padding-left:7px}
+.brief-voice {background:#13314a;padding:8px 12px;border-radius:0 0 10px 10px;}
+.brief-voice p {font-size:14px;line-height:1.55;}
+.brief-toggle {font-size:13px;color:#6cf2dc;min-height:44px;width:100%;font-weight:800}
+.brief-drill {font-size:14px;padding-bottom:10px}
