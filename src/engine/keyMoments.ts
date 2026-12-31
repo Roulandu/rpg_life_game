@@ -1,3 +1,4 @@
+import { finishShot } from './liveMinute'
 import { recordSignature } from './signature'
 import { duoScorer, relayPartner } from './partnership'
 import { settleSpirit } from './spirit'
@@ -149,6 +150,10 @@ interface PreparedMoment {
   user: Player
 }
 
+function needAdvance(report: MatchReport, pending: KeyMoment) {
+  return report.status === 'live' && pending.minute > report.currentMinute
+}
+
 function prepareMoment(world: WorldState, momentId: string, optionId: string): PreparedMoment | null {
   const report = world.lastMatch
   if (!report) return null
@@ -161,8 +166,9 @@ function prepareMoment(world: WorldState, momentId: string, optionId: string): P
 
   // 批量自动结算时回合分钟可能还没播到；先推进到该分钟再写结果，保证该分钟按
   // “暂停分钟”计入控球，与实时播放路径一致，否则同一 seed 的终场统计会差一分钟。
-  if (report.status === 'live' && pending.moment.minute > report.currentMinute) {
+  if (needAdvance(report, pending.moment)) {
     advanceLiveMatch(world)
+    if (pending.moment.minute !== report.currentMinute) return null
   }
   return { report, moment: pending.moment, choice: pending.choice, user }
 }
@@ -180,6 +186,7 @@ function settleLiveMoment(settlement: MomentSettlement, options: ResolveKeyMomen
   if (outcome.goal || outcome.assist) {
     applyLiveKeyMomentOutcome(world, report, moment.minute, moment.outcome!)
   }
+  finishShot(world, report, moment)
   applyLivePlayerEffects(user, outcome)
   adjustMatchRelationships(world, outcome)
   appendMomentEvent(report, moment, outcome, userSideOf(report, world))
@@ -238,7 +245,10 @@ export function resolveKeyMoment(
 export function autoResolveKeyMoments(world: WorldState): MatchReport | null {
   const report = world.lastMatch
   if (!report) return null
-  for (const moment of report.keyMoments ?? []) {
+  if (report.status === 'live') advanceLiveMatch(world)
+  for (let guard = 0; guard < 100; guard++) {
+    const moment = report.keyMoments?.find(m => !m.outcome)
+    if (!moment) return report
     for (let i = 0; !moment.outcome && i < 4; i += 1) {
       const id = automaticAction(moment)
       if (!id || !resolveKeyMoment(world, moment.id, id)) return null

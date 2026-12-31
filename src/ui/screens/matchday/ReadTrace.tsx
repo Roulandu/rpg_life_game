@@ -4,15 +4,14 @@ import { useKit } from './ReadPlay'
 
 export function readAttempt(m: KeyMoment, input: string) {
   if (!['save', 'duel'].includes(m.kind)) return
-  const id = m.sequence?.[0] ?? input
+  const id = m.sequence?.at(-1) ?? input
   const aim = parseTouch(id)
   if (!aim?.advanced) return
   const timing = controlWindow(m, id.split('@')[0])
   const error = aim.timing - timing.timing
   const margin = timing.radius + 3
   const actual = aim.x < 50 ? '左' : '右'
-  const first = sequenceView({ ...m, sequence: [id] })?.last
-  const success = first?.success ?? m.outcome?.success
+  const success = sequenceView(m)?.last?.success ?? m.outcome?.success
   if (success === undefined) return
   return { timing, actual, success, margin, error, aim }
 }
@@ -20,11 +19,11 @@ export function readAttempt(m: KeyMoment, input: string) {
 type Attempt = NonNullable<ReturnType<typeof readAttempt>>
 
 function correction(a: Attempt, keeper: boolean) {
+  if (a.success) return keeper ? '封住了射门角度。' : '截住了对方的去路。'
   if (a.actual !== a.timing.run) return '下次看支撑脚，先守' + a.timing.run + '侧。'
   if (a.error < -a.margin) return '方向对了。等白线进绿区再动。'
   if (a.error > a.margin) return '方向对了。对手摆腿时就要启动。'
-  if (!a.success) return '方向和时机都对了，对手又做了一次变向。'
-  return keeper ? '封住了射门角度。' : '截住了对方的去路。'
+  return '方向和时机都对了，对手又做了一次变向。'
 }
 
 function TraceMap({ attempt: a, keeper }: { attempt: Attempt; keeper: boolean }) {
@@ -61,7 +60,7 @@ export function ReadTrace({ moment, input }: { moment: KeyMoment; input: string 
   return <section className="my-2 overflow-hidden rounded-xl bg-slate-950 text-sm text-white" aria-label="防守复盘">
     <div className="flex items-center justify-between gap-2 px-3 py-2 text-xs font-bold">
       <span className="text-lime-300">来球 · {a.timing.run}侧</span>
-      <span className="text-cyan-300">{keeper ? '扑向' : '封住'}{a.actual}侧</span>
+      <span className="text-cyan-300">第 {moment.sequence?.length || 1} 步 · {keeper ? '扑向' : '封住'}{a.actual}侧</span>
       <span>出击{timing}</span>
     </div>
     <TraceMap attempt={a} keeper={keeper} />

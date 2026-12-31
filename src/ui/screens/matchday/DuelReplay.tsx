@@ -92,11 +92,30 @@ function TouchReplay({ moment }: { moment: KeyMoment }) {
   if (isAerial(moment, id)) {
     return <HeaderReplay id={id} moment={moment} success={success} />
   }
-  if (firstRead(moment, id)) return <ReadTrace moment={moment} input={id} />
+  if (defenseTrace(moment, id)) return <ReadTrace key={id} moment={moment} input={id} />
   return <>
-    <ReadTrace moment={moment} input={id} />
+    {isDistribution(id) && <PriorStop moment={moment} />}
     <RecordedTouch solo={moment.kind === 'oneOnOne'} penalty={moment.kind === 'penalty'} defense={backLine(moment)} id={id} success={success} keeper={keeperView(moment)} />
   </>
+}
+
+function defenseTrace(moment: KeyMoment, id: string) {
+  return !isDistribution(id) && readAttempt(moment, id)
+}
+
+function PriorStop({ moment }: { moment: KeyMoment }) {
+  const sequence = moment.sequence?.slice(0,-1)
+  const input = sequence?.at(-1)
+  if (!input || !sequence) return null
+  const earlier = { ...moment, sequence, outcome: undefined }
+  if (highClaim(earlier)) return <ClaimReplay moment={earlier}/>
+  const a = readAttempt(earlier, input)
+  if (!a) return null
+  const verb = keeperView(moment) ? '扑向' : '封住'
+  return <div className="flex justify-between rounded-lg bg-slate-900 p-2 text-xs text-white">
+    <span>第 {sequence.length} 步 · 来球{a.timing.run}侧</span>
+    <span>{verb}{a.actual}侧</span><span>{a.error < -a.margin ? '过早' : a.error > a.margin ? '过晚' : '时机正好'}</span>
+  </div>
 }
 
 function keeperView(moment: KeyMoment) {
@@ -105,10 +124,6 @@ function keeperView(moment: KeyMoment) {
 
 function shotInput(moment: KeyMoment, id: string) {
   if (parseTouch(id)?.advanced && liveShot(moment, id.split('@')[0])) return moment.outcome?.optionId ?? id
-}
-
-function firstRead(moment: KeyMoment, id: string) {
-  return (moment.sequence?.length ?? 0) < 2 && readAttempt(moment, id)
 }
 
 function isAerial(moment: KeyMoment, id: string) {
