@@ -1,6 +1,6 @@
 import {TrialContact} from './TrialContact'
 import {FootCue} from './FootCue'
-import { timedDefense,saveScene, controlWindow, parseTouch, sequenceView, type KeyMoment } from '../../../domain'
+import { blockedForCorner,timedDefense,saveScene, controlWindow, parseTouch, sequenceView, type KeyMoment } from '../../../domain'
 import { KeeperImpact } from './KeeperImpact'
 import { useFlight } from './useFlight'
 import { useKit } from './ReadPlay'
@@ -38,6 +38,11 @@ function lesson(m: KeyMoment, a: Attempt, keeper: boolean) {
   if (a.success) return '对手趟球离脚时，你封住了角度。'
   if (a.actual !== a.timing.run) return '盯住趟球方向，先移向' + a.timing.run + '侧，再倒地封堵。'
   return a.error < 0 ? '等对手趟球离脚，再倒地封堵。' : '趟球已经离脚。下次按钮一亮就倒地封堵。'
+}
+
+function review(m:KeyMoment,input:string,a:Attempt,keeper:boolean) {
+  if(blockedForCorner(m,input))return '脚尖挡出 · 对方角球'
+  return lesson(m,a,keeper)
 }
 
 function TraceMap({ attempt: a, keeper }: { attempt: Attempt; keeper: boolean }) {
@@ -82,7 +87,7 @@ export function ReadTrace({ moment, input }: { moment: KeyMoment; input: string 
     <div className="p-3">
       <FootCue time={a.aim.timing} target={a.timing.timing} margin={a.margin}/>
       <TrialContact moment={moment} gap={a.error} limit={a.margin}/>
-      <p>{lesson(moment,a,keeper)}{value > a.margin && '偏差 ' + value + ' 格。'}</p>
+      <p>{review(moment,input,a,keeper)}{value > a.margin && '偏差 ' + value + ' 格。'}</p>
     </div>
   </section>
 }

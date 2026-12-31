@@ -191,11 +191,26 @@ function directionLabel(m: KeyMoment, touch: string) {
   return touch === '擦边' ? '方向稍偏' : '方向偏离'
 }
 
+function glancing(m:KeyMoment,correct:boolean,gap:number,radius:number){
+  if(!m.id.startsWith('km:defense:track:line:') || !m.id.includes(':edge:'))return false
+  const miss=Math.abs(gap)-radius-3
+  return correct && miss>0 && miss<=4
+}
+
+export function blockedForCorner(m:KeyMoment,id:string){
+  if(!/^(commit|drop|kick:1:block)@/.test(id))return false
+  const a=parseTouch(id)
+  if(!a?.advanced || a.x===50)return false
+  const w=controlWindow(m,'kick:1:block')
+  return glancing(m,(w.run==='左')===(a.x<50),a.timing-w.timing,w.radius)
+}
+
 function defend(m: KeyMoment, o: KeyMomentOption, id: string, aim: Touch) {
   const w = controlWindow(m, o.id)
   const correct = (w.run === '左') === (aim.x < 50) && aim.x !== 50
   const gap = aim.timing - w.timing
   const timed = Math.abs(gap) <= w.radius + 3
+  if(glancing(m,correct,gap,w.radius))return {...o,id,labelZh:o.labelZh+' · 脚尖挡出底线',successChance:1,ratingOnSuccess:.1}
   const choice = correct ? '精准选边' : '方向偏离'
   const when = timed ? '时机合适' : gap < 0 ? '出击过早' : '出击过晚'
   return { ...o, id, labelZh: choice + ' · ' + o.labelZh + ' · ' + when, successChance: correct && timed ? 1 : 0 }

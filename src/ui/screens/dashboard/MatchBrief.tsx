@@ -25,7 +25,9 @@ function makeDrill(w:WorldState,opponent:Club) {
   return m
 }
 
-function Practice({moment}:{moment:KeyMoment}) {
+function Practice({moment:base}:{moment:KeyMoment}) {
+  const [pair,challenge]=useState(!!base.pressureRead)
+  const moment={...base,pressureRead:pair}
   const [input,set]=useState('')
   const option=sequenceView(moment)?.options.find(o=>o.id==='seq:1:'+moment.plan)
   if(!option) return null
@@ -33,7 +35,10 @@ function Practice({moment}:{moment:KeyMoment}) {
   const last=input && sequenceView(result)?.last
   return <div className="brief-drill">
     <p>{option.labelZh}　·　演练不计入战绩</p>
-    {!last && <DuelPitch moment={moment} option={option} awake={false} submit={set}/>}
+    {moment.plan==='link' && !['GK','DEF'].includes(moment.duel!.field!.role) &&
+      <button type="button" className="btn-ghost min-h-11 text-xs" aria-pressed={pair}
+        onClick={()=>{challenge(!pair);set('')}}>{pair?'回到单人防守':'加练双人封锁'}</button>}
+    {!last && <DuelPitch key={String(pair)} moment={moment} option={option} awake={false} submit={set}/>}
     {last && <>
       <DuelReplay moment={result}/>
       <p role="status">{last.line}</p>

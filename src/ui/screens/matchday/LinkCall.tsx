@@ -3,19 +3,20 @@ import {useGameStore} from '../../../store'
 import {useReceiver} from './ShotFinish'
 
 type Lane=ReturnType<typeof passLane>
-function voice(lane:Lane,left:number,right:number) {
+function voice(lane:Lane,left:number,right:number,fixed?:boolean) {
+  if(lane.closes && fixed)return left+' 号　“先收回来，再找空当！”'
   if(lane.closes)return left+' 号　“都被堵住了，再等一下！”'
   if(lane.side===-1)return left+' 号　“我带走他，找 '+right+' 号！”'
   return left+' 号　“这边！往我身前送！”'
 }
 
-export function LinkCall({moment,lane}:{moment:KeyMoment;lane:Lane}){
+export function LinkCall({moment,lane,fixed}:{moment:KeyMoment;lane:Lane;fixed?:boolean}){
   const partner=useGameStore(s=>s.world?.office?.pitch?.partner)
   const left=useReceiver()
   const right=useReceiver(true)
   if(moment.plan!=='link'|| !moment.id.includes(':wing:') || !left || !right || left.id!==partner)return null
   return <g aria-label="场上喊话" transform="translate(20 7)">
     <path d="M0 0H425L415 39H151L127 53L131 39H0Z" fill="#071829" stroke="#d9ff57" strokeWidth="2"/>
-    <text x="14" y="27" fontWeight="900" fontSize="21" fill="#f5ffb3">{voice(lane,left.number,right.number)}</text>
+    <text x="14" y="27" fontWeight="900" fontSize="21" fill="#f5ffb3">{voice(lane,left.number,right.number,fixed)}</text>
   </g>
 }

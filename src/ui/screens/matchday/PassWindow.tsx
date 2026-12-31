@@ -2,7 +2,7 @@ import {type PointerEvent} from 'react'
 import type {passLane} from '../../../domain'
 
 type Lane=ReturnType<typeof passLane>
-export type Held={beat:number;x:number;cancel?:boolean}
+export type Held={beat:number;x:number;cancel?:boolean;pitch?:boolean}
 
 export function movePass(e:PointerEvent<HTMLButtonElement>,beat:number){
   const r=e.currentTarget.parentElement!.getBoundingClientRect()
@@ -12,7 +12,7 @@ export function movePass(e:PointerEvent<HTMLButtonElement>,beat:number){
 
 export function targetHint(held?:Held){
   if(!held)return '按住锁定防线，左右滑动改线，松手出球。'
-  if(held.cancel)return '松手取消 · 滑回按钮继续选边'
+  if(held.cancel)return '松手取消 · 左右滑开继续选边'
   return '已锁定防线 · 瞄准'+(held.x<50?'左路':'右路')+'，松手出球'
 }
 
@@ -31,12 +31,17 @@ function waiting(lane:Lane,beat:number,fixed:boolean){
   return beat<lane.from?'等他拉开':'等下一次跑位'
 }
 
-export function PassWindow({lane,beat,fixed}:{lane:Lane;beat:number;fixed:boolean}){
+function escapeHint(fixed:boolean,held?:Held){
+  if(held)return held.pitch?'滑回脚下取消':'上滑取消'
+  return fixed?'点继续跑动':''
+}
+
+export function PassWindow({lane,beat,fixed,held}:{lane:Lane;beat:number;fixed:boolean;held?:Held}){
   if(!lane.pair)return null
   return <div className="mb-1 text-xs font-bold" aria-label="双人封锁出球时机">
     <div className="flex justify-between">
       <span>双人封锁 · 出球区间 {lane.from}–{lane.until}　当前 {beat}</span>
-      <b className="text-accent">{waiting(lane,beat,fixed)}</b>
+      <b className="text-accent">{waiting(lane,beat,fixed)}{lane.closes && ' '+escapeHint(fixed,held)}</b>
     </div>
     <div className="relative my-2 h-2 rounded bg-slate-700">
       <b className="absolute h-full rounded bg-lime-400" style={{left:lane.from+'%',right:100-lane.until+'%'}}/>
