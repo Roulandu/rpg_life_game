@@ -1,3 +1,4 @@
+import {restartRoute,RestartReplay} from './RestartReplay'
 import {GloveReplay} from './GloveSave'
 import {MarkReplay} from './Backpedal'
 import { jumpWindow } from './AerialRead'
@@ -93,6 +94,8 @@ export function DuelReplay({ moment }: { moment: KeyMoment }) {
 }
 
 function StepReplay({ moment }: { moment: KeyMoment }) {
+  const route=restartRoute(moment)
+  if(route)return <RestartReplay moment={moment} route={route}/>
   const last = moment.sequence?.at(-1) ?? strikeInput(moment)
   if (parseTouch(last)?.advanced) {
     if (moment.id.includes(':glove:') && parseTouch(last)?.curve===62)return <GloveReplay moment={moment} id={last}/>

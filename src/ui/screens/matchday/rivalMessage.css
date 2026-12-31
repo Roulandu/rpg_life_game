@@ -1,0 +1,10 @@
+.peer-message { margin: 12px 0; border-radius: 14px; background: #102638; color: #f2f8fb; overflow: hidden; }
+.peer-message svg { width: 100%; height: clamp(76px, 22vw, 130px); }
+.peer-message div { padding: 8px 14px; }
+.peer-message small { color: #ffce82; font-weight: 800; }
+.peer-message p { margin-top: 4px; line-height: 1.55; }
+.peer-message summary, .peer-message button, .peer-message strong {
+  color: #86f3db; cursor: pointer; min-height: 44px; padding: 11px 0; font-weight: 800; font-size: 13px;
+}
+.peer-message button { width: 100%; border-radius: 10px; background: #244558; margin-top: 6px; }
+.peer-message strong { display: block; cursor: default; }

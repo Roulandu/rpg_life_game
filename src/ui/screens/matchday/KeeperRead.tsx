@@ -64,6 +64,14 @@ function verb(defense:boolean){return defense?'出脚':'扑救'}
 
 function liveDefense(m:KeyMoment){return m.id==='trial-1' || m.id.includes(':livefoot:')}
 
+export function readBody(m:KeyMoment,hide:boolean){
+  return disguised(m,hide) || (m.kind==='save' && hide && m.id.includes(':livefoot:'))
+}
+
+function arrival(hide:boolean,delta:number,radius:number){
+  return hide?Math.max(0,Math.min(1,.5+delta/(2*radius+6))):0
+}
+
 function actions(defense:boolean){
   return defense?['封住左路','封住右路']:['扑向左侧','扑向右侧']
 }
@@ -87,14 +95,15 @@ export function KeeperRead({ moment, id, awake, submit, punch }: Props) {
   const defense = pressing(moment)
   const late=disguised(moment,hide)
   const turn = Math.min(1, t / timing)
+  const flight=arrival(hide,t-timing,radius)
   return <section className="my-2" aria-label="门线预判">
     <p className="mb-2 text-sm font-bold">{defense ? '看带球人重心，变向时横划封堵。' : '看支撑脚和肩膀，横划选边，摆腿时松手。'}</p>
     <FilmCue m={moment} turn={turn}/>
     <PitchGesture gloves={!defense} clock={fixed?undefined:{focus,late,delta:t-timing,margin:radius+3,verb:verb(defense)}} commit={right=>dive(right?70:30)}>
-      <KickCloseup delta={hide?undefined:t-timing} blind={hide} margin={radius+3} defense={defense} turn={turn} direction={showSide(moment,turn,direction)} hit={hit} />
+      <KickCloseup flight={flight} delta={hide?undefined:t-timing} blind={hide} margin={radius+3} defense={defense} turn={turn} direction={showSide(moment,turn,direction)} hit={hit} />
       <CoverTrace side={cover.shift}/>
     </PitchGesture>
-    <ReadTiming hidden={late} t={t} timing={timing} margin={radius+3} verb={verb(defense)}/>
+    <ReadTiming hidden={readBody(moment,hide)} t={t} timing={timing} margin={radius+3} verb={verb(defense)}/>
     <div className="flex items-center justify-between">{!cover.active && controls}{cover.controls}</div>
     {!hide && <p className={'my-2 text-center text-sm font-bold ' + (hit ? 'text-accent' : 'text-muted')}>{phaseText(hit, defense, t < timing)}</p>}
     {!cover.active && <DirectionLock watch={watch} take={dive} keeper={!defense}

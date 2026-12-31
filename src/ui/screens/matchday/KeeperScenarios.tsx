@@ -1,6 +1,6 @@
 import {FilmCue} from './StandReaction'
 import {useCover,CoverTrace} from './HoldLine'
-import {disguised,ReadTiming} from './KeeperRead'
+import {disguised,readBody,ReadTiming} from './KeeperRead'
 import { PitchGesture } from './PitchGesture'
 import {showSide} from '../../../domain'
 import { ContactRing, useReadClock } from './ContactRing'
@@ -74,7 +74,7 @@ export function KeeperScenarios({ focus, moment, id, phase, reduce, awake, submi
       <Play clock={hide?undefined:{delta:time-timing,margin:radius+3}} cross={cross} side={showSide(moment,time/timing,side)} advance={time/timing} lean={cover.shift || lean} />
       <CoverTrace side={cover.shift}/>
     </PitchGesture>
-    <ReadTiming hidden={late} t={time} timing={timing} margin={radius+3} verb="出击"/>
+    <ReadTiming hidden={readBody(moment,hide)} t={time} timing={timing} margin={radius+3} verb="出击"/>
     <div className="flex items-center justify-between">{!cover.active && controls}{cover.controls}</div>
     {!cover.active && <div className="mt-2 grid grid-cols-[1fr_1.4fr_1fr] gap-1">
       <button aria-pressed={lean < 0} className="btn-secondary min-h-12 aria-pressed:bg-teal/20" onClick={() => set(-1)}>左移</button>

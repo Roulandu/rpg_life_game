@@ -51,9 +51,17 @@ const OUTCOME_TEXTS: Record<string, OutcomeVariant> = {
     success: '{player} 的任意球越过人墙，直挂死角。',
     fail: '{player} 的任意球打在人墙上弹出。',
   },
+  'freeKick:layoff': {
+    success: '{player} 横拨半步，后插上的队友迎球破门！',
+    fail: '{player} 横拨给后插上的队友，防守人提前伸脚把球捅走。',
+  },
+  'freeKick:cross': {
+    success: '{player} 起球越过人墙，队友争顶破门！',
+    fail: '{player} 把球送进禁区，中卫争顶抢先解围。',
+  },
   'freeKick:short': {
     success: '{player} 把任意球短传给队友，重新组织进攻。',
-    fail: '{player} 的短传配合被对手识破。',
+    fail: '{player} 的短传被前压的防守人截下。',
   },
   'headerDuel:clearHeader': {
     success: '{player} 抢在前锋身前，把球顶出禁区。',
@@ -144,6 +152,10 @@ function contactLine(moment: KeyMoment, option: KeyMomentOption, success: boolea
   if (isSavedShot(moment, option, success)) return player + ' · ' + option.labelZh + '。'
 }
 
+function openPlayAssist(m:KeyMoment,o:KeyMomentOption,success:boolean){
+  return success && o.assistOnSuccess && m.kind!=='freeKick'
+}
+
 export function outcomeText(
   moment: KeyMoment,
   option: KeyMomentOption,
@@ -157,7 +169,7 @@ export function outcomeText(
     option = { ...option, id: option.id.split('@')[0] }
   }
   if (success && option.goalOnSuccess) return goalText(playerName, option.id)
-  if (success && option.assistOnSuccess) return assistText(playerName, option.id)
+  if (openPlayAssist(moment,option,success)) return assistText(playerName, option.id)
   const variant = OUTCOME_TEXTS[`${moment.kind}:${option.id}`] ??
     OUTCOME_TEXTS[moment.kind] ?? {
       success: '{player} 完成了这次处理。',
