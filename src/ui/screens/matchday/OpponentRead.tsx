@@ -1,11 +1,25 @@
 import {useState} from 'react'
-import {saveScene,filmRead,positionGroup,type FilmRead,type WorldState} from '../../../domain'
+import {baitSide,defenseCredit,saveScene,type KeyMoment,filmRead,positionGroup,type FilmRead,type WorldState} from '../../../domain'
 import {nextFixtureOf,opponentOfClub} from '../../gameHelpers'
 import rival from '../rivalStudy.png'
 import './opponent.css'
 
+function saveVoice(moment:KeyMoment,side:string) {
+  const fake=baitSide(moment)
+  if(fake && defenseCredit(moment)?.won){
+    return '“他识破了上次的'+(fake>0?'右':'左')+'侧假动作。现在他会防'+side+'边，咱们反过来骗他。”'
+  }
+  if(moment.id.includes(':glove:'))return '“看这只手，连'+side+'边都够得着。先骗他挪半步再打。”'
+  if(saveScene(moment)==='cross')return '“传中一来他就往'+side+'边靠。下回你先往那边跑，再突然折回来。”'
+  if(saveScene(moment)==='rush')return '“他出击很快。先往'+side+'边趟半步，再扣回来。”'
+  return '“他敢往'+side+'边扑。我先朝那边摆腿，等他挪脚。”'
+}
+
 function study(read:FilmRead,w:WorldState) {
   const side=read.side==='L'?'左':'右'
+  if(read.kind==='rebound')return {frame:2,role:'DEF',verb:side+'侧补射破门',
+    voice:'“扑出去还不算完。第二点我跟他一起跑，封住'+side+'边！”',
+    answer:'迎球就打，别等中卫站稳。也可以回做，让身后的人来。'}
   if(read.kind==='study')return {frame:0,role:'GK',verb:'射向'+side+'角',
     voice:'“他起脚的时候，我先往'+side+'边压一步。”',
     answer:'等他先扑，或向'+side+'假射再改打另一角。'}
@@ -13,8 +27,7 @@ function study(read:FilmRead,w:WorldState) {
   if(read.kind==='bait' && moment?.kind==='save') {
     const scene=saveScene(moment)
     const verb=({cross:'传中时移向',rush:'出击压向',close:'门线扑向'})[scene]+side+'侧'
-    const voice=scene==='cross'?'“传中一来他就往'+side+'边靠。下回你先往那边跑，再突然折回来。”':
-      '“他敢往'+side+'边扑。我先朝那边摆腿，等他挪脚。”'
+    const voice=saveVoice(moment,side)
     return {frame:1,role:'FWD',verb,voice,answer:'先别交出重心。假跑过去，看第二步的落脚点。'}
   }
   if(read.kind==='bait')return {frame:1,role:'FWD',verb:'选择'+side+'侧防守',

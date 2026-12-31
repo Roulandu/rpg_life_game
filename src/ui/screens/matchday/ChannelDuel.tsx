@@ -21,6 +21,11 @@ function Shape({m,line,last}:{m:KeyMoment;line:number[];last?:number}) {
     <PitchGrass near/>
     <path d="M0 292L80 162H420L500 292M146 310V286H354V310" fill="none" stroke="#f8fff2" strokeWidth="4"/>
     <path d="M250 56V285" stroke="#fff8" strokeDasharray="4 9" strokeWidth="3"/>
+    <g aria-label="接应人跑动方向" opacity={Math.min(1,t*1.7)}>
+      <g transform={'translate('+off+' '+(52+t*104)+') scale('+(wide?wing:-wing)+' 1)'}>
+        <path d="M-33 -5H12V-17L39 0L12 17V5H-33Z" fill="#ebff5c" stroke="#0a1d2c" strokeWidth="3"/>
+      </g>
+    </g>
     <g aria-label="无球接应">
       <path d={'M'+(250+wing*124)+' 74L'+off+' '+(119+t*104)} stroke="#faffad" strokeWidth="3" strokeDasharray="6 8"/>
       <Athlete pose={{x:off,y:119+t*104,angle:wing*(wide?16:-16),stride:step,kick:0,shirt:7,color:kit.opponent,rival:true}}/>
@@ -48,7 +53,7 @@ export function ChannelDuel({moment,id,awake,submit}:Props) {
       <button className="btn-secondary min-h-12" onClick={()=>act(25)}>封住内线</button>
       <button className="btn-secondary min-h-12" onClick={()=>act(75)}>压向边路</button>
     </div>
-    {!!line.length && <p role="status" className="mt-1">{marks.hits[line.length-1]?'拦住了，他在找另一条路。':'被他抢先一步，跟着接应人回收！'}</p>}
+    {!!line.length && <p role="status" className="mt-1">{marks.hits[line.length-1]?'拦住了，他在找另一条路。':line.at(-1)===25?'他套边，你封了内线。跟住他的外侧。':'他内收，你压向边路。先回中路。'}</p>}
   </section>
 }
 

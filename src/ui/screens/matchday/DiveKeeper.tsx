@@ -1,7 +1,7 @@
 import {keeperPose,type KeyMoment} from '../../../domain'
 
 type Point={x:number;y:number}
-type Props={m:KeyMoment;beat:number;lob?:boolean;fake?:number;catchAt?:Point;time?:number}
+type Props={chip?:boolean;m:KeyMoment;beat:number;lob?:boolean;fake?:number;catchAt?:Point;time?:number}
 const edge='#091935'
 
 function KeeperHead({look}:{look:number}) {
@@ -54,8 +54,19 @@ function reach(x:number,y:number,side:number,angle:number,at?:Point) {
   return {x:(at.x-x)*Math.cos(a)-(at.y-y)*Math.sin(a),y:(at.y-y)*Math.cos(a)+(at.x-x)*Math.sin(a)}
 }
 
-export function Keeper({m,beat,lob,fake,catchAt,time=0}:Props) {
-  const pose=keeperPose(m,beat,fake)
+function shift(m:KeyMoment,props:Props){
+  const pose=keeperPose(m,props.beat,props.fake)
+  const feint=props.fake===20||props.fake===80
+  const wait=m.id.includes(':cinema:') && !props.chip && !feint
+  const release=wait?Math.min(1,(props.time??0)*2.2):1
+  return {...pose,t:pose.t*(.19+.81*release)}
+}
+
+function motionPhase(angle:number){return Math.abs(angle)>28?'dive':'lean'}
+
+export function Keeper(props:Props) {
+  const {lob,catchAt,time=0}=props
+  const pose=shift(props.m,props)
   const depth=lob?pose.advance:0
   const lean=pose.t*pose.direction
   const ready=250+lean*(lob?23:150)
@@ -66,7 +77,7 @@ export function Keeper({m,beat,lob,fake,catchAt,time=0}:Props) {
   const angle=lean*(lob?12:67)*(1-dive)+side*dive*42
   return <>
     <ellipse cx={x} cy={157+depth*54} rx={42+pose.t*26} ry="6" fill="#052330" opacity=".56"/>
-    <g transform={'translate('+x+' '+y+') rotate('+angle+') scale('+(1+depth*.33*(1-dive))+')'}>
+    <g aria-label="守门姿势" data-phase={motionPhase(angle)} transform={'translate('+x+' '+y+') rotate('+angle+') scale('+(1+depth*.33*(1-dive))+')'}>
       {[-1,1].map(n=><Leg key={n} side={n} drive={lean*n}/>)}
       <path d="M-9 -23L-22 -19L-16 14L-20 17L0 19L19 16L16 11L22 -18L8 -24Z" fill="#ff6a1c" stroke={edge} strokeWidth="2.5"/>
       <path d="M-16 -10L0 -2L16 -10M-16 -3L0 5L16 -3" stroke="#ffe8a4" strokeWidth="3.5" fill="none"/>

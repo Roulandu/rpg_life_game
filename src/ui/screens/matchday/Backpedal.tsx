@@ -1,3 +1,5 @@
+import {switchLane} from '../../../domain'
+import {SwitchIntercept,SwitchReplay} from './SwitchIntercept'
 import {ChannelDuel,ChannelReplay} from './ChannelDuel'
 import {useState,type PointerEvent} from 'react'
 import {markLine,gradeLine,type KeyMoment} from '../../../domain'
@@ -48,6 +50,7 @@ function location(e:PointerEvent<SVGSVGElement>){
 
 type Props={moment:KeyMoment;id:string;awake:boolean;submit:(input:string)=>void}
 export function Backpedal(props:Props){
+  if(switchLane(props.moment))return <SwitchIntercept {...props}/>
   return props.moment.id.includes(':cinema:')?<ChannelDuel {...props}/>:<TraceDuel {...props}/>
 }
 
@@ -85,6 +88,7 @@ function TraceDuel({moment,id,awake,submit}:Props){
 export function MarkReplay({moment,id}:{moment:KeyMoment;id:string}){
   const time=useFlight()
   const line=id.split('@')[1].replace(/!$/,'').split(',').map(Number)
+  if(switchLane(moment))return <SwitchReplay m={moment} time={time} x={line[0]}/>
   const index=Math.min(4,Math.floor(time*5))
   const marks=gradeLine(moment,line)
   if(moment.id.includes(':cinema:'))return <ChannelReplay m={moment} line={line} index={index}/>

@@ -1,3 +1,4 @@
+import {FilmCue} from './StandReaction'
 import {useCover,CoverTrace} from './HoldLine'
 import {defendClock,readBeat} from './ReadWindow'
 import { Timing } from './AerialRead'
@@ -57,6 +58,7 @@ export function KeeperRead({ moment, id, awake, submit, punch }: Props) {
   const turn = Math.min(1, t / timing)
   return <section className="my-2" aria-label="门线预判">
     <p className="mb-2 text-sm font-bold">{defense ? '看带球人重心，变向时横划封堵。' : '看支撑脚和肩膀，横划选边，摆腿时松手。'}</p>
+    <FilmCue m={moment} turn={turn}/>
     <PitchGesture commit={right=>dive(right?70:30)}>
       <KickCloseup delta={hide?undefined:t-timing} blind={hide} margin={radius+3} defense={defense} turn={turn} direction={showSide(moment,turn,direction)} hit={hit} />
       <CoverTrace side={cover.shift}/>

@@ -1,3 +1,5 @@
+import {StandReaction} from './StandReaction'
+import type {MatchReport} from '../../../domain'
 import {twoSteps} from './ReadWindow'
 import { useLayoutEffect, useRef } from 'react'
 import { sequenceView, type KeyMoment } from '../../../domain'
@@ -50,7 +52,7 @@ function headline(m: KeyMoment) {
   return m.kind === 'save' ? '守住了！' : '漂亮！'
 }
 
-export function CutIn({ moment }: { moment: KeyMoment }) {
+export function CutIn({ moment,match }: { moment: KeyMoment;match?:MatchReport }) {
   const frame = useRef<HTMLDivElement>(null)
   const panel = stagePanel(moment)
   useLayoutEffect(() => {
@@ -59,6 +61,7 @@ export function CutIn({ moment }: { moment: KeyMoment }) {
   }, [moment.id, moment.sequence?.length, moment.outcome])
   return <div className="action-strip flash-panel" ref={frame}>
     <ReactionFrame pose={panel}/>
+    {match && <StandReaction match={match} moment={moment}/>}
     <strong>{twoSteps(moment)??headline(moment)}</strong>
   </div>
 }

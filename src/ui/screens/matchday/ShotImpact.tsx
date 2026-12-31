@@ -1,18 +1,26 @@
-import {outsideFrame,overBar,parseTouch,type KeyMoment} from '../../../domain'
+import {coveredFinish,outsideFrame,overBar,parseTouch,type KeyMoment} from '../../../domain'
 import {shotMotion} from './PowerShot'
+
+function contactType(success:boolean,high:boolean,wide:boolean,blocked:boolean) {
+  if(success)return '球网受力'
+  if(high)return '飞越横梁'
+  if(wide)return '偏出球门'
+  return blocked?'回追封堵':'手套触球'
+}
 
 export function impact(m:KeyMoment,id:string,success:boolean,t:number) {
   const a=parseTouch(id)!
   const high=!success && overBar(m,id,a)
   const wide=!success && outsideFrame(a)
-  const save=!success && !wide && !high
+  const blocked=!success && coveredFinish(m,id,a)
+  const save=!success && !wide && !high && !blocked
   const tx=40+(a.x-36)*15
-  const ty=high?-18:38+(a.y-8)*7
+  const ty=high?-18:blocked?146:38+(a.y-8)*7
   const flight=Math.min(1,t/.82)
   const {lift,bend}=shotMotion(m,id,flight)
   const x=250+(tx-250)*flight+(a.x<50?bend:-bend)
   const y=236+(ty-236)*flight-lift
-  const label=success?'球网受力':high?'飞越横梁':wide?'偏出球门':'手套触球'
+  const label=contactType(success,high,wide,blocked)
   return {x,y,tx,ty,label,catchAt:save?{x:tx,y:ty}:undefined,flight,success}
 }
 

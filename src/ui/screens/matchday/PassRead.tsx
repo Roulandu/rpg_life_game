@@ -1,6 +1,7 @@
+import {ReceiverLabel,ArcPath,route,useBend} from './CurvePass'
 import { useState, type PointerEvent } from 'react'
 import { ShotFinish,useReceiver } from './ShotFinish'
-import { sequenceView, finalBall, passLane, parseTouch, type KeyMoment } from '../../../domain'
+import { passBend,sequenceView, finalBall, passLane, parseTouch, type KeyMoment } from '../../../domain'
 import { useKit } from './ReadPlay'
 import { useWindup } from './KeeperRead'
 import { useFlight } from './useFlight'
@@ -8,7 +9,7 @@ import { Athlete } from './PlayerFigure'
 import { PitchGrass } from './PitchGrass'
 
 type Action = { moment: KeyMoment; id: string }
-type Scene = Action & { beat: number; t?: number; aim?: number; guide?:boolean }
+type Scene = Action & { arc?:number; beat: number; t?: number; aim?: number; guide?:boolean }
 const green = '#e1ff5b'
 const red = '#ff624f'
 
@@ -29,12 +30,13 @@ function Runner({ side, blocked, progress,guide }: { side: number; blocked: bool
   </g>
 }
 
-function Scene({ moment, id, beat, t, aim,guide=false }: Scene) {
+function Scene({ moment, id, beat, t, aim,guide=false,arc=0 }: Scene) {
   const kit = useKit()
   const read = passLane(moment,id,beat)
   const progress = beat / 100
-  const time = t ?? 0
-  const {x,caught,end,reach}=pathTo(id,aim,read,progress)
+  const path=pathTo({moment,id,aim,arc,beat},read,progress)
+  const {x,caught,end,reach,bend}=path
+  const time=Math.min(t??0,bend?.stop??1)
   const marker = 250 + 79 * (read.move * (1-time) + read.side * time)
   return <>
     <PitchGrass/>
@@ -46,8 +48,9 @@ function Scene({ moment, id, beat, t, aim,guide=false }: Scene) {
     </g>}
     <Athlete pose={{x:marker,y:186,angle:read.side*14,stride:Math.cos(progress*18),kick:caught ? time : 0,shirt:5,color:kit.opponent,rival:true}}/>
     <Athlete pose={{x:250,y:283,angle:-6,stride:.45,kick:Math.sin(time*Math.PI),shirt:kit.number,color:kit.color,rival:false}}/>
-    {x && <path d={'M250 265L'+end+' '+reach} stroke="white" strokeWidth="3" strokeDasharray="4 7" fill="none"/>}
-    <circle cx={250+(end-250)*time} cy={265+(reach-265)*time-22*Math.sin(time*Math.PI)} r={10-3*time} fill="white" stroke="#13243a" strokeWidth="3"/>
+    <ArcPath arc={bend} y={reach}/>
+    {!!x && !bend && <path d={'M250 265L'+end+' '+reach} stroke="white" strokeWidth="3" strokeDasharray="4 7" fill="none"/>}
+    <circle cx={250+(end-250)*time+path.shift(time)} cy={265+(reach-265)*time-22*Math.sin(time*Math.PI)} r={10-3*time} fill="white" stroke="#13243a" strokeWidth="3"/>
   </>
 }
 
@@ -57,37 +60,38 @@ function aimAt(e: PointerEvent<SVGSVGElement>) {
 }
 
 type Props = Action & { awake: boolean; submit: (id:string) => void }
-function useReadLane(moment:KeyMoment,phase:number,reduce?:boolean) {
+function useReadLane(moment:KeyMoment,held?:number) {
   const [help,show]=useState(!moment.id.includes(':cinema:'))
   const [locked,lock]=useState<number>()
-  const beat=locked??phase
+  const [manual,set]=useState(65)
+  const {phase,reduce}=useWindup(35,locked!=null || held!=null)
+  const beat=locked??held??(reduce?manual:phase)
   const controls=<><button type="button" aria-pressed={locked !== undefined} className="btn-ghost min-h-11 w-full"
       onClick={()=>lock(locked === undefined ? beat : undefined)}>{locked === undefined ? '定格观察' : '已定格 · 继续跑动'}</button>
     {locked!=null && !help && <button className="btn-ghost min-h-11 w-full" onClick={()=>show(true)}>辅助看线</button>}</>
-  return {beat,controls,guide:!!reduce || help && locked!=null}
+  return {beat,controls,manual,set,reduce,guide:!!reduce || help && locked!=null}
 }
 
 export function PassRead({ moment, id, awake, submit }: Props) {
-  const { phase, reduce } = useWindup(35)
-  const [manual, set] = useState(65)
+  const bend=useBend(moment)
   const [held, hold] = useState<{ beat: number; x: number }>()
-  const {beat,controls,guide}=useReadLane(moment,held?.beat ?? (reduce ? manual : phase),reduce)
-  function send(x:number) { submit(id+'@'+[x,42,58,beat,50].join(',')+(awake?'!':'')) }
+  const {beat,controls,manual,set,reduce,guide}=useReadLane(moment,held?.beat)
+  function send(x:number) { submit(id+'@'+[x,42,58,beat,bend.curve(x)].join(',')+(awake?'!':'')) }
   return <section className="my-2">
     <p className="mb-2 text-sm font-bold">{held?'已锁定防线 · '+(held.x<50?'左路':'右路')+'，松手出球':'盯住中卫，他会回追。按下锁定，向另一侧松手。'}</p>
     {passLane(moment,id,beat).pair && <p className="mb-1 text-xs font-bold text-gold">双人封锁 · 等第二个人离开传球线</p>}
     <svg viewBox="0 0 500 310" role="img" aria-label="观察封堵与接应" className="w-full touch-none rounded-xl"
-      onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);hold({beat,x:aimAt(e)})}}
-      onPointerMove={e=>{if(e.buttons)hold({beat,x:aimAt(e)})}}
+      onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);bend.start(e);hold({beat,x:aimAt(e)})}}
+      onPointerMove={e=>{if(e.buttons){bend.move(e);hold({beat,x:aimAt(e)})}}}
       onPointerCancel={()=>hold(undefined)}
       onPointerUp={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))send(aimAt(e));hold(undefined)}}>
-      <Scene moment={moment} id={id} beat={beat} guide={guide} aim={held && held.x*5}/>
+      <Scene moment={moment} id={id} beat={beat} guide={guide} arc={bend.arc} aim={held && held.x*5}/>
     </svg>
     {reduce && <input type="range" aria-label="观察跑位" value={manual} className="w-full" onChange={e=>set(+e.target.value)}/>}
-    {controls}
+    {controls}{bend.controls}
     <div className="mt-2 grid grid-cols-2 gap-2">{[24,76].map(x=>
-      <button className="btn-secondary min-h-12" key={x} onPointerDown={e=>{e.currentTarget.setPointerCapture?.(e.pointerId);hold({beat,x})}}
-        onPointerCancel={()=>hold(undefined)} onClick={()=>{send(x);hold(undefined)}}>送向{x===24?'左':'右'}路</button>)}</div>
+      <button aria-label={x===24?'送向左路':'送向右路'} className="btn-secondary flex-col min-h-12 min-w-0" key={x} onPointerDown={e=>{e.currentTarget.setPointerCapture?.(e.pointerId);hold({beat,x})}}
+        onPointerCancel={()=>hold(undefined)} onClick={()=>{send(x);hold(undefined)}}><span>送向{x===24?'左':'右'}路</span><ReceiverLabel right={x>50}/></button>)}</div>
   </section>
 }
 
@@ -98,20 +102,34 @@ export function PassReplay({ moment, id }: Action) {
   if (finished && t>=.48) return <ShotFinish wing={moment.id.includes(':wing:')} id={id} goal={!!last.option.assistOnSuccess} time={(t-.48)/.52}/>
   const beat = parseTouch(id)!.timing
   const d = passLane(moment,id,beat)
+  const bend=passBend(moment,parseTouch(id)!,d.side)
   return <figure className="my-2 overflow-hidden rounded-xl bg-slate-950">
     <svg role="img" aria-label="传球复盘 · 封堵与空当" viewBox="0 0 500 310" className="w-full">
       <Scene moment={moment} id={id} beat={beat} t={finished?t/.48:t}/>
     </svg>
-    <figcaption className="p-2 text-center text-sm font-bold text-lime-200">{d.closes?'第二名后卫赶到，两侧都封住了':'中卫封住'+d.blocked+'路，'+d.open+'路有空当'}</figcaption>
+    <figcaption className="p-2 text-center text-sm font-bold text-lime-200">{d.closes?'第二名后卫赶到，两侧都封住了':bend?.hint??'中卫封住'+d.blocked+'路，'+d.open+'路有空当'}</figcaption>
   </figure>
 }
 
-function pathTo(id:string,aim:number|undefined,read:ReturnType<typeof passLane>,progress:number) {
+function intercepted(read:ReturnType<typeof passLane>,side:number,bend:ReturnType<typeof route>) {
+  if(read.closes)return true
+  return bend?!bend.bend.success&&!bend.bend.out:side===read.side
+}
+
+function flightInput({moment,id,aim,arc}:Scene,read:ReturnType<typeof passLane>) {
   const input = parseTouch(id)
   const x = input ? input.x * 5 : aim
   const side=x && x < 250 ? -1 : 1
-  const caught=x && (read.closes || side===read.side)
+  const curve=input?.curve??(50+side*(arc??0))
+  const bend=x && !read.closes ? route(moment,x/5,curve,read.side) : undefined
+  return {x,side,bend}
+}
+
+function pathTo(scene:Scene,read:ReturnType<typeof passLane>,progress:number) {
+  const {x,side,bend}=flightInput(scene,read)
+  const caught=x && intercepted(read,side,bend)
   const end = caught ? 250 + side * 79 : x ?? 250
   const reach = caught ? 186 : 150 - 37 * progress
-  return {x,caught,end,reach}
+  const shift=bend && !caught?bend.shift:()=>0
+  return {x,caught,end,reach,bend,shift}
 }
