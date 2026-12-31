@@ -56,3 +56,10 @@ export function aimedOption(m: KeyMoment, id: string) {
   const wide = o.goalOnSuccess && (aim.x < 36 || aim.x > 64 || aim.y < 8 || aim.y > 25)
   return { ...shot, id, successChance: wide ? 0 : shot.successChance }
 }
+
+export function followsPlan(m:KeyMoment,optionId:string) {
+  const key=optionId.split('@')[0].split(':')[2]
+  if(m.plan==='link' && key==='split') return true
+  if(m.plan==='solo' && m.id.includes(':tempo:') && ['dribble','masterRun'].includes(key)) return true
+  return !!m.plan && m.plan===key
+}

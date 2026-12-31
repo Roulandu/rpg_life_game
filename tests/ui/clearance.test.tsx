@@ -25,3 +25,17 @@ it('单刀扑救失败的提示只讲趟球与封堵', () => {
   expect(screen.getByText(/趟球/)).toBeVisible()
   expect(screen.queryByText(/支撑脚|摆腿/)).toBeNull()
 })
+it('踢出边线横划避开前锋，回放展示边线真实落点',()=>{
+  const m:KeyMoment={...academyTrial(1,'shield',true),kind:'clearance',id:'km:lanes:exit:craft:tempo:2'}
+  m.options=[{...m.options[0],id:'touchline'}]
+  const submit=vi.fn()
+  render(<DuelPitch moment={m} option={{...m.options[0],id:'kick:1:touchline'}} awake={false} submit={submit}/>)
+  expect(screen.queryByLabelText('解围力度')).toBeNull()
+  fireEvent.click(screen.getByRole('button',{name:'踢向左边线'}))
+  const input=submit.mock.calls[0][0].replace('kick:1:','')
+  expect(input).toMatch(/^touchline@6,36,/)
+  cleanup()
+  Object.assign(m,{outcome:{optionId:input,success:true}})
+  render(<DuelReplay moment={m}/>)
+  expect(screen.getByLabelText('边线解围回放')).toBeVisible()
+})

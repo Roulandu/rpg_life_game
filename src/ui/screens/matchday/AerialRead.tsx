@@ -1,3 +1,4 @@
+import { PitchGesture } from './PitchGesture'
 import { ContactRing, useReadClock } from './ContactRing'
 import { aerialEnd, actionFamily, controlWindow, touchTarget, type KeyMoment } from '../../../domain'
 import { useKit } from './ReadPlay'
@@ -6,14 +7,47 @@ import { useWindup } from './KeeperRead'
 
 type Cross = { delta?:number; margin?:number; end?: 'attack' | 'defend'; stage: number; side: number; result?: { x: number; y: number; success: boolean } }
 
+function finish(result:Cross['result'],end:Cross['end']) {
+  if(!result) return
+  return end==='attack' && !result.success?'wide':'contact'
+}
+
+export function jumpWindow(beat:number,timing:number,margin:number) {
+  const start=timing-margin
+  const end=timing+margin
+  if(beat<start) return '早了 '+(start-beat)+' 格'
+  if(beat>end) return '晚了 '+(beat-end)+' 格'
+  return '现在起跳'
+}
+
+function Timing({beat,timing,margin}:{beat:number;timing:number;margin:number}) {
+  const live=Math.abs(beat-timing)<=margin
+  return <div aria-label="起跳区间" className="mt-2 text-xs font-bold">
+    <div className="flex justify-between">
+      <span>起跳区间 {timing-margin}–{timing+margin}　当前 {beat}</span>
+      <span className={live?'text-accent':'text-muted'}>{jumpWindow(beat,timing,margin)}</span>
+    </div>
+    <div className="relative bg-slate-700 h-2 rounded mt-1">
+      <span className="absolute h-full rounded bg-lime-400" style={{left:timing-margin+'%',width:margin*2+'%'}}/>
+      <b className="absolute -top-1 h-4 w-1 bg-white ring-1 ring-slate-800" style={{left:beat+'%'}}/>
+    </div>
+  </div>
+}
+
+function missedBall(result:Cross['result'],delta?:number) {
+  if(result || delta==null || delta<=0) return 0
+  return Math.min(1,delta/32)
+}
+
 export function CrossFlight({ delta, margin, stage, side, result, end }: Cross) {
   const kit = useKit()
   const t = Math.min(1, stage)
   const after = Math.max(0, stage - 1)
   const jump = Math.sin(Math.PI * Math.max(0, Math.min(1, stage - 0.5)))
-  const x = 246 + side * 229 * (1 - t) + after * ((result?.x ?? 246) - 246)
-  const y = 90 - Math.sin(Math.PI * t) * 75 + after * ((result?.y ?? 90) - 90) - after * (1 - after) * 96
-  return <svg role="img" aria-label="边路传中 · 空中争顶" viewBox="0 0 500 310" className="w-full rounded-xl">
+  const miss=missedBall(result,delta)
+  const x = 246 - side*miss*116 + side * 229 * (1 - t) + after * ((result?.x ?? 246) - 246)
+  const y = 90 + miss*112 - Math.sin(Math.PI * t) * 75 + after * ((result?.y ?? 90) - 90) - after * (1 - after) * 96
+  return <svg role="img" data-finish={finish(result,end)} aria-label="边路传中 · 空中争顶" viewBox="0 0 500 310" className="w-full rounded-xl">
     <rect width="500" height="310" fill="#112f48" />
     <path d="M0 59H500M0 85H500M0 112H500" stroke="#9bd6d9" strokeWidth="12" strokeDasharray="5 9 14 6" />
     <path d="M0 128H500V310H0Z" fill="#157657" />
@@ -49,7 +83,10 @@ export function AerialRead({ moment, id, awake, submit }: {
   }
   return <section className="mt-2">
     <p className="mb-2 text-sm font-bold">球到额前时起跳。{moment.id.includes(':lanes:') ? '空当在' + (target.x < 50 ? '左' : '右') + '侧。' : '选择顶球方向。'}</p>
-    <CrossFlight delta={t-timing} margin={target.radius+3} end={aerialEnd(moment)} stage={Math.min(1.32, t / timing)} side={moment.minute % 2 ? 1 : -1} />
+    <PitchGesture commit={jump}>
+      <CrossFlight delta={t-timing} margin={target.radius+3} end={aerialEnd(moment)} stage={Math.min(1.32, t / timing)} side={moment.minute % 2 ? 1 : -1} />
+    </PitchGesture>
+    <Timing beat={t} timing={timing} margin={target.radius+3}/>
     {controls}
     <div className="mt-2 grid grid-cols-2 gap-1">
       <button className="btn-secondary min-h-12 text-sm" onClick={() => jump(false)}>起跳 · 顶向左侧</button>

@@ -18,3 +18,13 @@ it('地面解围不出现手套绝技，大脚与控球是不同的动作', () =
   expect(aimedOption(m,'hoof@24,20,90,50,50')?.successChance).toBe(1)
   expect(aimedOption(m,'hoof@24,20,20,50,50')?.successChance).toBe(0)
 })
+it('踢向边线按封堵和选边结算，与大脚的力度无关',()=>{
+  const m=academyTrial(2,'shield',true)
+  m.id='km:lanes:exit:craft:tempo:1'
+  m.kind='clearance'
+  m.options=[{...m.options[0],id:'touchline'}]
+  const hit=(x:number,power:number)=>aimedOption(m,'touchline@'+x+',36,'+power+',57,50')!.successChance
+  expect(hit(6,32)+hit(94,32)).toBe(1)
+  expect(hit(6,32)).toBe(hit(6,88))
+  expect(hit(50,88)).toBe(0)
+})

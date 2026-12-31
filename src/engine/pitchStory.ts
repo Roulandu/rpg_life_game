@@ -1,4 +1,4 @@
-import { parseTouch, sequenceView, matchImpact, protectsGoal, passAudition, positionGroup, plans, type CareerAction, type KeyMoment, type MatchMemory, type MatchReport, type WorldState } from '../domain'
+import { followsPlan, parseTouch, sequenceView, matchImpact, protectsGoal, passAudition, positionGroup, plans, type CareerAction, type KeyMoment, type MatchMemory, type MatchReport, type WorldState } from '../domain'
 
 type Command = Extract<CareerAction, { type: 'controlMode' | 'gamePlan' | 'nextPlay' | 'earnMinutes' }>
 
@@ -119,9 +119,7 @@ const feedback = {
 function promise(w: WorldState, m?: KeyMoment) {
   const story = w.office?.pitch
   if (!m?.plan || !m.directed || story?.route !== m.plan || story.club !== w.clubId) return
-  const first = m.sequence?.[0]?.split('@')[0].split(':')[2]
-  if (m.plan === 'link' && first === 'split') return true
-  return first === m.plan
+  return followsPlan(m,m.sequence?.[0] ?? '')
 }
 
 function judgement(memory: MatchMemory) {

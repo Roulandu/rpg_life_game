@@ -49,3 +49,14 @@ it('回归: 守约第一脚传丢，后来回防成功不能记为配合打成',
   expect(memory).toMatchObject({kept:true,success:false,reaction:'retry'})
   expect(memory.response).toContain('回防')
 })
+
+it('同为虚晃过人，手操带球突破视为履行破局约定',()=>{
+  const {world:w,report:r}=playToKeyMoments()
+  const m=r.keyMoments![0]
+  w.office!.pitch={mode:'manual',club:w.clubId,route:'solo',memories:[]}
+  Object.assign(m,{id:'km:read:carry:lanes:craft:tempo:1',kind:'throughBall',minute:67,plan:'solo',
+    directed:true,sequence:['seq:1:dribble@78,31,65,50,20'],outcome:{success:true,optionId:'seq:1:dribble',textZh:'突破'}})
+  Object.assign(r,{status:'final',userPlayed:true,keyMoments:[m]})
+  recordPitchStory(w,r)
+  expect(w.office!.pitch.memories[0].kept).toBe(true)
+})
