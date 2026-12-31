@@ -1,3 +1,4 @@
+import { overall } from './attributes'
 import { z } from 'zod'
 import { MOVES } from './moves'
 import { moveById, moveFitsPosition, moveLevelOf } from './moveQueries'
@@ -59,4 +60,9 @@ export function validSignature(w: WorldState) {
   const all = [d, d.debut, d.breakthrough, ...d.students, ...d.recent]
   return held.includes(d.first) && held.includes(d.second) &&
     all.every(s => !s || (s.season * 38 + s.week >= date(d) && s.season * 38 + s.week <= now))
+}
+
+export function signatureStage(p: Player, d: Signature) {
+  if (overall(p) < 85 || d.successes < 12) return 0
+  return d.successes >= 40 && d.students.length ? 2 : 1
 }

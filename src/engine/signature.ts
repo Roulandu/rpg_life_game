@@ -1,4 +1,4 @@
-import { displayName, moveById, moveLevelOf, signatureMoves, signatureName, signaturePupils } from '../domain'
+import { signatureStage, displayName, moveById, moveLevelOf, signatureMoves, signatureName, signaturePupils } from '../domain'
 import type { CareerAction, KeyMoment, KeyMomentKind, MatchReport, Player, Signature, WorldState } from '../domain'
 
 type Create = Extract<CareerAction, { type: 'designSignature' }>
@@ -36,7 +36,8 @@ export function signatureBonus(p: Player, d: Signature | undefined, kind: KeyMom
   if (![d.first, d.second].some(id => moveById(id)?.targets.includes(target))) return []
   const level = Math.min(moveLevelOf(p, d.first), moveLevelOf(p, d.second))
   if (level < 1 || level > 3) return []
-  return [{ text: '招牌「' + d.name + '」 +' + level + '%', delta: level / 100 }]
+  const strength = level + signatureStage(p, d)
+  return [{ text: '招牌「' + d.name + '」 +' + strength + '%', delta: strength / 100 }]
 }
 
 export function recordSignature(w: WorldState, report: MatchReport, m: KeyMoment) {

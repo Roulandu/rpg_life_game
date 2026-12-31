@@ -1,3 +1,4 @@
+import { PrimePanel } from './profile/PrimePanel'
 import { gifts } from '../../domain'
 import { ActionLinks } from '../components/ActionLinks'
 import { useNavigate } from 'react-router-dom'
@@ -46,6 +47,7 @@ export function ProfileScreen() {
           </div>}
           <ProfileOverview user={user} clubName={club.nameZh} />
           <div data-focus="invest" tabIndex={-1}><ProfileGrowth world={world} user={user} /></div>
+          <PrimePanel world={world} />
           <LegacyTitles world={world} />
           <LegendWall />
           <Farewell />

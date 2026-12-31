@@ -1,3 +1,4 @@
+import { claimPrime, studyLegacy } from './prime'
 import { playFarewell, startFarewell } from './farewell'
 import { legendAction } from './legendWall'
 import { designSignature, teachSignature } from './signature'
@@ -69,6 +70,8 @@ function clubAction(w: WorldState, action: CareerAction) {
 
 function apply(w: WorldState, action: CareerAction) {
   switch (action.type) {
+    case 'prime': return claimPrime(w, action.route)
+    case 'studyLegacy': return studyLegacy(w)
     case 'designSignature': return designSignature(w, action)
     case 'teachSignature': return teachSignature(w, action.id)
     case 'negotiateAbroad': return negotiateAbroad(w, action.id)

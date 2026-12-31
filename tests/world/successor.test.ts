@@ -1,3 +1,4 @@
+import { careerAction, playDay } from '../../src/engine'
 import { expect, it } from 'vitest'
 import { createSuccessor } from '../../src/world/successor'
 import { exportWorld, importWorld } from '../../src/db'
@@ -43,4 +44,28 @@ it('在役、非法姓名与选项、没有导师的青训路线均拒绝，普�
     expect(() => createSuccessor(w, spec, TEST_NOW)).toThrow()
   }
   expect(createSuccessor(w, { ...heir, origin: 'trial' }, TEST_NOW).retired).toBeFalsy()
+})
+
+it('跨代续存前代招牌和门徒，不复制球员能力或账本', () => {
+  const w = parent()
+  const p = w.players[w.playerId]
+  const moves = ['mv_rainbow', 'mv_chip_over_keeper']
+  p.moves = moves.map(moveId => ({ moveId, level: 2, progress: 0 }))
+  const attempt = { fixture: 'final', minute: 60, season: w.season - 1, week: 1, option: 'shot', success: true, goal: true }
+  w.office!.signature!.design = { name: '星河倒挂', first: moves[0], second: moves[1], uses: 1, goals: 1, successes: 1,
+    season: attempt.season, week: 1, students: [], debut: attempt, breakthrough: attempt, recent: [attempt] }
+  const next = importWorld(exportWorld(createSuccessor(w, heir, TEST_NOW)))
+  expect(next.office!.heritage!.ancestors[0].technique?.name).toBe('星河倒挂')
+  expect(next.players[next.playerId].moves).toEqual([])
+  expect(next.office!.prime).toEqual([])
+  expect(w.players[w.playerId].moves).toHaveLength(2)
+  const action = { type: 'studyLegacy' } as const
+  expect(careerAction(next, action)).toBeNull()
+  for (let i = 0; i < 532 && !next.office?.growth?.last; i++) {
+    next.weekPlan = { ...next.weekPlan, training: next.players[next.playerId].fitness < 60 ? 'recovery' : 'technical' }
+    playDay(next, { autoResolve: true })
+  }
+  expect(careerAction(next, action)).toContain('修炼 +1')
+  expect(careerAction(importWorld(exportWorld(next)), action)).toBeNull()
+  expect(p.moves).toHaveLength(2)
 })

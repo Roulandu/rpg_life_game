@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ChevronDown, Sparkles } from 'lucide-react'
-import { displayName, moveById, moveLevelOf, signatureMoves, signatureName, signaturePupils } from '../../../domain'
+import { signatureStage, displayName, moveById, moveLevelOf, signatureMoves, signatureName, signaturePupils } from '../../../domain'
 import type { Signature, WorldState } from '../../../domain'
 import { useGameStore } from '../../../store'
 
@@ -82,6 +82,8 @@ export function SignatureCard({ world, locked }: Props) {
       <ChevronDown size={15} className={open ? 'rotate-180' : ''} />
     </button>
     {open && <div className="space-y-2 pb-3 text-xs leading-relaxed">
+      {d && <p>招牌进化 {signatureStage(world.players[world.playerId], d)}/2 · 综合 85 起，实战成功 12 次进一阶，
+        成功 40 次并授徒再进一阶。每阶对位成功率多 1 个百分点，连续攻防强度最高 6。</p>}
       {d ? <><RecordBook d={d} />{!locked && <Teach world={world} d={d} />}</> : <Create world={world} locked={locked} />}
     </div>}
   </section>

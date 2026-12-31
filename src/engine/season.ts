@@ -1,7 +1,7 @@
 import { updateChallenge } from './challenge'
 import { awardGoldenBall } from './goldenBall'
 import { rivalHonors, rivalSeason } from './rival'
-import { clamp, overall, round1 } from '../domain'
+import { clamp, overall, round1, veteran } from '../domain'
 import { generateFixtures, pruneFinishedSeason, computeLeagueTable, computeClubStrength } from '../domain'
 import { applyPromotion, promotionResult } from './promotion'
 import { officeSeasonEnd } from './office'
@@ -73,11 +73,16 @@ function emptySeasonStat(season: number, clubId: Id): SeasonStat {
   }
 }
 
+function physicalDecline(w: WorldState, p: Player) {
+  const base = p.age >= 35 ? 2 : p.age >= 32 ? 1.2 : 0.7
+  return p.isUser && p.age > 30 && veteran(w) ? base * 0.75 : base
+}
+
 function agePlayers(world: WorldState): void {
   for (const player of Object.values(world.players)) {
     player.age += 1
     if (player.age >= 30) {
-      const decline = player.age >= 35 ? 2 : player.age >= 32 ? 1.2 : 0.7
+      const decline = physicalDecline(world, player)
       player.attributes.pace = clamp(round1(player.attributes.pace - decline), 10, 96)
       player.attributes.stamina = clamp(round1(player.attributes.stamina - decline * 0.8), 10, 96)
       player.attributes.physical = clamp(round1(player.attributes.physical - decline * 0.6), 10, 96)

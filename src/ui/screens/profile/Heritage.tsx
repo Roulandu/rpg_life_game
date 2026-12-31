@@ -17,6 +17,10 @@ function RecordBook({ world }: Props) {
       <h4 className="font-semibold">第 {rows.length - i} 代 · {a.name}</h4>
       <p className="text-muted">{a.season} 赛季退役 · {a.team}{a.school && ' · 青训导师'}</p>
       <p>{a.apps} 场 · {a.goals} 球 · {a.assists} 助攻 · {a.awards} 项荣誉</p>
+      {a.technique && <details>
+        <summary className="min-h-11 cursor-pointer py-3 text-accent">招牌 · {a.technique.name} · 成功 {a.technique.successes} 次</summary>
+        <p>{a.technique.pupils.length ? a.technique.pupils.map(s => s.season + ' · ' + s.name).join('，') : '未收徒'}</p>
+      </details>}
       {(a.golden.length > 0 || a.champions.length > 0) && <details>
         <summary className="flex min-h-11 cursor-pointer items-center text-gold">查看这段生涯的足坛大事</summary>
         {a.champions.map(c => <p key={c.season}>{c.season} 世界冠军 · {nationOf(c.country)}</p>)}
