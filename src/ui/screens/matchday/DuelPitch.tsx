@@ -1,3 +1,4 @@
+import { EscapeRead } from './EscapeRead'
 import { PassRead } from './PassRead'
 import { ShotRead } from './ShotRead'
 import { PitchGrass } from './PitchGrass'
@@ -7,7 +8,7 @@ import { isDistribution } from './DuelReplay'
 import { GoalLine, BackLine, backLine } from './ReadPlay'
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { Players, type Motion } from './DuelPlayers'
-import { lanePass, supportArrives, liveShot, controlWindow, actionFamily, touchTarget, type KeyMoment, type KeyMomentOption } from '../../../domain'
+import { clearanceAction, lanePass, supportArrives, liveShot, controlWindow, actionFamily, touchTarget, type KeyMoment, type KeyMomentOption } from '../../../domain'
 
 type Point = { x: number; y: number }
 type Props = { moment: KeyMoment; option: KeyMomentOption; awake: boolean; submit: (id: string) => void }
@@ -54,6 +55,7 @@ function point(e: PointerEvent<SVGSVGElement>) {
 const hints = { ice: '绕开门将，瞄准球门空侧', burst: '斜切，避开正面逼抢', shield: '提前封堵对手线路', vision: '把球送到队友前方' }
 
 function cue(keeper: boolean, id: string, kind: string) {
+  if (id.endsWith(':press')) return '压住带球人的出球线，抢在他传球前断下'
   if (kind === 'headerDuel') return '盯住来球，抢在对手身前起跳'
   if (kind === 'clearance') return '选择出球落点，把球送离危险区'
   if (!keeper) return hints[actionFamily(id)]
@@ -70,6 +72,7 @@ export function DuelPitch(props: Props) {
   if (moment.kind === 'headerDuel' && !moment.sequence?.length) {
     return <AerialRead key={option.id} moment={moment} id={option.id} awake={awake} submit={submit} />
   }
+  if (clearanceAction(moment,option.id) === 'long') return <EscapeRead id={option.id} awake={awake} submit={submit}/>
   if (lanePass(moment, option.id)) return <PassRead key={option.id} moment={moment} id={option.id} awake={awake} submit={submit} />
   if (liveShot(moment, option.id)) return <ShotRead key={option.id} moment={moment} id={option.id} awake={awake} submit={submit} />
   if (needsRead(moment, option.id)) {

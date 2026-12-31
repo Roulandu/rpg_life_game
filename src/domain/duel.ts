@@ -1,3 +1,4 @@
+import { clearanceAction, longClearance } from './clearance'
 import { fieldTouch, lanePass, readPass } from './lanes'
 import { liveShot, shotResult } from './shotRead'
 import { masteryBonus, type Style } from './mastery'
@@ -197,6 +198,7 @@ function fieldResult(m: KeyMoment, base: KeyMomentOption, id: string, aim: Touch
 }
 
 function fieldAction(m: KeyMoment, o: KeyMomentOption, id: string, aim: Touch, quality: number) {
+  if (clearanceAction(m,o.id) === 'long') return longClearance(o,id,aim.power)
   if (lanePass(m, o.id)) return readPass(m, o, id, aim)
   if (liveShot(m, o.id)) return shotResult(m, o, id, aim)
   if (timedDefense(m, o.id)) return defend(m, o, id, aim)

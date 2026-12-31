@@ -1,8 +1,10 @@
+import { EscapeReplay } from './EscapeRead'
+import { Breakdown } from './Breakdown'
 import { useState } from 'react'
 import { ClaimReplay, highClaim } from './ClaimReplay'
 import { PassReplay } from './PassRead'
 import { StrikeReplay } from './ShotRead'
-import { lanePass, aerialEnd, liveShot, strikeFamily, parseTouch, sequenceView, actionFamily, type KeyMoment } from '../../../domain'
+import { clearanceAction, lanePass, aerialEnd, liveShot, strikeFamily, parseTouch, sequenceView, actionFamily, type KeyMoment } from '../../../domain'
 import { useFlight } from './useFlight'
 import { ReadTrace, readAttempt } from './ReadTrace'
 import { CrossFlight } from './AerialRead'
@@ -79,8 +81,13 @@ function Flight({ id, success, awake, keeper, defense, penalty, solo }: { solo?:
 }
 
 export function DuelReplay({ moment }: { moment: KeyMoment }) {
-  const last = moment.sequence?.at(-1)
-  if (last && lanePass(moment, last) && parseTouch(last)?.advanced) {
+  return <Breakdown key={moment.id + ':' + moment.sequence?.length} moment={moment} renderStep={m => <StepReplay moment={m}/>} />
+}
+
+function StepReplay({ moment }: { moment: KeyMoment }) {
+  const last = moment.sequence?.at(-1) ?? strikeInput(moment)
+  if (parseTouch(last)?.advanced && clearanceAction(moment,last) === 'long') return <EscapeReplay id={last}/>
+  if (lanePass(moment, last) && parseTouch(last)?.advanced) {
     return <><PriorStop moment={moment}/><PassReplay key={last} moment={moment} id={last} /></>
   }
   if (highClaim(moment)) return <ClaimReplay moment={moment} />

@@ -1,3 +1,4 @@
+import { SecondAct } from './SecondAct'
 import { CutIn } from './CutIn'
 import { ReadPlay } from './ReadPlay'
 import { DuelPitch } from './DuelPitch'
@@ -82,6 +83,7 @@ export function KeyMomentCard({ active, acting, onChoose, onSkip }: {
   return (
     <div>
       <CutIn moment={active} />
+      <SecondAct moment={active}/>
       <div className="arena-tools">
         {opening && <p className="text-text">{active.promptZh}</p>}
         {opening && (

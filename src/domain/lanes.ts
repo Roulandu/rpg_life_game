@@ -1,7 +1,9 @@
+import { clearanceAction } from './clearance'
 import { createRng } from '../lib'
 import type { KeyMoment, KeyMomentOption } from './matchTypes'
 
 export function lanePass(m: KeyMoment, id: string) {
+  if (clearanceAction(m,id) === 'short') return true
   if (!m.id.includes(':lanes:') || !id.startsWith('seq:')) return false
   if (m.kind === 'headerDuel' && id.startsWith('seq:1:')) return false
   if (id.startsWith('seq:1:') && ['save','duel','clearance'].includes(m.kind)) return false

@@ -1,3 +1,4 @@
+import { ClosingStory } from './ClosingStory'
 import { stadiumCaption } from '../../../domain'
 import type { Club, MatchReport, WorldState } from '../../../domain'
 import { SectionTitle } from '../../components/Card'
@@ -34,20 +35,22 @@ export function LiveMatchStage(props: LiveMatchStageProps) {
       <ScoreCard match={match} clubId={club.id} stadium={stadium} liveMinute={match.currentMinute}
         ended={playback.phase === 'ended'} />
       <LiveIdentity match={match} />
+      {playback.phase === 'ended' && (
+        <div className="mb-3 text-center">
+          <p className="mb-2 text-sm text-muted" role="status">终场哨响，确认后查看评分与赛后报道。</p>
+          <button type="button" className="btn-primary w-full justify-center" disabled={acting} onClick={onFinish}>
+            完成比赛
+          </button>
+        </div>
+      )}
+      {playback.phase === 'ended' && <ClosingStory key={match.fixtureId} match={match} />}
       <Armband world={world} match={match} paused={playback.phase === 'paused'} />
       {playback.phase !== 'result' && playback.phase !== 'awaiting' && (
         <Celebration fixture={match.fixtureId} hint={playback.phase === 'playing'} />
       )}
       <FinalRoundBoard world={world} />
       <PitchMap world={world} match={match} playback={playback} />
-      {playback.phase === 'ended' ? (
-        <div className="mb-4 text-center">
-          <p className="mb-2 text-sm text-muted" role="status">终场哨响，确认后查看评分与赛后报道。</p>
-          <button type="button" className="btn-primary w-full justify-center" disabled={acting} onClick={onFinish}>
-            完成比赛
-          </button>
-        </div>
-      ) : (
+      {playback.phase !== 'ended' && (
         <LiveControls
           phase={playback.phase}
           speed={playback.speed}

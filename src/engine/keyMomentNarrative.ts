@@ -116,7 +116,16 @@ function isSavedShot(moment: KeyMoment, option: KeyMomentOption, success: boolea
   return !success && moment.id.startsWith('km:read:') && option.id.includes('@') && option.goalOnSuccess
 }
 
+function exitLine(id: string, success: boolean) {
+  const action = id.split('@')[0]
+  if (action === 'calm') return success ? ' 短传给接应队友，摆脱了逼抢。' : ' 短传被截，球还在危险区。'
+  if (action === 'hoof') return success ? ' 大脚越过逼抢，长传把球送向边路。' : ' 大脚没能找到边路队友。'
+  if (action === 'touchline') return success ? ' 把球解围到边线。' : ' 解围被对方挡下。'
+  return success ? ' 护住了球权。' : ' 身后有人贴上来，球丢了。'
+}
+
 function contactLine(moment: KeyMoment, option: KeyMomentOption, success: boolean, player: string) {
+  if (moment.kind === 'clearance' && moment.id.includes(':exit:')) return player + exitLine(option.id,success)
   if (moment.kind === 'save' && option.id.split('@')[0] === 'punch') {
     return player + (success ? ' 双拳把球击出危险区！' : ' 没能击远，球出了底线。')
   }

@@ -1,3 +1,4 @@
+import { groundExit } from './clearance'
 import { protectsGoal, aerialEnd } from './situations'
 import { liveShot, outsideFrame } from './shotRead'
 import { plans } from './pitchStory'
@@ -96,8 +97,18 @@ function aerialChoices(m: KeyMoment, stage: Stage): Move[] | undefined {
   ]
 }
 
+function exitChoices(m: KeyMoment): Move[] {
+  const plan = planMove(m,'defend')
+  return [
+    ['anticipate','长传找边锋',.66,'counter','done','边锋拿到第二点','落点被对手控制'],
+    ['block','短传出压',.78,'counter','done','接应队友拿稳了球','对手截下短传'],
+    ...plan,
+  ]
+}
+
 function available(m: KeyMoment, stage: Stage) {
   const field = m.duel?.field
+  if (groundExit(m) && stage === 'defend') return exitChoices(m)
   const aerial = aerialChoices(m, stage)
   if (aerial) return aerial
   if (!field) return moves[stage]
@@ -172,7 +183,7 @@ function optionFor(m: KeyMoment, move: Move, step: number): KeyMomentOption {
 
 function stepRoll(m: KeyMoment, index: number) {
   if (!index) return m.roll
-  const id = m.id.replace(':lanes:', ':')
+  const id = m.id.replace(':lanes:', ':').replace(':exit:', ':')
   const seedId = id.startsWith('km:read:') ? id.replace('km:read:', 'km:').replace(/:\d+$/, '') : id
   return createRng(Math.round(m.roll * 10000), 'sequence', seedId, m.minute, index).next()
 }
