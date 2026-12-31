@@ -1,14 +1,11 @@
 import { ContactRing } from './ContactRing'
+import { StrikerFace } from './StrikerFace'
+import { PitchGrass } from './PitchGrass'
 import { memo } from 'react'
 
 const Stands = memo(function Stands() {
   return <>
-    <rect width="500" height="260" fill="#0c243d" />
-    <path d="M0 0L500 38V82H0Z" fill="#173455" />
-    <path d="M0 80H500M0 56L500 63M0 22L500 42" stroke="#8ab5ca" strokeWidth="10" strokeDasharray="3 5 4 7 2 4" opacity=".65"/>
-    <path d="M0 2L500 30M0 85H500" stroke="#fff9d2" strokeDasharray="16 4" strokeWidth="8" />
-    <path d="M0 95H500V260H0Z" fill="#0b7756"/>
-    <path d="M0 95L192 95L49 260H0ZM315 95L377 95L500 198V260H444Z" fill="#2b9d68"/>
+    <PitchGrass horizon={95}/>
     <path d="M0 123H500M0 224L142 123M500 224L358 123" stroke="white" fill="none" strokeWidth="3"/>
     <g fill="#d8ffff" opacity=".52">
       <path d="M0 0L128 56L0 13ZM0 48L171 86L0 57ZM0 194L118 176L0 205ZM500 6L370 63L500 20ZM500 74L322 96L500 85Z"/>
@@ -18,18 +15,27 @@ const Stands = memo(function Stands() {
   </>
 })
 
-function UpperBody({ turn }: { turn: number }) {
+function UpperBody({ turn,hit }: { turn: number;hit:boolean }) {
   return <g transform={'rotate(' + (turn * 22 - 6) + ' 245 142)'} stroke="#09182c" strokeWidth="3" strokeLinejoin="round">
-    <path d="M210 82L181 123L149 117L141 110L126 113L124 124L142 131L191 146L229 100M283 84L308 113L350 92L362 81L378 83L375 94L352 106L303 140L263 102"
-      fill="#f9bb87" />
+    <g aria-label="摆臂平衡" transform={'rotate('+(14-26*turn)+' 205 89)'}>
+      <path d="M198 88Q184 97 181 110L170 119Q158 112 146 114L140 109L128 108L119 112L116 119L125 125L141 125Q157 139 175 139L186 131Q206 122 218 100Z" fill="#ffbd86"/>
+      <path d="M144 121L174 133L193 117L201 103L212 102L189 127L174 138L161 134Z" fill="#c46751" stroke="none"/>
+      <path d="M139 115L131 114L128 118M125 121L125 116M146 114L140 125" strokeWidth="2"/>
+      <path d="M145 114L142 126" stroke="white" strokeWidth="4"/>
+    </g>
+    <g transform={'rotate('+(turn*34-25)+' 288 96)'}>
+      <path d="M272 104Q281 128 310 138L320 130L338 105L351 92L350 82L346 78L337 78L332 83L331 92Q314 103 309 116L294 88Z" fill="#ffbd86"/>
+      <path d="M290 110L308 126L331 105L311 137L297 130Z" fill="#c46751" stroke="none"/>
+      <path d="M332 88L338 90L339 83M344 82V88" fill="none" strokeWidth="2"/>
+      <path d="M331 94L341 100" stroke="white" strokeWidth="5"/>
+    </g>
     <path d="M230 61L206 69L186 99L206 114L217 100L213 145L278 145L272 102L284 118L304 97L282 68L259 61Z" fill="#fb403f" />
     <path d="M216 87L229 120L267 142H213ZM282 69L274 101L284 117L303 98Z" fill="#a51536" stroke="none" />
     <path d="M194 95L211 106M280 108L298 90M227 65L245 81L264 65M269 74L229 114" fill="none" stroke="white" strokeWidth="6" />
     <path d="M229 40L233 63L246 73L258 63L264 37Z" fill="#cb7a63" />
-    <path d="M222 37L229 56L245 66L261 54L265 28L238 16Z" fill="#ffbb85" />
-    <path d="M223 49L209 29L220 30L212 17L231 20L234 8L246 16L266 7L262 17L277 15L267 35L260 44L258 28L237 42L242 30L226 40Z" fill="#101c34"/>
-    <path d="M228 41L240 45M250 44L261 38M243 55L251 54" strokeWidth="3" />
-    <path d="M216 27L271 21L268 25L221 32Z" stroke="none" fill="#ff605a"/>
+    <path d="M205 70L223 65L244 84L270 66L281 70L244 95Z" fill="#f6f5fa" stroke="none"/>
+    <path d="M207 110L214 94L216 117L243 137L214 134M277 128L262 123L275 119" fill="#8b123e" stroke="none"/>
+    <StrikerFace hit={hit} turn={turn}/>
   </g>
 }
 
@@ -69,7 +75,7 @@ export function KickCloseup({ blind, delta, margin=0, defense, turn, direction, 
     <Stands />
     <g transform={direction < 0 ? 'translate(500 0) scale(-1 1)' : undefined}>
       <Legs turn={turn} hit={hit} />
-      <UpperBody turn={turn} />
+      <UpperBody turn={turn} hit={hit}/>
       <g transform={'translate(' + (249 + push) + ' 227)'}>
         <ContactFlash hit={hit}/>
         {delta != null && <ContactRing delta={delta} margin={margin}/>}

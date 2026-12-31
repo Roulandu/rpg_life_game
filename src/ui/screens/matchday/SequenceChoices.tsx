@@ -36,7 +36,7 @@ export function SequenceChoices({ moment, acting, choose, practice = false, fitn
     <section className="mt-3 rounded-xl border border-teal/30 bg-teal/5 p-2.5" aria-label="连续攻防">
       <SequenceHeader moment={moment} manual={manual} view={view}
         toggle={canSwitch(moment, practice) ? () => { setManual(!manual); setAim(''); void act({ type: 'controlMode', mode: manual ? 'assist' : 'manual' }) } : undefined} />
-      <PlanCue moment={moment} view={view} selected={selected}/>
+      <PlanCue manual={manual} start={setAim} moment={moment} view={view} selected={selected}/>
       {moment.pressureRead && <p className="text-sm font-bold">两人封射门，留意侧翼空当。</p>}
       {manual && !selected && <Overview moment={moment} view={view} aim={setAim} />}
       {manual && <ManualControls moment={moment} charged={view.charged} acting={acting} fitness={fitness}
@@ -119,10 +119,16 @@ function SpiritBar({ moment, view }: { moment: KeyMoment; view: View }) {
       </div>
 }
 
-function PlanCue({moment,view,selected}:{moment:KeyMoment;view:View;selected?:View['options'][number]}) {
+function PlanCue({moment,view,selected,start,manual}:{manual:boolean;start:(id:string)=>void;moment:KeyMoment;view:View;selected?:View['options'][number]}) {
   if(!moment.plan || view.step!==1) return null
   const plan=view.options.find(o=>o.id==='seq:1:'+moment.plan)
   if(!plan) return null
+  if (!selected && manual && moment.id.includes(':readback:')) {
+    return <div aria-label="本次战术约定" className="mb-1">
+      <button type="button" className="w-full min-h-11 bg-lime-300 px-2 text-sm font-black text-slate-950"
+        onClick={()=>start(plan.id)}>{moment.minute}′　按约定 · {plan.labelZh.replace('约定 · ','')}　→</button>
+    </div>
+  }
   const text=selected ? (followsPlan(moment,selected.id)?'符合约定':'出脚后记为换招，可重选') : '第一脚 · '+plan.labelZh
   return <p className="mb-1 border-l-4 border-lime-400 bg-slate-900 px-2 py-2 text-xs font-bold text-lime-200"
     aria-label="本次战术约定">{moment.minute}′　{text}</p>

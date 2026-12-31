@@ -98,6 +98,7 @@ export function KeyMomentCard({ active, acting, onChoose, onSkip }: {
         <p hidden={!expanded} className="mt-1 text-xs text-muted">触发条件：{active.triggerZh}</p>
       )}
       {previewPitch(active, manual, shot)}
+      <AlternateHint active={active} shot={shot}/>
       {shot && <DuelPitch key={shot.id} moment={active} awake={false}
         option={{ ...shot, id: 'kick:1:' + strikeFamily(active, shot) }}
         submit={id => onChoose(active.id, shot.id + '@' + id.split('@')[1])} />}
@@ -111,6 +112,10 @@ export function KeyMomentCard({ active, acting, onChoose, onSkip }: {
       </button>
     </div>
   )
+}
+
+function AlternateHint({active,shot}:{active:KeyMoment;shot?:KeyMomentOption}) {
+  return active.plan && shot ? <p className="text-sm font-bold text-gold">这是临场换招。要执行约定，请先重选打法。</p> : null
 }
 
 function OptionDrawer({active,acting,shot,expanded,setExpanded,take}:{

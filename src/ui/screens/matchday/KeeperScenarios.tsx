@@ -45,7 +45,7 @@ export function Play({ cross, side, advance, lean, clock }: { clock?: {delta:num
 
 export function KeeperScenarios({ moment, id, phase, reduce, awake, submit, punch }: Scenario) {
   const [lean, set] = useState(0)
-  const {time,controls,real} = useReadClock(phase,reduce,moment.id.includes(':craft:'))
+  const {time,controls,real} = useReadClock(phase,reduce,moment.id.includes(':craft:'),moment.id.includes(':readback:'))
   const { run, radius, timing } = controlWindow(moment, id)
   const cross = saveScene(moment) === 'cross'
   const side = run === '左' ? -1 : 1

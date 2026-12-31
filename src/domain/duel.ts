@@ -1,3 +1,4 @@
+import {boxWindow} from './aerialMark'
 import {gloveResult} from './goalPlane'
 import {jockeyResult} from './marking'
 import { carriesBall, dribbleResult } from './footwork'
@@ -202,9 +203,10 @@ function fieldResult(m: KeyMoment, base: KeyMomentOption, id: string, aim: Touch
   const aerial = m.kind === 'headerDuel'
   const correct = aerial ? (aim.x < 50) === (target.x < 50) : quality > 0
   const w = controlWindow(m,base.id)
-  const timely = !aerial || Math.abs(aim.timing - w.timing) <= w.radius + 3
+  const contactTime=boxWindow(m,aim.power,w.timing,w.radius)
+  const timely = !aerial || Math.abs(aim.timing - contactTime.timing) <= contactTime.margin
   const contact = !correct ? '方向偏离' : timely ? '精准触球' : '错过起跳窗口'
-  return { ...base, id, labelZh: contact + ' · ' + base.labelZh, successChance:Number(correct && timely) }
+  return { ...base, id, labelZh: [contactTime.note,contact,base.labelZh].filter(Boolean).join(' · '), successChance:Number(correct && timely) }
 }
 
 function isGlove(m:KeyMoment,aim:Touch) {
