@@ -50,25 +50,39 @@ function target(e:PointerEvent<SVGSVGElement>){
 
 export function GloveSave({moment,id,submit}:{moment:KeyMoment;id:string;submit:(s:string)=>void}){
   const [fixed,pause]=useState(false)
+  const [picked,pick]=useState<Spot>()
   const {phase,reduce}=useWindup(22,fixed)
   const [hand,move]=useState<Spot>()
   const beat=reduce?94:phase
   const save=(p:Spot)=>!fixed && submit(id+'@'+[p.x,p.y,65,beat,62].join(','))
   if(isPosition(moment,id))return <GuardAngle m={moment} save={save}/>
   return <section className="my-2">
-    <p className="mb-2 text-sm font-bold">{flightKind(moment.id)??'看腰线和球影'}。向球路滑扑，或点选四角。</p>
+    <p className="mb-2 min-h-10 text-sm font-bold">{fixed?'先选一角，恢复后看准时机，点同一位置扑救。':
+      (flightKind(moment.id)??'看腰线和球影')+'。向球路滑扑，或点选四角。'}</p>
     <svg className="w-full touch-none rounded-xl" role="img" aria-label="门将第一视角" viewBox="0 20 500 260"
       onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);move(target(e))}}
       onPointerMove={e=>{if(e.buttons)move(target(e))}} onPointerCancel={()=>move(undefined)}
       onPointerUp={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))save(target(e))}}>
       <Flight m={moment} t={Math.min(1,beat/95)} hand={hand}/>
     </svg>
-    <div className="grid grid-cols-2 gap-2 mt-2" aria-label="固定出手区">{zones.map(p=><button key={label(p)}
-      disabled={fixed} className="btn-secondary min-h-12" onClick={()=>save(p)}>{label(p)}</button>)}</div>
+    <Corners fixed={fixed} picked={picked} save={save} pick={p=>{pick(p);move(p)}}/>
     {!reduce && <KeeperDeck><button className="btn-secondary min-h-11 text-xs" onClick={()=>pause(!fixed)}>
       {fixed?'恢复实时 · 看准再行动':'定格读球'}
     </button></KeeperDeck>}
   </section>
+}
+
+function Corners({fixed,picked,save,pick}:{fixed:boolean;picked?:Spot;save:(p:Spot)=>void;pick:(p:Spot)=>void}){
+  return <div className="grid grid-cols-2 gap-2 mt-2" aria-label="固定出手区">
+    {zones.map((p,i)=><div key={label(p)} className="lane-key" data-reading={fixed||undefined}>
+      <button disabled={fixed} aria-pressed={picked===p}
+        className={(picked===p?'btn-primary':'btn-secondary')+' min-h-12 w-full'}
+        onClick={()=>save(p)}>{!fixed && picked===p?'现在扑'+label(p):label(p)}</button>
+      {fixed && <button className="lane-pick" aria-label={'预选'+label(p)} aria-pressed={picked===p} onClick={()=>pick(p)}>
+        {['↖','↗','↙','↘'][i]} {picked===p?'已选':'预选'}
+      </button>}
+    </div>)}
+  </div>
 }
 
 export function GloveReplay({moment,id}:{moment:KeyMoment;id:string}) {

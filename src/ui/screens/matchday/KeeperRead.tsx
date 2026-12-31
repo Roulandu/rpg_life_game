@@ -124,7 +124,7 @@ export function KeeperRead({ moment, id, awake, submit, punch }: Props) {
         <KickCloseup flight={flight} delta={drawRing(hide,defense,late)?t-timing:undefined} blind={hide} margin={radius+3} defense={defense} turn={turn} direction={showSide(moment,turn,direction)} hit={hit} />}
       <CoverTrace side={cover.shift}/>
     </PitchGesture>
-    {!cover.active && <DirectionLock signal={releaseHint(late,t-timing,hit,verb(defense))} arm={side=>{cover.mark(side);toggle()}} watch={watch} take={dive} keeper={!defense}
+    {!cover.active && <DirectionLock focus={focus} signal={releaseHint(late,t-timing,hit,verb(defense))} arm={side=>{cover.mark(side);toggle()}} watch={watch} take={dive} keeper={!defense}
       clock={<><div className="flow-root min-h-14"><ReadTiming hidden={readBody(moment,hide)} t={t} timing={timing} margin={radius+3} verb={verb(defense)}/></div>
         <KeeperDeck assist={cover.controls}>{controls}</KeeperDeck></>} labels={actions(defense)}/>}
     {cover.active && cover.controls}

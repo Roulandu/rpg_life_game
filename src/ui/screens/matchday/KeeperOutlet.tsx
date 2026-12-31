@@ -67,19 +67,28 @@ export function KeeperThrow({moment,id,awake,submit}:Play & {awake:boolean;submi
     </div>
     <button className="btn-ghost min-h-11" onClick={()=>set(lock==null?beat:undefined)}>{lock==null?'定格读球':'恢复实时 · 看准再出手'}</button>
     <WingSignal beat={beat} loop={loop}/>
-    {lock!=null ? <div className="grid grid-cols-2 gap-2">
-      {[24,76].map(x=><button key={x} className="btn-secondary min-h-12 aria-pressed:bg-teal/30" aria-pressed={wing===x}
-        onClick={()=>pick(x)}>预选{x===24?'左':'右'}翼</button>)}
-    </div> : wing ? <div className="flex gap-2">
-      <button className="btn-ghost min-h-12" onClick={()=>pick(undefined)}>换边</button>
-      <button className="btn-primary min-h-12 flex-1 flex-col" onPointerDown={()=>stamp(beat)}
-        onPointerCancel={()=>stamp(undefined)} onPointerLeave={()=>stamp(undefined)}
-        onClick={()=>send(wing)}><span>现在抛向{wing===24?'左':'右'}翼</span><WingHint x={wing} lane={lane}/></button>
-    </div> :
-    <div className="grid grid-cols-2 gap-2">{[24,76].map(x=><button key={x} className="btn-secondary min-h-12 flex-col"
-      onPointerDown={()=>stamp(beat)} onPointerCancel={()=>stamp(undefined)} onPointerLeave={()=>stamp(undefined)}
-      aria-label={x===24?'抛向左翼':'抛向右翼'} onClick={()=>send(x)}><span>抛向{x===24?'左':'右'}翼</span><ReceiverLabel right={x>50}/><WingHint x={x} lane={lane}/></button>)}</div>}
+    <ThrowButtons beat={beat} wing={wing} fixed={lock!=null} lane={lane} pick={pick} stamp={stamp} send={send}/>
   </div>
+}
+
+type ThrowKeys={
+  beat:number;wing?:number;fixed:boolean;lane:ReturnType<typeof passLane>
+  pick:(n?:number)=>void;stamp:(n?:number)=>void;send:(n:number)=>void
+}
+
+function ThrowButtons({beat,wing,fixed,lane,pick,stamp,send}:ThrowKeys){
+  return <div className="grid grid-cols-2 gap-2" aria-label="手抛固定出手区">{[24,76].map(x=>{
+    const side=x===24?'左翼':'右翼'
+    const selected=x===wing
+    const back=!!wing && !selected && !fixed
+    return <button key={x} className={(selected?'btn-primary':'btn-secondary')+' min-h-16 flex-col px-1 text-sm'}
+      aria-pressed={selected} aria-label={wing||fixed?undefined:'抛向'+side}
+      onPointerDown={()=>{if(!back && !fixed)stamp(beat)}} onPointerCancel={()=>stamp(undefined)}
+      onPointerLeave={()=>stamp(undefined)} onClick={()=>back?pick(undefined):send(x)}>
+      {fixed?'预选'+side:back?'换边':<><span>{selected?'现在抛向'+side:'抛向'+side}</span>
+        {!selected && <ReceiverLabel right={x>50}/>}<WingHint x={x} lane={lane}/></>}
+    </button>
+  })}</div>
 }
 
 export function ThrowReplay({moment,id}:Play) {
