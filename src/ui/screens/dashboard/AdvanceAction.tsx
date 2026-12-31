@@ -1,3 +1,4 @@
+import {RehabAction} from '../matchday/RehabCard'
 import {RotationDrill} from '../matchday/RotationDrill'
 import {FinishedFixture} from './FinishedFixture'
 import { MatchBrief } from './MatchBrief'
@@ -132,6 +133,7 @@ function DayAdvanceControls(props: Props) {
       <button className="btn-primary w-full" disabled={busy} onClick={actions[action]}>
         {busy ? '正在推进…' : label} <ArrowRight size={16} />
       </button>
+      {props.world.players[props.world.playerId].injury && <RehabAction world={props.world}/>}
       <div className="mt-1 flex flex-wrap justify-evenly gap-x-1">
         {action !== 'fast' && <button className="btn-ghost px-1 text-xs" disabled={busy} onClick={onFastForward}>推进到下一件事</button>}
         <button className="btn-ghost px-1 text-xs" disabled={busy} onClick={onAdvanceDay}>推进一天</button>

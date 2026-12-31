@@ -57,6 +57,7 @@ export interface GameStore {
   removeSave: (id: string) => Promise<boolean>
   advance: (plan: WeeklyPlan) => Promise<TurnResult | null>
   advanceDay: () => Promise<DayResult | null>
+  advanceRehab: () => Promise<FastForwardResult | null>
   advanceToNextEvent: () => Promise<FastForwardResult | null>
   setWeekPlan: (plan: WeeklyPlan) => Promise<boolean>
   investExp: (attrKey: AttrKey, points: number) => Promise<InvestOutcome | null>

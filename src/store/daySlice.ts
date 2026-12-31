@@ -1,3 +1,4 @@
+import { rehabBlock, recoveryUpdate, shouldPause } from './rehab'
 import { DAYS_PER_WEEK, TRAINING_LABELS, fixtureDayOf, weekDayRoles } from '../domain'
 import type { Fixture, WeeklyPlan, WorldState } from '../domain'
 import {
@@ -14,10 +15,10 @@ import { messageOf, persistCurrent } from './helpers'
 import { IDLE_PLAYBACK, playbackFor } from './livePlayback'
 import type { GameStore, StoreGet, StoreSet, StoreSlice } from './types'
 
-type DaySlice = Pick<GameStore, 'advanceDay' | 'advanceToNextEvent' | 'setWeekPlan' | 'cancelFastForward' | 'fastForwarding'>
+type DaySlice = Pick<GameStore, 'advanceRehab' | 'advanceDay' | 'advanceToNextEvent' | 'setWeekPlan' | 'cancelFastForward' | 'fastForwarding'>
 
 /** 每三天让出主线程。只提交最后一个停点，取消时丢弃临时世界。 */
-async function runForward(world: WorldState, get: StoreGet): Promise<FastForwardResult | null> {
+async function runForward(world: WorldState, get: StoreGet, rehab: boolean): Promise<FastForwardResult | null> {
   const draft = structuredClone(world)
   const days: DayResult[] = []
   const limit = (world.totalWeeks - world.week + 1) * DAYS_PER_WEEK
@@ -26,8 +27,8 @@ async function runForward(world: WorldState, get: StoreGet): Promise<FastForward
     if (!get().fastForwarding || get().world !== world) return null
     const day = playDay(draft, { autoResolve: false })
     days.push(day)
-    if (!day.quiet || day.seasonTransition || draft.retired) {
-      return { days, stopReason: day.stopReason, quietDays: days.length - Number(!day.quiet) }
+    if (shouldPause(day, rehab)) {
+      return { days, stopReason: day.stopReason, quietDays: days.filter(item=>item.quiet).length }
     }
   }
   throw new Error('赛历没有正常换季，已保留原进度。')
@@ -144,8 +145,13 @@ async function advanceDay(set: StoreSet, get: StoreGet): Promise<DayResult | nul
   )
 }
 
-async function advanceToNextEvent(set: StoreSet, get: StoreGet): Promise<FastForwardResult | null> {
+async function advanceToNextEvent(set: StoreSet, get: StoreGet, rehab=false): Promise<FastForwardResult | null> {
   return guardedRun(set, get, async (world) => {
+    const blocked = rehab && rehabBlock(world)
+    if (blocked) {
+      set({busy:false, notice:blocked})
+      return null
+    }
     const person = dueAppointment(world)
     if (world.day === DAYS_PER_WEEK && person) {
       set({ busy: false, notice: `今天是与${person.nameZh}赴约的最后一天。若要放弃，请选择「推进一天」。` })
@@ -153,7 +159,7 @@ async function advanceToNextEvent(set: StoreSet, get: StoreGet): Promise<FastFor
     }
     set({ fastForwarding: true })
     try {
-      const fast = await runForward(world, get)
+      const fast = await runForward(world, get, rehab)
       const last = fast?.days.at(-1)
       if (!fast || !last) {
         set({ busy: false, notice: '快进已取消，进度未改变。' })
@@ -161,7 +167,7 @@ async function advanceToNextEvent(set: StoreSet, get: StoreGet): Promise<FastFor
       }
       set({ fastForwarding: false })
       const played = last.seasonTransition ? world.totalWeeks : last.world.week - Number(last.dayPlayed === 7 && !last.live)
-      await commitDay(set, get, last, played, fastForwardNotice(last.world, fast))
+      await commitDay(set, get, last, played, (rehab ? recoveryUpdate : fastForwardNotice)(last.world, fast))
       return fast
     } finally {
       set({ fastForwarding: false })
@@ -182,6 +188,7 @@ async function setWeekPlan(set: StoreSet, get: StoreGet, plan: WeeklyPlan): Prom
 export const createDaySlice: StoreSlice<DaySlice> = (set, get) => ({
   fastForwarding: false,
   cancelFastForward: () => set({ fastForwarding: false }),
+  advanceRehab: () => advanceToNextEvent(set, get, true),
   advanceDay: () => advanceDay(set, get),
   advanceToNextEvent: () => advanceToNextEvent(set, get),
   setWeekPlan: (plan) => setWeekPlan(set, get, plan),
