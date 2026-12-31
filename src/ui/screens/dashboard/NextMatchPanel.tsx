@@ -21,19 +21,26 @@ export function NextMatchPanel({
   isHome: boolean
   opponentFormLabel: string
 }) {
-  const live = world.lastMatch?.status === 'live'
+  const game=world.lastMatch
+  if(game?.status==='live')return <Card className="mb-3" data-dashboard-block="next">
+    <p className="text-xs text-muted">当前比赛</p>
+    <p className="my-2 font-bold" aria-label="正在进行的对阵">
+      {game.homeName}　{game.homeGoals} – {game.awayGoals}　{game.awayName}
+    </p>
+    <p className="text-xs text-muted">{game.currentMinute}′ · 本场仍在进行，终场后查看结果。</p>
+  </Card>
   return (
     <Card className="mb-3 overflow-hidden p-0" data-dashboard-block="next">
       <div className="flex items-center justify-between border-b border-line-soft px-4 py-2.5">
         <span className="flex items-center gap-1.5 text-[11px] text-muted">
-          <CalendarDays size={13} /> {next ? `下一场 · 第 ${next.week} 周` : live ? '当前比赛' : '本季赛程'}
+          <CalendarDays size={13} /> {next ? `下一场 · 第 ${next.week} 周` : '本季赛程'}
         </span>
         {next && <span className={clsx('chip', isHome ? 'border-accent/30 text-accent' : '')}>{isHome ? '主场' : '客场'}</span>}
       </div>
       {next && opponent ? (
         <NextMatchBody world={world} club={club} next={next} opponent={opponent} isHome={isHome} label={opponentFormLabel} />
       ) : (
-        <div className="px-4 py-6 text-center text-xs text-muted">{live ? '本场仍在进行，终场后查看结果。' : '本赛季赛程已经全部结束。'}</div>
+        <div className="px-4 py-6 text-center text-xs text-muted">本赛季赛程已经全部结束。</div>
       )}
     </Card>
   )

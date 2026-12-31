@@ -1,12 +1,13 @@
+import {LiveInterval} from './LiveInterval'
 import {reboundGuard} from '../../../domain'
 import {Athlete} from './PlayerFigure'
 import {useKit} from './ReadPlay'
 import {Keeper} from './DiveKeeper'
 import {impact,ShotImpact} from './ShotImpact'
-import {useRef} from 'react'
-import {swipePower,presetPower,useShotAim} from './ShootConfirm'
+import {useQuickStrike,Crosshair} from './QuickStrike'
+import {presetPower,useShotAim} from './ShootConfirm'
 import {FeintShot} from './FeintShot'
-import { useState, type PointerEvent } from 'react'
+import { useState } from 'react'
 import { StrikeTime, Charge, FlightZones, techniqueCue, zoneName } from './PowerShot'
 import { strikeStyle, keeperPose, parseTouch, type KeyMoment } from '../../../domain'
 import { useWindup } from './KeeperRead'
@@ -72,13 +73,6 @@ export function StrikeReplay({ moment, id, success }: {moment: KeyMoment; id: st
   </svg></figure>
 }
 
-function locate(e: PointerEvent<SVGSVGElement>) {
-  const box = e.currentTarget.getBoundingClientRect()
-  const x = 36 + ((e.clientX - box.left) / box.width * 500 - 40) / 15
-  const y = 8 + ((e.clientY - box.top) / box.height * 280 - 38) / 7
-  return { x: Math.round(x), y: Math.round(y) }
-}
-
 function LobDepth({advance}:{advance:number}) {
   return <div aria-label="门将出击深度" className="py-2 text-sm font-bold">
     <p>挑射吊门 · 等他离开门线，轻挑过顶</p>
@@ -107,7 +101,7 @@ function liveAim(m:KeyMoment){return m.id.includes(':turn:') || m.id.includes(':
 
 function useShotClock(moment:KeyMoment){
   const [paused,pause] = useState(false)
-  const { phase, reduce } = useWindup(32,paused)
+  const { phase, reduce,focus } = useWindup(32,paused)
   const [manual, adjust] = useState(50)
   const [released, freeze] = useState<number>()
   const [guided,guide]=useState(false)
@@ -118,56 +112,60 @@ function useShotClock(moment:KeyMoment){
       {!reduce && <button className="btn-ghost min-h-11 shrink-0 text-xs" onClick={()=>{guide(false);adjust(beat);pause(!paused)}}>
         {paused?'恢复实时':'定格瞄准'}</button>}
       {watch?<button className="btn-secondary min-h-11 text-xs" onClick={()=>guide(true)}>辅助瞄准</button>:reduce || paused ? <input type="range" aria-label="出脚时机" value={manual} className="min-w-0 flex-1" onChange={e=>adjust(+e.target.value)}/>
-        : <span className="text-xs">{aimGuide(staged)}</span>}
+        : <span className="text-xs">{duel?'点选落点，可微调后确认。':aimGuide(staged)}</span>}
     </div>
-  return {duel,paused,reduce,watch,beat,freeze,controls}
+  return {duel,paused,reduce,watch,beat,freeze,controls,focus}
+}
+
+function direct(duel:boolean,paused:boolean,staged:boolean,target?:Target){
+  return !!(duel && !paused && staged && !target)
 }
 
 export function ShotRead({ moment, id, awake, submit }: Props) {
-  const {duel,paused,reduce,watch,beat,freeze,controls}=useShotClock(moment)
-  const [drag, move] = useState<Target>()
+  const {duel,paused,reduce,watch,beat,freeze,controls,focus}=useShotClock(moment)
   const style = strikeStyle(moment,id)
   const lob=id.endsWith(':lob')
   const [power, change] = useState(presetPower(style,id))
   const [assist,guide]=useState(false)
   const [fake,bluff]=useState(50)
   const keeper = keeperPose(moment, beat,fake)
-  function shoot({ x, y }: Target) {
-    submit(id + '@' + [x,y,power,beat,fake].join(',') + (awake ? '!' : ''))
+  function shoot({ x, y }: Target, force=power) {
+    submit(id + '@' + [x,y,force,beat,fake].join(',') + (awake ? '!' : ''))
   }
   const locked=useShotAim(moment,shoot,()=>freeze(undefined),power,style)
-  const target=drag??locked.point
+  const quick=direct(duel,paused,locked.staged,locked.point)
+  const {drag,events}=useQuickStrike({power,change,quick,watch,focus,freeze,beat,kick:shoot,aim:locked.aim,staged:locked.staged})
+  const target=drag?.point??locked.point
   const hint=aimLabel(locked.staged)
-  const start=useRef({x:0,y:0,power})
-  function track(e:PointerEvent<SVGSVGElement>){
-    move(locate(e))
-    if (!locked.staged)return
-    const a=start.current
-    change(swipePower(Math.hypot(e.clientX-a.x,e.clientY-a.y),e.currentTarget.getBoundingClientRect().width,a.power))
-  }
-  return <section aria-label="射门对决" className="my-2">
+  return <section aria-label="射门对决" className="my-2 quick-shot">
     <Watch keeper={keeper} id={id} beat={beat} style={style} live={isLive(moment,reduce,paused,assist)}/>
     <svg viewBox="0 0 500 280" className="w-full touch-none rounded-xl" aria-label={hint}
-      onPointerDown={e => { if(watch)return;start.current={x:e.clientX,y:e.clientY,power};e.currentTarget.setPointerCapture(e.pointerId); freeze(beat); move(locate(e)) }}
-      onPointerMove={e => { if (e.buttons) track(e) }} onPointerCancel={() => {freeze(undefined);move(undefined)}}
-      onPointerUp={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) {track(e);locked.aim(locate(e))} move(undefined) }}>
+      {...events}>
       <Goal />
       <FlightZones style={style}/>
       <Keeper m={moment} beat={beat} fake={fake} lob={lob} chip={id.endsWith(':panenka')}/>
       <Sweep m={moment} id={id} beat={beat}/>
       {target && <path d={'M250 236L' + xPos(target.x) + ' ' + yPos(target.y)} stroke="#ecff59" strokeDasharray="9 5" strokeWidth="4"/>}
+      <Crosshair enabled={quick} drag={drag}/>
       <Ball x={250} y={236} r={1}/>
     </svg>
+    {quick && <p className="strike-tip">按球慢放，划向球门松手射门。收回取消。</p>}
     {lob && <LobDepth advance={keeper.advance}/>}
     <FeintShot moment={moment} id={id} choice={fake} set={bluff}/>
     {watch && <span className="text-xs">恢复后再选角，确认时才出脚</span>}
-    {!duel && <StrikeTime style={style} beat={beat}/>}
+    <ShotTiming duel={duel} style={style} beat={beat}/>
     <Charge style={style} power={power} change={change}/>
     {duel && locked.controls && <b className="text-accent">确认时才出脚 · 看门将重心</b>}
     {locked.controls ?? <>{controls(locked.staged)}
     {!watch && <><Help moment={moment} paused={paused} reduce={reduce} assist={assist} guide={guide}/>
     <FinishButtons id={id} style={style} beat={beat} freeze={freeze} shoot={p=>{freeze(beat);locked.aim(p)}}/></>}</>}
   </section>
+}
+
+function ShotTiming({style,duel,beat}:{style:ReturnType<typeof strikeStyle>;duel:boolean;beat:number}){
+  if(!style)return null
+  const bar=<StrikeTime style={style} beat={beat}/>
+  return duel?<LiveInterval tip={techniqueCue(style,beat,'')}>{bar}</LiveInterval>:bar
 }
 
 function Help({moment,paused,reduce,assist,guide}:{
@@ -203,7 +201,7 @@ function FinishButtons({id,style,beat,freeze,shoot}:ShotInfo & {freeze:(t?:numbe
   const chip=id.endsWith(':panenka')
   const lob=id.endsWith(':lob')
   return <>
-    <div className="grid grid-cols-3 gap-1">{[39,50,61].map((x,i) =>
+    <div className="strike-angles grid grid-cols-3 gap-1">{[39,50,61].map((x,i) =>
       <button key={x} type="button" className="btn-secondary min-h-12 px-1 text-sm" onPointerDown={()=>freeze(beat)} onPointerLeave={()=>freeze(undefined)} onPointerCancel={()=>freeze(undefined)} onClick={() => shoot({x,y:style?.y ?? (lob?12:16)})}>
         {zoneName(style,i,chip || lob)}
       </button>)}</div>

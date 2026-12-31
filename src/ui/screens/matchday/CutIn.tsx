@@ -43,9 +43,17 @@ function followup(m: KeyMoment):Pose {
   return 'strike'
 }
 
+function inPlay(m:KeyMoment) {
+  if(m.sequence?.length)return matchFrame(m) ?? m.titleZh
+  if(m.kind==='save'||m.kind==='duel')return m.titleZh
+  if(m.plan==='link')return '斜线接应'
+  if(m.plan==='solo')return '虚晃变向'
+  return m.plan==='safe'?'稳住节奏':m.titleZh
+}
+
 function headline(m: KeyMoment) {
   const o = m.outcome
-  if (!o) return m.titleZh
+  if (!o) return inPlay(m)
   if (o.goal) return '球进了！'
   if (o.assist) return '助攻！传得漂亮！'
   if (!o.success && setback(m)==='conceded') return '球进了本方球门'

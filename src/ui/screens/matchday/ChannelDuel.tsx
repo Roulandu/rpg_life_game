@@ -7,6 +7,17 @@ import {useWindup} from './KeeperRead'
 
 type Props={moment:KeyMoment;id:string;awake:boolean;submit:(input:string)=>void}
 
+function RunCaption({wing,wide,t}:{wing:number;wide:boolean;t:number}){
+  return (
+    <g aria-label="本步跑位">
+      <path d={wing===1?'M10 12H174L160 50H10Z':'M326 12H490V50H340Z'} fill="#081a32"/>
+      <text x={wing===1?88:410} y="39" textAnchor="middle" fontWeight="900" fill="#edff76" fontSize="22">
+        {t<.32?'7 号启动':(wide?'7 号套边':'7 号内切')+((wide?wing:-wing)>0?' →':' ←')}
+      </text>
+    </g>
+  )
+}
+
 function Shape({m,line,last}:{m:KeyMoment;line:number[];last?:number}) {
   const {phase,reduce}=useWindup(25)
   const {wide,wing}=channelStep(m,line)
@@ -21,6 +32,7 @@ function Shape({m,line,last}:{m:KeyMoment;line:number[];last?:number}) {
     <PitchGrass near/>
     <path d="M0 292L80 162H420L500 292M146 310V286H354V310" fill="none" stroke="#f8fff2" strokeWidth="4"/>
     <path d="M250 56V285" stroke="#fff8" strokeDasharray="4 9" strokeWidth="3"/>
+    <RunCaption wing={wing} wide={wide} t={t}/>
     <g aria-label="接应人跑动方向" opacity={Math.min(1,t*1.7)}>
       <g transform={'translate('+off+' '+(52+t*104)+') scale('+(wide?wing:-wing)+' 1)'}>
         <path d="M-33 -5H12V-17L39 0L12 17V5H-33Z" fill="#ebff5c" stroke="#0a1d2c" strokeWidth="3"/>
@@ -53,7 +65,7 @@ export function ChannelDuel({moment,id,awake,submit}:Props) {
       <button className="btn-secondary min-h-12" onClick={()=>act(25)}>封住内线</button>
       <button className="btn-secondary min-h-12" onClick={()=>act(75)}>压向边路</button>
     </div>
-    {!!line.length && <p role="status" className="mt-1">{marks.hits[line.length-1]?'拦住了，他在找另一条路。':line.at(-1)===25?'他套边，你封了内线。跟住他的外侧。':'他内收，你压向边路。先回中路。'}</p>}
+    {!!line.length && <p role="status" className="mt-1">{marks.hits[line.length-1]?'拦住了，他在找另一条路。':line.at(-1)===25?'上一步他套边，你封了内线。':'上一步他内收，你压向边路。'}</p>}
   </section>
 }
 

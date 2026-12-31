@@ -1,3 +1,4 @@
+import {LiveInterval} from './LiveInterval'
 import {DirectionLock} from './DirectionLock'
 import {FilmCue} from './StandReaction'
 import {useCover,CoverTrace} from './HoldLine'
@@ -41,8 +42,8 @@ export function useWindup(tempo = 18,stopped=false,windowSpec?:{timing:number;ma
 }
 
 export function ReadTiming({hidden,t,timing,margin,verb}:{hidden:boolean;t:number;timing:number;margin:number;verb:string}){
-  if(hidden)return <p className="mt-1 text-xs font-bold">看对手最后一步 · 定格后可切换辅助拖动</p>
-  return <Timing beat={t} timing={timing} margin={margin} verb={verb}/>
+  const bar=<Timing beat={t} timing={timing} margin={margin} verb={verb}/>
+  return hidden?<LiveInterval tip="看最后一步 · 定格可切换辅助">{bar}</LiveInterval>:bar
 }
 
 type Props = { punch?: boolean; moment: KeyMoment; id: string; awake: boolean; submit: (id: string) => void }
