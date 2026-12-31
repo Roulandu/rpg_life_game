@@ -1,3 +1,4 @@
+import {Backpedal} from './Backpedal'
 import { Touchline } from './Touchline'
 import { Dribble } from './Dribble'
 import { PressTrap, trapMode } from './PressTrap'
@@ -77,6 +78,7 @@ function highBall(m:KeyMoment) {
 
 export function DuelPitch(props: Props) {
   const { moment, option, awake, submit } = props
+  if (option.id.endsWith(':jockey')) return <Backpedal {...props} id={option.id}/>
   if (highBall(moment)) {
     return <AerialRead key={option.id} moment={moment} id={option.id} awake={awake} submit={submit} />
   }

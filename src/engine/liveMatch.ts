@@ -17,7 +17,7 @@ import { staffFactorsOf } from './staff'
 
 function previousMoments(world: WorldState) {
   const moments=world.lastMatch?.keyMoments
-  return {defendPlan:!!world.office?.pitch?.route,previousSave:moments?.find(m=>m.kind==='save'),previousKinds:moments?.map(m=>m.kind)}
+  return {previousSaves:moments?.filter(m=>m.kind==='save'),defendPlan:!!world.office?.pitch?.route,previousSave:moments?.find(m=>m.kind==='save'),previousKinds:moments?.map(m=>m.kind)}
 }
 
 export function startUserMatch(world: WorldState, fixture: Fixture): MatchReport {

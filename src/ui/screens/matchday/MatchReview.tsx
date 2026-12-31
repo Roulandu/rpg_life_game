@@ -1,3 +1,4 @@
+import { HighlightReel } from './HighlightReel'
 import { NextPlay } from './NextPlay'
 import { ComicFrame } from '../ComicFrame'
 import { Spotlight } from './Spotlight'
@@ -28,8 +29,12 @@ export function MatchReview({ world, club, match }: { world: WorldState; club: C
 
   return (
     <>
-      <ScoreCard match={match} clubId={club.id} stadium={stadium} liveMinute={null} />
-      <Interview world={world} match={match} />
+      <div className="final-cover">
+        <ScoreCard match={match} clubId={club.id} stadium={stadium} liveMinute={null} />
+        <Interview world={world} match={match} />
+        <HighlightReel key={match.fixtureId} match={match}/>
+      </div>
+      <AfterMatch world={world} match={match}/>
       <Spotlight world={world} match={match} />
       <GrowthReceipt world={world} match={match} />
       <TurningPoint world={world} match={match} />
@@ -129,9 +134,14 @@ function definingMoment(match: MatchReport) {
 function Interview({ world, match }: { world: WorldState; match: MatchReport }) {
   const story = world.office?.pitch?.memories.find(m => m.match === match.fixtureId && m.season === match.season)
   if (!story) return null
-  return <><section className="panel-ink mb-3 flex min-h-44 flex-col justify-end rounded-2xl p-4">
+  return <section className="panel-ink mb-3 flex min-h-44 flex-col justify-end rounded-2xl p-4">
     <ComicFrame scene={match.userPlayed ? 'interview' : 'bench'} focus="xMidYMin" />
     <span className="comic-kicker">{match.userPlayed ? '终场哨后' : '替补席'}　/　{match.homeGoals} – {match.awayGoals}</span>
     <p className="mt-2 max-w-[82%] whitespace-pre-line text-sm font-bold leading-6">{story.response}</p>
-  </section><NextPlay world={world} memory={story} /></>
+  </section>
+}
+
+function AfterMatch({world,match}:{world:WorldState;match:MatchReport}) {
+  const story=world.office?.pitch?.memories.find(m=>m.match===match.fixtureId && m.season===match.season)
+  return story && <NextPlay world={world} memory={story}/>
 }

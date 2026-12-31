@@ -1,0 +1,29 @@
+.film-track {display:flex;overflow-x:auto;align-items:center;gap:6px;padding:5px 10px;
+  color:#d4ff51;background:#081c30;scrollbar-width:thin;scrollbar-color:#486278 #081c30;}
+.film-track strong {font-size:11px;white-space:nowrap;font-style:italic;}
+.film-track button,.film-transport button {display:flex;align-items:center;justify-content:center;gap:3px;
+  white-space:nowrap;min-height:44px;min-width:44px;font-size:12px;font-weight:800;color:white;}
+.film-track button {padding:0 8px;border-left:1px solid #456071;flex-shrink:0;}
+.film-track button svg {color:#d4ff51;}
+.film-track button:hover,.film-transport button:hover {background:#254963;}
+.film-transport {display:flex;justify-content:space-between;gap:4px;margin-top:12px;}
+.film-transport button {background:#163954;border-radius:8px;}
+.film-transport button:nth-child(2),.film-transport button:nth-child(3):not(:last-child){flex:1;}
+.film-transport button:disabled {opacity:.42;}
+.film-still {position:relative;isolation:isolate;height:clamp(90px,16svh,146px);margin:0 0 12px;overflow:hidden;border-radius:10px;
+  color:white;background:#102034;}
+.film-still svg {position:absolute;inset:0;width:100%;height:100%;z-index:-1;}
+.film-still strong,.film-still span {position:absolute;bottom:4px;left:6px;font-size:18px;font-weight:950;
+  background:#d4ff51;color:#07192a;padding:3px 8px;transform:skew(-7deg);}
+.film-still span {bottom:auto;top:5px;left:auto;right:6px;color:white;background:#07192ae6;font-size:12px;}
+[role=dialog]:has(.film-shot) {background:#081c30;--color-card:#0e2b44;--color-text:#f8fbff;--color-muted:#cadce4;
+  --color-line:#54758b;--color-accent:#dcff53;color:white;padding:12px;scrollbar-width:thin;}
+[role=dialog]:has(.film-shot) h2 {font-weight:900;}
+[role=dialog]:has(.film-shot) > div:first-child {margin-bottom:8px;}
+.final-cover {margin-bottom:12px;border-radius:15px;overflow:hidden;color:#fff;background:#0b2337;box-shadow:0 6px 14px #00112026;}
+.final-cover .card {margin:0;border-radius:0;box-shadow:none;background:#091c31;color:white;--color-text:white;
+  --color-accent:#deff52;--color-muted:#c0d6e8;--color-line-soft:#354b60;border-color:#0a2036;}
+.final-cover .card > div {padding-block:6px;}
+.final-cover .card [data-testid=score-line] {font-size:28px;font-weight:950;letter-spacing:-2px;}
+.final-cover .card p:not([data-testid]) {font-weight:850;}
+.final-cover .panel-ink {border-radius:0;margin:0;min-height:155px;}

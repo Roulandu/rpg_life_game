@@ -35,12 +35,20 @@ function isLob(m:KeyMoment,o:KeyMomentOption) {
   return m.id.includes(':rushline:') && ['chip','chipKeeper'].includes(o.id)
 }
 
+function shootingTechnique(m:KeyMoment,o:KeyMomentOption) {
+  return m.id.includes(':craft:')?specialKick(o)??'shoot':'shoot'
+}
+
+function isJockey(m:KeyMoment,o:KeyMomentOption) {
+  return m.id.includes(':track:') && ['contain','shoulder'].includes(o.id)
+}
+
 export function strikeFamily(m: KeyMoment, o: KeyMomentOption) {
+  if (isJockey(m,o)) return 'jockey'
   if (groundExit(m)) return o.id.split('@')[0]
   if (isLob(m,o)) return 'lob'
   if (o.id === 'panenka' && m.id.startsWith('km:read:')) return 'panenka'
-  if (o.goalOnSuccess && m.id.includes(':craft:')) return specialKick(o) ?? 'shoot'
-  if (o.goalOnSuccess) return 'shoot'
+  if (o.goalOnSuccess) return shootingTechnique(m,o)
   if (o.assistOnSuccess || m.kind === 'freeKick') return 'combine'
   if (['save', 'duel', 'clearance', 'headerDuel'].includes(m.kind)) return 'block'
   return 'dribble'
