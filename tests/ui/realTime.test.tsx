@@ -27,3 +27,32 @@ it('实战中脚背击球有接触闪光，保持不提示方向',()=>{
   expect(screen.getByLabelText('脚背触球')).toBeVisible()
   expect(screen.queryByLabelText('触球时机环')).toBeNull()
 })
+
+
+import {controlWindow} from '../../src/domain'
+import {KeeperScenarios} from '../../src/ui/screens/matchday/KeeperScenarios'
+import {PressTrap} from '../../src/ui/screens/matchday/PressTrap'
+it('盯住横传来球，拖动时机条时运动到落点且球不消失',()=>{
+  const m:KeyMoment={...academyTrial(1,'shield',true),kind:'save',id:'km:defense:cross:retry:lanes:craft:20'}
+  m.duel!.field!.role='GK'
+  const id='seq:1:block'
+  render(<KeeperScenarios phase={4} moment={m} id={id} awake={false} submit={vi.fn()}/>)
+  fireEvent.click(screen.getByRole('button',{name:'定格读球'}))
+  const ball=screen.getByLabelText('传中来球')
+  const x=ball.getAttribute('cx')
+  const slider=screen.getByRole('slider')
+  fireEvent.change(slider,{target:{value:String(controlWindow(m,id).timing)}})
+  expect(ball.getAttribute('cx')).not.toBe(x)
+  expect(ball).toHaveAttribute('cy','154')
+  expect(screen.getByLabelText('出击区间')).toHaveTextContent('现在出击')
+  fireEvent.change(slider,{target:{value:'100'}})
+  expect(Number(ball.getAttribute('cy'))).toBeLessThan(245)
+})
+it.each(['seq:1:slide','seq:1:block'])('手操中卫可预读封堵有效时点 %s',id=>{
+  const m:KeyMoment={...academyTrial(1,'shield',true),kind:'duel',id:'km:read:lanes:craft:tempo:2'}
+  m.duel!.field!.role='DEF'
+  const {timing,radius}=controlWindow(m,id)
+  const View=id.endsWith('slide')?PressTrap:KeeperRead
+  render(<View moment={m} id={id} awake={false} submit={vi.fn()}/>)
+  expect(screen.getByLabelText('出脚区间')).toHaveTextContent((timing-radius-3)+'–'+(timing+radius+3))
+})

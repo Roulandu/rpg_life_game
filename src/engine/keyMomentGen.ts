@@ -48,8 +48,8 @@ function kindPool(player: Player): KeyMomentKind[] {
 }
 
 function momentId(p: Player, kind: KeyMomentKind, index: number, minute: number) {
-  const id = 'lanes:craft:rushline:tempo:finish:' + p.id + ':' + index
-  if (kind === 'clearance') return 'km:lanes:exit:craft:rushline:tempo:finish:' + p.id + ':' + index
+  const id = 'lanes:craft:rushline:tempo:finish:wing:' + p.id + ':' + index
+  if (kind === 'clearance') return 'km:lanes:exit:craft:rushline:tempo:finish:wing:' + p.id + ':' + index
   if (kind === 'save' || (kind === 'duel' && positionGroup(p.position) === 'DEF')) {
     return 'km:defense:retry:' + id + ':' + minute
   }
@@ -69,6 +69,7 @@ export interface KeyMomentRequest {
   rng: Rng
   minutes: number
   isHome: boolean
+  defendPlan?: boolean
   previousKinds?: KeyMomentKind[]
   previousSave?: KeyMoment
   startMinute?: number
@@ -83,6 +84,12 @@ function avoidRepeat(pool:KeyMomentKind[],count:number,previous?:KeyMomentKind[]
   if (swap>0) [pool[0],pool[swap]]=[pool[swap],pool[0]]
 }
 
+function applyRehearsal(pool:KeyMomentKind[],request:KeyMomentRequest) {
+  if (!request.defendPlan || positionGroup(request.player.position)!=='DEF') return
+  const i=pool.indexOf('duel')
+  if (i>=2) [pool[1],pool[i]]=[pool[i],pool[1]]
+}
+
 export function generateKeyMoments(request: KeyMomentRequest): KeyMoment[] {
   const { player, rng, minutes, isHome, startMinute = 0, opponents = null, psychBonus = 0 } = request
   if (minutes <= 0) return []
@@ -93,6 +100,7 @@ export function generateKeyMoments(request: KeyMomentRequest): KeyMoment[] {
   const count = Math.min(rng.int(5, 7), countCap(minutes))
   const pool = rng.shuffle(kindPool(player))
   if (player.position!=='GK') avoidRepeat(pool,count,request.previousKinds)
+  applyRehearsal(pool,request)
   const moments: KeyMoment[] = []
   let lastMinute = windowStart - 1
 

@@ -132,6 +132,6 @@ function Interview({ world, match }: { world: WorldState; match: MatchReport }) 
   return <><section className="panel-ink mb-3 flex min-h-44 flex-col justify-end rounded-2xl p-4">
     <ComicFrame scene={match.userPlayed ? 'interview' : 'bench'} focus="xMidYMin" />
     <span className="comic-kicker">{match.userPlayed ? '终场哨后' : '替补席'}　/　{match.homeGoals} – {match.awayGoals}</span>
-    <p className="mt-2 max-w-[75%] text-sm font-bold leading-6">{story.response}</p>
+    <p className="mt-2 max-w-[82%] whitespace-pre-line text-sm font-bold leading-6">{story.response}</p>
   </section><NextPlay world={world} memory={story} /></>
 }

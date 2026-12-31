@@ -34,9 +34,8 @@ export function SequenceChoices({ moment, acting, choose, practice = false, fitn
   const selected = view.options.find(o => o.id === aim)
   return (
     <section className="mt-3 rounded-xl border border-teal/30 bg-teal/5 p-2.5" aria-label="连续攻防">
-      <SequenceHeader manual={manual} view={view}
+      <SequenceHeader moment={moment} manual={manual} view={view}
         toggle={canSwitch(moment, practice) ? () => { setManual(!manual); setAim(''); void act({ type: 'controlMode', mode: manual ? 'assist' : 'manual' }) } : undefined} />
-      <SpiritBar moment={moment} view={view} />
       <PlanCue moment={moment} view={view} selected={selected}/>
       {moment.pressureRead && <p className="text-sm font-bold">两人封射门，留意侧翼空当。</p>}
       {manual && !selected && <Overview moment={moment} view={view} aim={setAim} />}
@@ -70,13 +69,13 @@ function Overview({ moment, view, aim }: { moment: KeyMoment; view: View; aim: (
   return moment.sequence?.length ? <DuelReplay moment={moment} /> : <ReadPlay moment={moment} options={view.options} aim={aim} />
 }
 
-function SequenceHeader({ toggle, manual, view }: { toggle?: () => void; manual: boolean; view: View }) {
+function SequenceHeader({ moment, toggle, manual, view }: { moment:KeyMoment; toggle?: () => void; manual: boolean; view: View }) {
   return <>
-      <div className="flex items-center justify-between text-xs font-semibold text-teal">
+      <div className="field-status"><div className="flex items-center justify-between text-xs font-semibold text-teal">
         {toggle ? <button className="min-h-11 font-bold" aria-pressed={manual}
           onClick={toggle}>{manual ? '手操中 · 切回辅助' : '连续攻防 · 开启手操'}</button> : <span>连续攻防</span>}
         <span>{view.step === 1 ? '1–4 步' : '第 ' + view.step + ' 步'}</span>
-      </div>
+      </div><SpiritBar moment={moment} view={view} /></div>
       <div aria-live="polite">
         {view.history.length > 0 && (
           <p className="mt-1 text-xs text-muted">{view.history.join(' → ')}</p>
@@ -84,6 +83,11 @@ function SequenceHeader({ toggle, manual, view }: { toggle?: () => void; manual:
         {(!toggle || view.step > 1) && <p className="mt-1 text-sm leading-relaxed text-text">{view.prompt}</p>}
       </div>
   </>
+}
+
+function tip(moment:KeyMoment) {
+  return !moment.sequence?.length && moment.kind!=='headerDuel'
+    ? '点场上标记或下方招式，再亲自出脚。' : '选下一招，精准触球可积攒斗志。'
 }
 
 function ManualControls({ moment, charged, acting, fitness, selected, submit }: {
@@ -100,7 +104,7 @@ function ManualControls({ moment, charged, acting, fitness, selected, submit }: 
         disabled={fitness < 4 || acting} aria-pressed={awake} onClick={() => awaken(!awake)}>
         {awake ? '觉醒已开启' : '发动觉醒'} · {moment.duel?.field ? '两次攻防后' : '本次'}体能 −4
       </button>}
-      {!selected && <p className="mt-2 text-xs">先选招式，再亲自处理。精准触球可积攒斗志。</p>}
+      {!selected && <p className="play-tip mt-2 text-xs">{tip(moment)}</p>}
       {selected && !acting && <DuelPitch key={selected.id} moment={moment} option={selected}
         awake={awake && charged} submit={id => { awaken(false); submit(id) }} />}
   </>

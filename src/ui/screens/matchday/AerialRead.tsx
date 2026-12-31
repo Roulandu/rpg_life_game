@@ -20,12 +20,12 @@ export function jumpWindow(beat:number,timing:number,margin:number) {
   return '现在起跳'
 }
 
-function Timing({beat,timing,margin}:{beat:number;timing:number;margin:number}) {
+export function Timing({beat,timing,margin,verb='起跳'}:{beat:number;timing:number;margin:number;verb?:string}) {
   const live=Math.abs(beat-timing)<=margin
-  return <div aria-label="起跳区间" className="mt-2 text-xs font-bold">
+  return <div aria-label={verb+'区间'} className="mt-2 text-xs font-bold">
     <div className="flex justify-between">
-      <span>起跳区间 {timing-margin}–{timing+margin}　当前 {beat}</span>
-      <span className={live?'text-accent':'text-muted'}>{jumpWindow(beat,timing,margin)}</span>
+      <span>{verb}区间 {timing-margin}–{timing+margin}　当前 {beat}</span>
+      <span className={live?'text-accent':'text-muted'}>{live?'现在'+verb:jumpWindow(beat,timing,margin)}</span>
     </div>
     <div className="relative bg-slate-700 h-2 rounded mt-1">
       <span className="absolute h-full rounded bg-lime-400" style={{left:timing-margin+'%',width:margin*2+'%'}}/>

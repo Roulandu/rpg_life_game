@@ -54,3 +54,15 @@ it('第一脚直塞后，对手在本场下一段反击补上第二个盯防人'
   expect(passLane(next,'seq:2:launch',1).closes).toBe(true)
   expect(importWorld(exportWorld(w)).lastMatch!.keyMoments!.find(k=>k.id===next.id)?.pressureRead).toBe(true)
 })
+
+
+it('81 分钟守约被扑与 86 分钟的制胜助攻分开解释',()=>{
+  const {w,r,m,side,mate}=feed(false)
+  r.status='final'
+  m.minute=81
+  r.goals=[{minute:86,side,scorerId:mate.id,isUser:false,isUserAssist:true,scorerName:'搭档'} as typeof r.goals[number]]
+  r.homeGoals=Number(side==='home')
+  r.awayGoals=Number(side==='away')
+  recordPitchStory(w,r)
+  expect(w.office!.pitch!.memories[0].response).toMatch(/86′.*制胜.*\n81′ 你传到了/)
+})

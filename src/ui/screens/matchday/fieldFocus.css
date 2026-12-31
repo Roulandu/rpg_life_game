@@ -1,0 +1,25 @@
+.field-targets { position:absolute; inset:0; pointer-events:none; }
+.field-targets button {
+  position:absolute; width:48px; height:48px; transform:translate(-50%,-50%);
+  color:white; pointer-events:auto; border-radius:50%; touch-action:manipulation;
+}
+.field-targets button::before {
+  content:''; position:absolute; inset:7px; border-radius:50%; border:2px solid #fff8;
+  box-shadow:0 0 0 1px #11293b55, inset 0 0 12px #ffffff4d;
+}
+.field-targets button[data-plan=true] {color:#deff58;}
+.field-targets button[data-plan=true]::before {border-color:currentColor;}
+.field-targets span {
+  position:absolute; top:calc(50% + 11px); left:50%; transform:translateX(-50%) skew(-7deg);
+  border-bottom:2px solid currentColor; font-size:12px; line-height:1.5; font-weight:900;
+  white-space:nowrap; background:#051929ee; padding:0 6px; border-radius:3px;
+}
+.field-targets button:is(:hover,:focus-visible,:active)::before {background:#ecff6755; border-color:#dcff53;}
+.live-moment .field-status {display:flex; align-items:center; justify-content:space-between; gap:6px;}
+.live-moment .field-status > div:first-child {flex:1;gap:5px;}
+.live-moment .field-status .spirit-meter {gap:4px;align-items:center;}
+.live-moment .field-status .spirit-meter span:last-child {display:none;}
+.live-moment [aria-label="本次战术约定"] {line-height:1.5; padding-block:5px;}
+.live-moment .ink-pitch:has(.field-targets) {margin-inline:-12px; border-width:0; border-radius:0;}
+.live-moment .play-tip {font-size:12px; text-align:center; color:#b8cedd;}
+.live-moment:has(.play-choice[aria-pressed=true]) :is(.arena-tools,.play-tip,.score-bridge) {display:none;}

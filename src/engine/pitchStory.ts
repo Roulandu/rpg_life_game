@@ -61,7 +61,8 @@ export function preparePlan(w: WorldState, r: MatchReport) {
 
 function planSlot(r: MatchReport,defending:boolean) {
   const slots = r.keyMoments?.filter(m => m.sequence && protectsGoal(m) === defending)
-  return defending ? slots?.find(m=>m.kind==='duel' || m.kind==='save') ?? slots?.[0] : slots?.[0]
+  if (!defending) return slots?.[0]
+  return slots?.find(m=>m.kind==='duel' || m.kind==='save') ?? slots?.find(m=>!m.id.includes(':wing:'))
 }
 
 function setRoute(w: WorldState, r: MatchReport, slot: KeyMoment, last?: MatchMemory) {
@@ -177,12 +178,18 @@ export function recordPitchStory(w: WorldState, r: MatchReport) {
   if (story.memories.some(m => m.match === r.fixtureId && m.season === w.season)) return
   const m = highlight(r)
   const memory = makeMemory(w, r, m)
-  const impact = matchImpact(r)
-  const opener = impact ? impact.minute+'′ '+impact.label+'，'+impact.score+'。' : ''
-  memory.response = opener + delivery(m) + followThrough(m,memory) + response(w, r, memory)
+  memory.response = matchResponse(w,r,m,memory)
   if (memory.kept !== undefined && story.club === w.clubId) delete story.route
   story.memories.unshift(memory)
   story.memories.splice(120)
+}
+
+function matchResponse(w:WorldState,r:MatchReport,m:KeyMoment|undefined,memory:MatchMemory) {
+  const impact = matchImpact(r)
+  const opener = impact ? impact.minute+'′ '+impact.label+'，'+impact.score+'。' : ''
+  const detail=delivery(m) + followThrough(m,memory)
+  const stamp=detail && m && m.minute!==impact?.minute ? m.minute+'′ ' : ''
+  return [opener, stamp+detail, response(w, r, memory)].filter(Boolean).join(detail?'\n':' ')
 }
 
 function delivery(m?:KeyMoment) {

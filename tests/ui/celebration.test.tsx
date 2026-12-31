@@ -33,6 +33,7 @@ it('关键球继续按钮与庆祝在同一操作栏内，选择后保持栏位'
   render(<KeyMomentModal match={m} playback={{...IDLE_PLAYBACK,phase:'result',resultMomentId:k.id}}
     acting={false} onChoose={vi.fn()} onSkip={vi.fn()} onContinue={vi.fn()}/>)
   const panel=within(screen.getByRole('group',{name:'进球庆祝与继续'}))
+  expect(screen.getByLabelText('进球庆祝与继续')).toHaveAttribute('data-flow','inline')
   const next=panel.getByRole('button',{name:'继续比赛'})
   fireEvent.click(panel.getByRole('button',{name:/激情庆祝/}))
   expect(await panel.findByText(/已选择.*激情庆祝/)).toBeVisible()
