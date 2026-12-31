@@ -1,3 +1,4 @@
+import { Yearbook } from '../../components/SeasonTurns'
 import { useState } from 'react'
 import { Award, ChevronDown, CircleDot, Film, Flag, Shirt, Trophy } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
@@ -72,6 +73,7 @@ export function Museum({ world }: { world: WorldState }) {
         <button type="button" className="btn-primary w-full" onClick={() => setFilm(true)}>
           <Film size={16} />播放生涯纪录片
         </button>
+        <Yearbook world={world} />
         <GoldenCeremony />
         <ShirtExchange world={world} />
         <Shelf rows={rows} world={world} />

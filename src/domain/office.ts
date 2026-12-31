@@ -1,3 +1,4 @@
+import { gameRecord } from './chronicle'
 import { growthSchema } from './mastery'
 import { z } from 'zod'
 import { heritageSchema } from './heritage'
@@ -90,6 +91,7 @@ export const officeSchema = z.object({
   matchBalls: matchBallsSchema.optional(),
   souvenirs: souvenirsSchema.optional(),
   museum: museumSchema.optional(),
+  chronicle: z.object({ games: z.array(gameRecord).max(4096), partial: z.boolean().optional() }).strict().optional(),
   celebrations: celebrationSchema.optional(),
   nicknames: nicknameSchema.optional(),
   shirts: shirtSchema.optional(),

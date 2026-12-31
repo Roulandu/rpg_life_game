@@ -1,3 +1,4 @@
+import { validArchive, gameLine, type GameRecord } from './chronicle'
 import type { MatchBall } from './matchBalls'
 import { gameCaption } from './souvenirs'
 import { z } from 'zod'
@@ -37,13 +38,24 @@ export function leagueYears(w: WorldState) {
   return years
 }
 
-function prizes(s: Summary): Exhibit[] {
+function awardSource(title: string, s: Summary, games: GameRecord[]) {
+  const competition = ['世界大赛', '洲际杯', '国内杯'].find(c => title === c + '冠军')
+  const season = games.filter(g => g.season === s.season)
+  const final = competition && season.find(g => g.stage === competition + ' · 决赛' &&
+    (competition === '世界大赛' || g.club === s.clubId))
+  if (final) return ' · 决赛记录：' + gameLine(final)
+  if (competition) return ' · 来源为赛季结算'
+  const last = season.filter(g => g.club === s.clubId && g.stage.startsWith('联赛')).at(-1)
+  return last ? ' · 赛季结算，末次联赛记录：' + gameLine(last) : ' · 来源为赛季结算'
+}
+
+function prizes(s: Summary, games: GameRecord[]): Exhibit[] {
   const entries = new Set(s.awards)
   if (s.leaguePosition === 2 && s.appearances > 0) entries.add('联赛亚军银牌')
   return [...entries].map(title => ({
     id: ['award', s.season, s.clubId, title].join(':'), season: s.season, title,
     kind: title.endsWith('冠军') ? 'cup' : 'medal',
-    detail: s.clubName + ' · 联赛第 ' + s.leaguePosition + ' 名 · ' + s.appearances + ' 场 ' + s.goals + ' 球',
+    detail: s.clubName + ' · 联赛第 ' + s.leaguePosition + ' 名 · ' + s.appearances + ' 场 ' + s.goals + ' 球' + awardSource(title, s, games),
   }))
 }
 
@@ -70,7 +82,27 @@ function milestones(years: Summary[]): Exhibit[] {
 
 export function museumItems(w: WorldState) {
   const years = leagueYears(w)
-  const rows = [...years.flatMap(prizes), ...milestones(years)]
+  const games = w.office?.chronicle?.games ?? []
+  const rows = [...years.flatMap(s => prizes(s, games)), ...milestones(years)]
+  for (const g of games) {
+    for (const title of g.tags) rows.push({ id: 'game:' + g.fixture + ':' + title, kind: 'milestone',
+      title, season: g.season, detail: gameLine(g) })
+  }
+  addSouvenirs(w, rows)
+  return rows.sort((a, b) => b.season - a.season)
+}
+
+export function validMuseum(w: WorldState) {
+  const m = w.office?.museum
+  if (!m) return false
+  const archive = w.office?.chronicle
+  if (archive && !validArchive(w, archive.games)) return false
+  if (!m.featured) return true
+  if (!m.season || m.season > w.season) return false
+  return museumItems(w).some(item => item.id === m.featured && item.season <= m.season!)
+}
+
+function addSouvenirs(w: WorldState, rows: Exhibit[]) {
   for (const ball of w.office?.matchBalls ?? []) {
     const { game, goals } = ball
     rows.push({ id: 'ball:' + game.id, kind: 'ball', ball, season: game.season,
@@ -86,13 +118,4 @@ export function museumItems(w: WorldState) {
     rows.push({ id: 'national:' + tier, kind: 'milestone', title: tier + ' 首次出场记录', season: m.season,
       detail: '第 ' + m.week + ' 周对阵' + m.opponent + '，出场 ' + m.minutes + ' 分钟。' })
   }
-  return rows.sort((a, b) => b.season - a.season)
-}
-
-export function validMuseum(w: WorldState) {
-  const m = w.office?.museum
-  if (!m) return false
-  if (!m.featured) return true
-  if (!m.season || m.season > w.season) return false
-  return museumItems(w).some(item => item.id === m.featured && item.season <= m.season!)
 }

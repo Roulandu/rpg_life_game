@@ -1,3 +1,4 @@
+import { Spotlight } from './Spotlight'
 import { matchImpact, stadiumCaption, userEntryMinuteOf } from '../../../domain'
 import type { Club, MatchReport, WorldState } from '../../../domain'
 import { WorldCupResult } from '../../components/WorldCup'
@@ -26,6 +27,7 @@ export function MatchReview({ world, club, match }: { world: WorldState; club: C
   return (
     <>
       <ScoreCard match={match} clubId={club.id} stadium={stadium} liveMinute={null} />
+      <Spotlight world={world} match={match} />
       <GrowthReceipt world={world} match={match} />
       <TurningPoint world={world} match={match} />
       <UserPerformanceCard match={match} moments={moments} momentum={momentum} />
