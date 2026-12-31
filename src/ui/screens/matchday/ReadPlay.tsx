@@ -116,6 +116,7 @@ export function ReadPlay({ moment, options, aim }: {
 }
 
 export function backLine(m: KeyMoment) {
+  if(m.kind==='duel' && m.id.startsWith('km:defense:retry:chase:'))return true
   return m.duel?.field?.role === 'DEF' && ['duel', 'clearance', 'headerDuel'].includes(m.kind)
 }
 

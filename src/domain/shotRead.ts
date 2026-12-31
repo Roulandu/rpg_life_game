@@ -38,6 +38,10 @@ export function overBar(m:KeyMoment,id:string,a:Pick<Aim,'power'|'timing'>) {
   return a.power>max
 }
 
+function chipMiss(t:number){
+  return t>0?'门将重心已偏，仍能伸手拦住中路':'门将还没动，站着接住了挑射'
+}
+
 function decision(m: KeyMoment, chip: boolean, a: Aim): [boolean, string] {
   const g = keeperPose(m, a.timing,a.curve)
   if (outsideFrame(a)) return [false, '偏出门框']
@@ -45,7 +49,7 @@ function decision(m: KeyMoment, chip: boolean, a: Aim): [boolean, string] {
   if (a.power < power[0]) return [false, '力度不足，门将抱住了球']
   if (a.power > power[1]) return [false, '力度过大，球飞过横梁']
   if (chip && Math.abs(a.x - 50) > 5) return [false, '挑射偏离中路，被门将截住']
-  if (chip && g.t < .62) return [false, '门将还没动，站着接住了挑射']
+  if (chip && g.t < .62) return [false, chipMiss(g.t)]
   if (chip) return [true, '骗过门将，轻挑中路']
   return drive(m, a, g)
 }

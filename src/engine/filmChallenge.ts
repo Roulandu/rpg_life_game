@@ -24,7 +24,6 @@ export function prepareBait(ms:KeyMoment[],r:KeyMomentRequest){
   if(!midfieldTrap(r))return
   const m=ms.find(k=>k.kind==='duel')
   if(!m)return
-  m.id=m.id.replace('km:read:carry:','km:defense:retry:chase:livefoot:')
   m.titleZh='录像里的假动作'
   m.promptZh='他正往你上场封过的那侧沉肩。跟第一步，还是守住重心？'
 }

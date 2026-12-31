@@ -1,3 +1,4 @@
+import {KeeperDeck} from './KeeperDeck'
 import {FilmCue} from './StandReaction'
 import {ConfirmCover,useCover,CoverTrace,ManualMark,releaseHint} from './HoldLine'
 import {disguised,ReadTiming} from './KeeperRead'
@@ -82,14 +83,14 @@ export function KeeperScenarios({ focus, moment, id, phase, reduce, awake, submi
       <Play clock={late?undefined:{delta:time-timing,margin:radius+3}} cross={cross} side={showSide(moment,time/timing,side)} advance={time/timing} lean={cover.shift || lean} />
       <CoverTrace side={cover.shift}/>
     </PitchGesture>
-    {!cover.active && <div className="mt-2 grid grid-cols-[1fr_1.4fr_1fr] gap-1">
+    {!cover.active && <div aria-label="固定出手区" className="mt-2 grid grid-cols-[1fr_1.4fr_1fr] gap-1">
       <button aria-pressed={lean < 0} className="btn-secondary min-h-12 aria-pressed:bg-teal/20" onClick={() => set(-1)}>左移</button>
       <button className="min-h-12 rounded-lg bg-slate-800 text-sm font-bold text-white disabled:opacity-50"
         disabled={!lean || watch} style={!late && ready ? {background:'#dcff52', color:'#0a2035'} : undefined} onClick={()=>go()}>{action}</button>
       <button aria-pressed={lean > 0} className="btn-secondary min-h-12 aria-pressed:bg-teal/20" onClick={() => set(1)}>右移</button>
     </div>}
-    <ReadTiming hidden={late} t={time} timing={timing} margin={radius+3} verb="出击"/>
-    <div className="flex items-center justify-between">{!cover.active && controls}{cover.controls}</div>
+    <div className="flow-root min-h-14"><ReadTiming hidden={late} t={time} timing={timing} margin={radius+3} verb="出击"/></div>
+    {cover.active?cover.controls:<KeeperDeck assist={cover.controls}>{controls}</KeeperDeck>}
 
     <ManualMark side={chosenSide(lean,cover.active,watch)} action={action} signal={releaseHint(late,time-timing,ready,action)}/>
     <ConfirmCover side={watch?lean:0} arm={side=>{cover.mark(side);toggle()}}/>

@@ -1,7 +1,7 @@
 import {ConfirmCover,ManualMark} from './HoldLine'
 import {useState} from 'react'
 
-type Props={signal?:string;arm?:(n:number)=>void;watch?:boolean;take:(x:number)=>void;labels:string[];keeper?:boolean}
+type Props={clock?:React.ReactNode;signal?:string;arm?:(n:number)=>void;watch?:boolean;take:(x:number)=>void;labels:string[];keeper?:boolean}
 
 function action(watch:boolean|undefined,x:number,side:number|undefined,label:string){
   if(watch)return '预选'+(x===30?'左':'右')+'侧'
@@ -13,7 +13,7 @@ function style(selected:boolean,armed:boolean){
   return (selected && armed?'btn-primary':'btn-secondary')+' min-h-12 px-1 text-sm aria-pressed:ring-2 aria-pressed:ring-lime-300'
 }
 
-export function DirectionLock({signal,watch,take,labels,keeper,arm}:Props){
+export function DirectionLock({clock,signal,watch,take,labels,keeper,arm}:Props){
   const [side,set]=useState<number>()
   function act(x:number){
     if(watch)return set(x)
@@ -25,6 +25,7 @@ export function DirectionLock({signal,watch,take,labels,keeper,arm}:Props){
       {[30,70].map((x,i)=><button type="button" key={x} className={style(side===x,!watch)}
         disabled={watch && !keeper} aria-pressed={side===x} onClick={()=>act(x)}>{action(watch && keeper,x,watch && !keeper?undefined:side,labels[i])}</button>)}
     </div>
+    {clock}
     {watch && !keeper && <div className="mt-1 grid grid-cols-2 gap-2">
       {[30,70].map(x=><button type="button" key={x} className={style(side===x,false)}
         aria-pressed={side===x} onClick={()=>act(x)}>{action(true,x,side,'')}</button>)}
