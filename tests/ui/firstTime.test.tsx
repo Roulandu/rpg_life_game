@@ -53,3 +53,18 @@ it('切换一触后明确区分点击角度和点击门框',()=>{
   fireEvent.click(screen.getByText('一触射门'))
   expect(screen.getByText('点门框预瞄，角度键直接踢。')).toBeVisible()
 })
+
+
+it('确认键内的实时范围与场内时机条一致，按住不会跳帧',()=>{
+  const {advance}=live()
+  fireEvent.click(screen.getByText('右角'))
+  const button=screen.getByRole('button',{name:/确认射门/})
+  const dial=screen.getByLabelText('确认键时机条')
+  expect(button).toContainElement(dial)
+  expect(dial.dataset.window).toBe(screen.getByLabelText('场内出脚时机').dataset.window)
+  fireEvent.pointerDown(button)
+  advance()
+  expect(dial).toHaveAttribute('data-beat','90')
+  fireEvent.pointerCancel(button)
+  expect(dial).toHaveAttribute('data-beat','3')
+})

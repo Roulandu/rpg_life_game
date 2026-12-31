@@ -46,3 +46,28 @@ it('切入手势被打断可重划，无需重复虚晃',()=>{
   drag('up',240)
   expect(submit).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^solo@50,31,65,\d+,80$/))
 })
+
+
+it('从中路左晃后不松手划向右路，一笔完成虚晃和切入',()=>{
+  const {submit,drag}=carry()
+  drag('down',240)
+  drag('move',78)
+  drag('move',390)
+  expect(screen.getByLabelText('切入轨迹')).toHaveAttribute('data-lane','78')
+  drag('up',390)
+  drag('up',390)
+  expect(submit).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^solo@78,31,65,\d+,20$/))
+})
+
+it('切入过程中内层球员的捕获转给球场时不应中断',()=>{
+  const {submit,drag}=carry()
+  drag('down',245)
+  drag('up',375)
+  drag('down',240)
+  const pitch=screen.getByLabelText('虚晃与防守补位')
+  const child=pitch.querySelector('path')!
+  fireEvent(child,Object.assign(new Event('lostpointercapture',{bubbles:true}),{pointerId:1}))
+  drag('move',85)
+  drag('up',85)
+  expect(submit).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^solo@22,31,65,\d+,80$/))
+})
