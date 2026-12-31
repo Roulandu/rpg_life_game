@@ -6,6 +6,8 @@ type Lane=ReturnType<typeof passLane>
 function voice(lane:Lane,left:number,right:number,fixed?:boolean) {
   if(lane.closes && fixed)return left+' 号　“先收回来，再找空当！”'
   if(lane.closes)return left+' 号　“都被堵住了，再等一下！”'
+  if(lane.mark===1)return right+' 号被盯！“左路给我！”'
+  if(lane.mark===-1)return left+' 号被盯！“找 '+right+' 号！”'
   if(lane.side===-1)return left+' 号　“我带走他，找 '+right+' 号！”'
   return left+' 号　“这边！往我身前送！”'
 }

@@ -29,6 +29,15 @@ export function linkReply(w:WorldState,r:MatchReport,moment?:KeyMoment){
   const read=passLane(m,input,aim.timing)
   const o=m.outcome!
   if(!o.success)return '传向'+b+'的球被断了。'
+  if(read.mark)return markedReply(read.mark,right,a,b,!!o.assist)
   const start=right && read.side===-1 && !read.closes?a+'在左路牵制中卫，你把球分给右路的':'你传到了，'
   return start+b+(o.assist?'接球破门。':'起脚被扑出。')
+}
+
+
+function markedReply(mark:number,right:boolean,a:string,b:string,goal:boolean){
+  const end=goal?'破门。':'射门被扑。'
+  if((mark>0)===right)return '绕过贴身盯防，'+b+'接球'+end
+  if(right)return a+'把盯防带到左边，'+b+'从右路插上'+end
+  return '对手盯着右路，你改找左路的'+a+'，接球后'+end
 }

@@ -1,3 +1,4 @@
+import {markFinisher} from './rematchMark'
 import {linkReply} from './linkReply'
 import { defenseCredit,finalBall, followsPlan, parseTouch, sequenceView, matchImpact, protectsGoal, passAudition, positionGroup, plans, type CareerAction, type KeyMoment, type MatchMemory, type MatchReport, type WorldState } from '../domain'
 
@@ -58,6 +59,7 @@ export function preparePlan(w: WorldState, r: MatchReport) {
   const defending = role === 'GK' || role === 'DEF'
   const slot = planSlot(r,defending)
   if (slot) setRoute(w, r, slot, last)
+  markFinisher(w,r,slot)
 }
 
 function planSlot(r: MatchReport,defending:boolean) {

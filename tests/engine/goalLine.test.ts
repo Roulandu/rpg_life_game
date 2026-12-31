@@ -108,3 +108,18 @@ it('中卫没上场或已伤退不暂停补防',()=>{
   r.events.push({type:'injury',isUser:true,minute:76} as typeof r.events[number])
   expect(interceptShot(w,r,78,{goalSide:'away'},'home')).toBeUndefined()
 })
+
+
+it('新门线球提供移动选位，连续射正更换球路',()=>{
+  const {world,report,side}=threat(50)
+  const first=report.keyMoments![0]
+  expect(first.id).toContain(':angle:')
+  expect(resolveKeyMoment(world,first.id,'reflex@22,24,65,90,62',{advance:false})).toBeTruthy()
+  const original=beats.buildBeats
+  const spy=vi.spyOn(beats,'buildBeats').mockImplementationOnce(input=>({
+    ...original(input),events:[],goalSide:side,possession:side,carrierId:undefined,
+  }))
+  advanceLiveMinute(world)
+  spy.mockRestore()
+  expect(report.keyMoments!.at(-1)!.id).toContain(':curl:')
+})

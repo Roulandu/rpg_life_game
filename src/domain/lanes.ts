@@ -18,6 +18,16 @@ function firstMarker(m:KeyMoment,random:boolean) {
   return random?-1:1
 }
 
+function marked(m:KeyMoment,id:string) {
+  if(!finalBall(m,id.split('@')[0]+'@'))return 0
+  if(m.id.includes(':markR:'))return 1
+  return m.id.includes(':markL:')?-1:0
+}
+
+function drift(distance:number,first:number,feint:boolean){
+  return Math.max(-1,Math.min(1,distance/(feint?10:14)))*first
+}
+
 export function passLane(m: KeyMoment, id: string, beat: number) {
   const rng = createRng(m.minute,m.id.replace(':cinema:',':').replace(':readback:',':'),id.split('@')[0],'screen')
   const first = firstMarker(m,rng.chance(.5))
@@ -25,13 +35,14 @@ export function passLane(m: KeyMoment, id: string, beat: number) {
   const recover=switchAt+rng.int(20,32)
   const feint=m.id.includes(':readback:') && m.kind!=='save'
   const distance=feint ? Math.max(switchAt-beat,beat-recover) : switchAt-beat
-  const side=distance>0 ? first : -first
-  const move=Math.max(-1,Math.min(1,distance/(feint?10:14)))*first
+  const mark=marked(m,id)
+  const side=mark || (distance>0 ? first : -first)
+  const move=mark || drift(distance,first,feint)
   const pair=!!m.pressureRead && m.id.includes(':rushline:')
   const from=pair?switchAt-15:0
   const until=pair?switchAt+19:100
   const closes=beat<from || beat>until
-  return { from, until, switchAt, pair, closes, move, side, blocked: side < 0 ? '左' : '右', open: side < 0 ? '右' : '左' }
+  return { mark, from, until, switchAt, pair, closes, move, side, blocked: side < 0 ? '左' : '右', open: side < 0 ? '右' : '左' }
 }
 
 type Aim = { curve?:number; x:number; y:number; timing:number; power:number }
