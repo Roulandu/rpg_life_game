@@ -121,7 +121,7 @@ export function ShotRead({ moment, id, awake, submit }: Props) {
       onPointerUp={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) {track(e);locked.aim(locate(e))} move(undefined) }}>
       <Goal />
       <FlightZones style={style}/>
-      <Keeper m={moment} beat={beat} fake={fake} lob={lob}/>
+      <Keeper m={moment} beat={beat} fake={fake} lob={lob} chip={id.endsWith(':panenka')}/>
       {target && <path d={'M250 236L' + xPos(target.x) + ' ' + yPos(target.y)} stroke="#ecff59" strokeDasharray="9 5" strokeWidth="4"/>}
       <Ball x={250} y={236} r={1}/>
     </svg>
@@ -153,12 +153,17 @@ function isLive(m:KeyMoment,reduce:boolean|undefined,paused:boolean,assist:boole
 }
 
 type ShotInfo={id:string;style:ReturnType<typeof strikeStyle>;beat:number}
+function posture(id:string,hint:string) {
+  if(id.endsWith(':panenka'))return hint
+  return hint.replace('扑向','微倾向')
+}
+
 function Watch({keeper,id,style,beat,live}:ShotInfo & {keeper:ReturnType<typeof keeperPose>;live:boolean}) {
   const lob=id.endsWith(':lob')
   const chip=id.endsWith(':panenka')
   return (
     <div className="mb-2 flex items-center justify-between gap-1 text-sm font-bold">
-      <span>{lob?'门将出击':'门将重心 · '+keeper.hint}</span><span className="text-accent">{live || lob?'看站位出脚':techniqueCue(style,beat,shotCue(keeper, chip))}</span>
+      <span>{lob?'门将出击':'门将重心 · '+posture(id,keeper.hint)}</span><span className="text-accent">{live || lob?'看站位出脚':techniqueCue(style,beat,shotCue(keeper, chip))}</span>
     </div>
   )
 }

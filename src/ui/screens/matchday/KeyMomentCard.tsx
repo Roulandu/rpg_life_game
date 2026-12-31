@@ -68,12 +68,18 @@ function previewPitch(moment: KeyMoment, manual: boolean, shot?: KeyMomentOption
 
 function stepKey(active:KeyMoment) {return active.sequence?.length ?? 0}
 
+function useActiveMatch(active:KeyMoment) {
+  const match=useGameStore(s=>s.world?.lastMatch)
+  return match?.keyMoments?.some(k=>k.id===active.id)?match:undefined
+}
+
 export function KeyMomentCard({ active, acting, onChoose, onSkip }: {
   active: KeyMoment
   acting: boolean
   onChoose: (momentId: string, optionId: string) => void
   onSkip: () => void
 }) {
+  const match=useActiveMatch(active)
   const [expanded, setExpanded] = useState(false)
   const { fitness, manual } = useInputMode()
   const [shot, setShot] = useState<KeyMomentOption>()
@@ -85,7 +91,7 @@ export function KeyMomentCard({ active, acting, onChoose, onSkip }: {
   const opening = !active.sequence?.length
   return (
     <div className="live-moment">
-      <CutIn moment={active} />
+      <CutIn moment={active} match={match} />
       <SecondAct moment={active}/>
       <div className="arena-tools">
         {opening && <p className="text-text">{active.promptZh}</p>}

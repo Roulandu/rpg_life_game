@@ -1,3 +1,4 @@
+import {adjustCover} from './coverRead'
 import {lastTouch,finishTouch} from './lastTouch'
 import { interceptShot, settleShot } from './goalLine'
 import { displayName, userEntryMinuteOf, onPitchAt } from '../domain'
@@ -241,6 +242,7 @@ function pauseForMoment(
   userSide: MatchSide,
 ): LiveMinuteResult | null {
   if (moment.minute === nextMinute) {
+    adjustCover(report,moment)
     const possession = momentPossession(moment, userSide)
     const state = momentState(possession)
     report.currentMinute = nextMinute

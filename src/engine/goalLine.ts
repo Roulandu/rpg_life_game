@@ -1,3 +1,4 @@
+import {adjustCover} from './coverRead'
 import { displayName, duelProfile, talentChoices, userEntryMinuteOf } from '../domain'
 import type { KeyMoment, MatchReport, MatchSide, WorldState } from '../domain'
 import { createRng } from '../lib'
@@ -83,6 +84,7 @@ export function interceptShot(w: WorldState, r: MatchReport, minute: number, thr
   const side = threat.goalSide
   if (!side || side === own || !guarding(w, r, minute)) return
   const moment = showdown(w, r, minute, threat)
+  adjustCover(r,moment)
   r.keyMoments ??= []
   r.keyMoments.push(moment)
   r.keyMoments.sort((a,b) => a.minute - b.minute)

@@ -33,8 +33,22 @@ export function gradeLine(m:KeyMoment,line:number[]){
   return {count,hits,success:count>=4 && hits[4]}
 }
 
+export function switchLane(m:KeyMoment) {
+  const cut=m.id.includes(':cutIn:')
+  if(!cut && !m.id.includes(':overlap:'))return
+  const rng=createRng(m.minute,m.id,'cross-run')
+  const side=rng.chance(.5)?1:-1
+  const offset=cut?rng.int(-6,6):rng.int(23,34)
+  return {x:50+side*offset,side,cut}
+}
+
 export function jockeyResult(m:KeyMoment,o:KeyMomentOption,id:string){
   const line=id.split('@')[1].replace(/!$/,'').split(',').map(Number)
+  const lane=switchLane(m)
+  if(lane){
+    const win=Math.abs(line[0]-lane.x)<=10
+    return {...o,id,successChance:Number(win),labelZh:o.labelZh+(win?' · 抢先截断回传':' · 漏过接应点')}
+  }
   const {count,success}=gradeLine(m,line)
   const text=success?'封住内线，把人逼到边路':'内侧露出空当，被对手切入'
   return {...o,id,successChance:Number(success),labelZh:o.labelZh+' · 跟住 '+count+'/5 · '+text}

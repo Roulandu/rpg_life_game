@@ -1,3 +1,4 @@
+import {FilmCue} from './StandReaction'
 import {useCover,CoverTrace} from './HoldLine'
 import { Timing } from './AerialRead'
 import { PitchGesture } from './PitchGesture'
@@ -59,6 +60,7 @@ export function KeeperScenarios({ moment, id, phase, reduce, awake, submit, punc
   }
   return <section className="my-2">
     <p className="mb-2 text-sm font-bold">{cross ? '先移向落点，等球落进黄圈时起跳。' : '先选站位，等对手把球趟离脚下再出击。'}</p>
+    <FilmCue m={moment} turn={time/timing}/>
     <PitchGesture commit={right=>go(right?1:-1)} track={set}>
       <Play clock={hide?undefined:{delta:time-timing,margin:radius+3}} cross={cross} side={showSide(moment,time/timing,side)} advance={time/timing} lean={cover.shift || lean} />
       <CoverTrace side={cover.shift}/>

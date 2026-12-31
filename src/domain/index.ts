@@ -1,7 +1,7 @@
 export {filmRead,showSide,baitSide,applyFilm,type FilmRead} from './opponentRead'
 export {lastCorner,studied} from './keeperScout'
 export {goalPlane} from './goalPlane'
-export {channelStep,markLine,gradeLine} from './marking'
+export {switchLane,channelStep,markLine,gradeLine} from './marking'
 export { matchImpact } from './matchImpact'
 export {
   ARCHETYPE_LABELS,
