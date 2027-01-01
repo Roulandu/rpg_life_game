@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { act, render, screen, cleanup, fireEvent } from '@testing-library/react'
 import { academyTrial, type KeyMoment } from '../../src/domain'
 import { DuelPitch } from '../../src/ui/screens/matchday/DuelPitch'
 import { DuelReplay } from '../../src/ui/screens/matchday/DuelReplay'
@@ -38,4 +38,41 @@ it('踢出边线横划避开前锋，回放展示边线真实落点',()=>{
   Object.assign(m,{outcome:{optionId:input,success:true}})
   render(<DuelReplay moment={m}/>)
   expect(screen.getByLabelText('边线解围回放')).toBeVisible()
+})
+
+
+it('长传显示落点范围，按住真实蓄力，松手按当时的力度提交一次',()=>{
+  vi.useFakeTimers()
+  try{
+    const m={...academyTrial(1,'shield',true),kind:'clearance' as const,id:'km:lanes:exit:9'}
+    const submit=vi.fn()
+    render(<DuelPitch moment={m} option={{...m.options[0],id:'kick:1:hoof'}} awake={false} submit={submit}/>)
+    const send=screen.getByRole('button',{name:'长传右路'})
+    const power=screen.getByLabelText('解围力度') as HTMLInputElement
+    expect(screen.getByLabelText('长传目标区')).toHaveTextContent('70–94')
+    expect(+power.value).toBeGreaterThanOrEqual(70)
+    fireEvent.change(power,{target:{value:'65'}})
+    fireEvent.pointerDown(send,{pointerId:1})
+    act(()=>vi.advanceTimersByTime(660))
+    const held=+power.value
+    expect(held).toBeGreaterThanOrEqual(70)
+    expect(held).toBeLessThanOrEqual(94)
+    fireEvent.pointerUp(send,{pointerId:1})
+    fireEvent.click(send,{detail:1})
+    expect(submit).toHaveBeenCalledExactlyOnceWith('kick:1:hoof@76,20,'+held+',50,50')
+  }finally{vi.useRealTimers()}
+})
+
+it('长传被系统打断，恢复手调力度，不出球',()=>{
+  const m={...academyTrial(4,'shield',true),kind:'clearance' as const,id:'km:lanes:exit:5'}
+  const submit=vi.fn()
+  render(<DuelPitch moment={m} option={{...m.options[0],id:'kick:1:hoof'}} awake={false} submit={submit}/>)
+  const send=screen.getByRole('button',{name:'长传左路'})
+  fireEvent.change(screen.getByLabelText('解围力度'),{target:{value:92}})
+  fireEvent.pointerDown(send,{pointerId:2})
+  expect(screen.getByText(/松手长传/)).toBeVisible()
+  fireEvent.pointerCancel(send,{pointerId:2})
+  fireEvent.pointerUp(send,{pointerId:2})
+  expect(submit).not.toHaveBeenCalled()
+  expect(screen.getByLabelText('解围力度')).toHaveValue('92')
 })

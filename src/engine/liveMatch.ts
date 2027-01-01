@@ -1,3 +1,4 @@
+import {recentCorner} from './returnPattern'
 import {previousFilm} from './previousFilm'
 import { preparePlan } from './pitchStory'
 import { startTrial } from './retraining'
@@ -19,7 +20,7 @@ import { staffFactorsOf } from './staff'
 function previousMoments(world: WorldState) {
   const report=previousFilm(world)
   const moments=report?.keyMoments
-  return {film:filmRead(report),study:lastCorner(report),previousSaves:moments?.filter(m=>m.kind==='save'),defendPlan:!!world.office?.pitch?.route,previousSave:moments?.find(m=>m.kind==='save'),previousKinds:moments?.map(m=>m.kind)}
+  return {previousAttack:recentCorner(world,report),film:filmRead(report),study:lastCorner(report),previousSaves:moments?.filter(m=>m.kind==='save'),defendPlan:!!world.office?.pitch?.route,previousSave:moments?.find(m=>m.kind==='save'),previousKinds:moments?.map(m=>m.kind)}
 }
 
 export function startUserMatch(world: WorldState, fixture: Fixture): MatchReport {
